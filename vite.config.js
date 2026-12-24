@@ -36,8 +36,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/passkeys.js',
                 // The game at /play: the Crowd Cast demo.
-                'resources/css/crowd-cast.css',
-                'resources/js/crowd-cast/main.js',
+                'resources/css/game.css',
+                'resources/js/game/main.js',
             ],
             refresh: true,
             fonts: [

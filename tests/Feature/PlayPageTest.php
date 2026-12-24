@@ -43,8 +43,8 @@ test('the game page loads the demo script and stylesheet, and nothing of the app
     }
 
     $response->assertOk()
-        ->assertSee('http://localhost:5173/resources/js/crowd-cast/main.js', false)
-        ->assertSee('http://localhost:5173/resources/css/crowd-cast.css', false)
+        ->assertSee('http://localhost:5173/resources/js/game/main.js', false)
+        ->assertSee('http://localhost:5173/resources/css/game.css', false)
         ->assertDontSee('resources/css/app.css', false)
         ->assertDontSee('flux', false);
 });

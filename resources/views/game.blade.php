@@ -2,8 +2,8 @@
 @php($demo = request()->has('demo'))
 <x-layouts::game
     :title="$demo ? 'Crowd Cast' : null"
-    entry="resources/js/crowd-cast/main.js"
-    css="resources/css/crowd-cast.css"
+    entry="resources/js/game/main.js"
+    css="resources/css/game.css"
     font="figtree"
     :data-game="! $demo"
     :data-view="$demo ? 'types' : 'crowd'"
