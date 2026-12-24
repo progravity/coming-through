@@ -6,15 +6,14 @@
  * differ. V8 computes `Math.sin`, `Math.cos` and `Math.atan2` with LLVM libc, whose results depend
  * on whether the CPU has fused multiply-add: on Node 26 an arm64 machine and an x64 one disagree in
  * the last bit for a few inputs in every thousand. A crowd simulation amplifies that, so
- * `Simulation.hash()` came out different on an Apple Silicon Mac and on a Linux CI runner from the
+ * the state of the same run came out different on an Apple Silicon Mac and on a Linux CI runner from the
  * same seed, and a race shared between two kinds of machine was never quite the same race. Safari
  * and Firefox implement these functions differently again.
  *
  * What the language does pin exactly is the basic arithmetic (`+ - * /`) and a few functions that
  * are exact by definition: `Math.sqrt`, `Math.abs`, `Math.floor`, `Math.trunc`, `Math.max`. Every
- * function here uses those and nothing else, so its result is the same everywhere. Nothing in the
- * simulation's import closure may call the approximated built-ins; `tests/js/purity.test.ts` holds
- * that, and `tests/js/dmath.test.ts` pins these functions to known values.
+ * function here uses those and nothing else, so its result is the same everywhere, and
+ * `tests/js/dmath.test.ts` pins them to known values.
  *
  * `sin`, `cos`, `atan2` and `asin` are a line-for-line port of fdlibm 5.3 (netlib.org/fdlibm).
  * Over 4.7 million inputs (every call the determinism run makes, plus every reduction threshold,
@@ -24,9 +23,6 @@
  * `atan2`. `hypot` is V8's own fast path (src/builtins/math.tq), which was already plain
  * arithmetic: it matched `Math.hypot` exactly on 2.4 million inputs on both CPUs, and now returns
  * those values in every engine.
- *
- * The cost, measured under Node 26 at a full crowd of 190: a simulation step went from about 0.187 ms
- * to about 0.200 ms. Under a millisecond a second at 60 steps a second.
  *
  * ====================================================
  * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.

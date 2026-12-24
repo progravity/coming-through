@@ -8,7 +8,7 @@ Last updated: 2026-12-24
 
 A setting is the kind of place a run takes place in, such as a theme park or a sidewalk. It holds the rules for what appears there, and the game builds the world from it. This spec covers a setting's crowd rules, which are all a setting holds today. Rules for structures, palettes and the rest come later.
 
-Who and what a setting can choose from is defined in the [Person Model Spec](person-model.md) and the [Item Model Spec](item-model.md). Those specs describe facts about models; this one describes the choices made about them.
+Who and what a setting can choose from is defined in the [People Spec](people.md). That spec describes facts about people; this one describes the choices made about them.
 
 Values marked *starting target* are educated guesses that only playing in the setting can settle. Everything else is decided.
 

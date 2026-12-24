@@ -5,7 +5,6 @@
     entry="resources/js/crowd-cast/main.js"
     css="resources/css/crowd-cast.css"
     font="figtree"
-    viewport="width=device-width, initial-scale=1"
     :data-game="! $demo"
     :data-view="$demo ? 'types' : 'crowd'"
 >

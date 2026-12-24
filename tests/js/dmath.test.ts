@@ -4,7 +4,7 @@
  * These functions exist so that every CPU and every engine computes the simulation's trigonometry to
  * the same bits; see the header of `core/dmath.ts` for why the built-ins do not. "The same bits" can
  * only be tested by writing the bits down. An edit that keeps a function accurate but changes its
- * last bit would still move `Simulation.hash()`, on every machine at once, and no comparison between
+ * last bit would still change how a seed plays out, on every machine at once, and no comparison between
  * machines would notice.
  *
  * The expected bits for sin, cos, atan2 and asin came from the netlib fdlibm 5.3 C source compiled

@@ -1,7 +1,7 @@
 name: tests
 
-# Every push to any branch, so the game's determinism, purity and Math.random guards run before
-# anything reaches main, and every pull request.
+# Every push to any branch, so the game's checks run before anything reaches main, and every pull
+# request.
 on:
   push:
   pull_request:
@@ -59,9 +59,8 @@ jobs:
       - name: Run CI Checks
         run: composer ci:check
 
-  # The game's own suite: type check, the Math.random check, and node --test over tests/js/, which
-  # holds the determinism hashes and the purity tests. Needs Node only, on the version local
-  # development pins in .nvmrc.
+  # The game's own suite: type check, the Math.random check, and node --test over tests/js/. Needs
+  # Node only, on the version local development pins in .nvmrc.
   game:
     runs-on: ubuntu-latest
 

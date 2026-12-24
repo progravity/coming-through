@@ -30,7 +30,7 @@ test('the game opens in the crowd, and only the demo address opens the whole dem
     'the demo under test' => ['?demo&test=1', 'types', false],
 ]);
 
-test('the game page loads the demo script and stylesheet, and nothing of the old game or the app shell', function () {
+test('the game page loads the demo script and stylesheet, and nothing of the app shell', function () {
     // A hot file of its own, so the test reads the tags @vite writes without needing a build.
     $hot = storage_path('framework/testing/play-page.hot');
     file_put_contents($hot, 'http://localhost:5173');
@@ -45,8 +45,6 @@ test('the game page loads the demo script and stylesheet, and nothing of the old
     $response->assertOk()
         ->assertSee('http://localhost:5173/resources/js/crowd-cast/main.js', false)
         ->assertSee('http://localhost:5173/resources/css/crowd-cast.css', false)
-        ->assertDontSee('resources/js/game/', false)
-        ->assertDontSee('resources/css/game.css', false)
         ->assertDontSee('resources/css/app.css', false)
         ->assertDontSee('flux', false);
 });

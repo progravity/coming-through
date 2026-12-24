@@ -1,4 +1,4 @@
-/** Order-sensitive hash of a stream of numbers and strings; used by the determinism test. */
+/** Order-sensitive hash of a stream of numbers and strings, for checking that two runs came out the same. */
 export class Hasher {
     private a = 0x811c9dc5;
     private b = 0x050c5d1f;

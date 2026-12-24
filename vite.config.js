@@ -38,14 +38,6 @@ export default defineConfig({
                 // The game at /play: the Crowd Cast demo.
                 'resources/css/crowd-cast.css',
                 'resources/js/crowd-cast/main.js',
-                // The old game, which no page loads any more.
-                'resources/css/game.css',
-                'resources/js/game/main.ts',
-                // The labs: one stylesheet, and an entry per lab (resources/views/labs/*.blade.php).
-                'resources/css/lab.css',
-                'resources/js/game/labs/people/main.ts',
-                'resources/js/game/labs/fixtures/main.ts',
-                'resources/js/game/labs/buildings/main.ts',
             ],
             refresh: true,
             fonts: [

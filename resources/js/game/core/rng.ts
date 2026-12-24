@@ -6,7 +6,8 @@
  * to invent a seed for a fresh run.
  */
 
-import type { Range } from '../util.ts';
+/** A fixed number, or a [min, max] range to sample from. */
+export type Range = number | readonly [number, number];
 
 /** 32-bit murmur3 finaliser: cheap avalanche so nearby seeds give unrelated streams. */
 function fmix32(h: number): number {
@@ -65,13 +66,13 @@ export class Rng {
 
 /** The named streams every run is built from. See CLAUDE.md for what each one may be used for. */
 export interface Streams {
-    /** Where and when people spawn. (Who they are is each person's recipe fork, behavior first.) */
+    /** Where and when people spawn. */
     spawn: Rng;
-    /** Appearance and gait rolls. */
+    /** Who each person is: how they look and walk. */
     recipe: Rng;
-    /** Wander targets, stop timers, group sizes. */
+    /** What people do: where they head, when they stop, how they group. */
     behavior: Rng;
-    /** Purely visual: where each person's gait starts. Must never feed back into the other three. */
+    /** Purely visual. Must never feed back into the other three. */
     cosmetic: Rng;
 }
 
