@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crowd Cast</title>
+<meta name="claude:search" content="A 3D lab for a crowd game set in a theme park. Cel-shaded cartoon people and places, made entirely by code: ten body types with a swappable wardrobe, benches, lampposts and food carts, shops and restaurants, and moving rides such as a carousel, Ferris wheel and roller coaster. Dress one person, look at any object up close, or walk your own person through a crowd of up to three hundred and see how people react when bumped, with a built-in speed test.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d2f3d;--soft:#52646f;--paper:#fffdf7;--hot:#e8503a;--line:#dfe3dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#79c7c1;color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="types">
+<style>
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;left:24px;top:18px;right:24px;display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:3}
+header>*{pointer-events:auto}
+h1{font-size:30px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
+nav{display:flex;background:var(--paper);border-radius:14px;padding:4px}
+nav button{padding:9px 16px;border-radius:10px;font-weight:700;min-height:40px}
+nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;text-align:center;font-size:13px;line-height:1.25;white-space:nowrap}
+.tag b{display:block;font-size:16px;font-weight:800}
+#busy{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 18px;font-weight:700;z-index:4;white-space:nowrap}
+footer{position:fixed;left:24px;bottom:18px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;z-index:3;right:24px;pointer-events:none}
+footer>*{pointer-events:auto}
+.bar{display:flex;gap:4px;background:var(--paper);border-radius:14px;padding:4px}
+.bar button{padding:8px 13px;border-radius:10px;min-height:40px;font-weight:700}
+.bar button[aria-pressed=true]{background:#d5ebe7}
+#play{background:var(--ink);color:#fff;font-weight:800;border-radius:14px;padding:0 18px;min-height:48px;align-items:center}[data-play] #play{background:var(--hot)}[data-play] #again,[data-play] #bench,[data-play] footer>.bar:first-child{display:none}
+#hud,#hint{position:fixed;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;border-radius:99px;font-weight:700;pointer-events:none}#hud{top:20px;left:auto!important;right:24px;transform:none!important;background:var(--paper);padding:10px 20px;font-size:17px;font-variant-numeric:tabular-nums}#hint{top:84px;background:var(--ink);color:#fff;padding:8px 18px}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#fffdf755;border:3px solid #fffdf7aa;pointer-events:none;z-index:3}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper)}#stick[data-fast="1"] i{background:var(--hot)}
+@media(hover:none){#hint .k{display:none}}@media(hover:hover){#hint .t{display:none}}
+#again,.go{background:var(--hot);color:#fff;font-weight:800;border-radius:14px;padding:0 18px;min-height:48px}
+#stats{margin:0;font-size:13px;background:#fffdf7d9;border-radius:9px;padding:4px 10px}#stats:empty{display:none}
+.only{display:none}[data-view=crowd] .only{display:flex}[data-view=wardrobe] #stats,[data-view=places] #stats,[data-view=places] #walk,[data-view=places] #slow,[data-view=places] #ink,[data-view=places] #again{display:none}.bar button:disabled{opacity:.5}
+#result{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--paper);border-radius:20px;padding:22px 24px;z-index:6}
+#result h2{margin:0 0 4px;font-size:22px;font-weight:800;line-height:1.15}#result p{margin:0 0 12px}#result table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}#result th,#result td{text-align:right;padding:7px 0 7px 8px;border-top:1px solid var(--line);font-weight:500}#result th{border:0;font-size:13px;color:var(--soft)}#result th:first-child,#result td:first-child{text-align:left;padding-left:0;font-weight:700}
+#result .note{font-size:13px;color:var(--soft);margin:10px 0 14px}#result .end{display:flex;gap:8px}#result .end button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;background:#eef1ea}#result #copy{background:var(--ink);color:#fff}
+</style>
+<div id="stage"></div><div id="tags" aria-hidden="true"></div>
+<header><h1>Crowd cast</h1>
+<nav aria-label="View"><button data-view="types" aria-pressed="true">Body types</button><button data-view="wardrobe" aria-pressed="false">Wardrobe</button><button data-view="places" aria-pressed="false">Places</button><button data-view="crowd" aria-pressed="false">Crowd</button></nav></header>
+<section id="result" role="dialog" aria-label="Benchmark results" hidden><h2 id="verdict"></h2><p>Higher frames a second is better. Lower work is better.</p><table><thead><tr><th>People</th><th>Frames a second</th><th>Slowest</th><th>Work per frame</th><th>Triangles</th></tr></thead><tbody id="bt"></tbody></table><p class="note">Your screen caps frames a second, so work per frame shows how much room is left. 16.7 ms is the limit for 60 frames a second.</p><div class="end"><button id="copy">Copy results</button><button id="shut">Close</button></div></section>
+<div id="hud" hidden></div><div id="hint" hidden><span class="k">Arrow keys or WASD to walk, Shift to hurry, drag to look</span><span class="t">Drag anywhere to walk, push further to hurry</span></div><div id="stick" hidden><i></i></div>
+<div id="busy" role="status">Building the first person</div>
+<style>
+#wardrobe,#places{position:fixed;right:20px;top:20px;bottom:20px;width:360px;background:var(--paper);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;z-index:3}
+#acts,.acts{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#acts button,.acts button{flex:1}#outfit{background:var(--ink)}
+#rows,#plist{overflow-y:auto;padding:4px 16px 18px;overscroll-behavior:contain}
+.row{padding:12px 0 0}.row h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--soft)}
+.row>div{display:flex;flex-wrap:wrap;gap:5px}
+.row button{padding:7px 11px;border-radius:9px;background:#eef1ea;min-height:36px;font-size:14px}
+.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.row .dot{width:36px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.row .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 5px var(--ink)}
+@media(max-width:760px){header{left:14px;right:14px;top:12px;gap:8px 14px}h1{font-size:24px}nav button{padding:8px 11px;font-size:14px}footer{left:14px;right:14px;bottom:12px}.bar button{padding:8px 9px;font-size:14px}
+#wardrobe,#places{left:0;right:0;bottom:0;top:auto;width:auto;height:46dvh;border-radius:20px 20px 0 0}#acts{padding:10px 14px}.go{min-height:44px}.row .dot{min-height:40px;width:40px}.row button{min-height:40px}[data-view=wardrobe] footer,[data-view=places] footer{display:none}.tag{font-size:0}.tag b{font-size:13px}#busy{top:112px}#hud{top:112px;right:16px;font-size:15px;padding:8px 16px}#hint{top:158px;font-size:13px}#stats{display:none}}
+</style>
+<aside id="wardrobe" aria-label="Wardrobe" hidden><div id="acts"><button id="person" class="go">New person</button><button id="outfit" class="go">New outfit</button></div><div id="rows"></div></aside>
+<aside id="places" aria-label="Places" hidden><div class="acts"><button id="tint" class="go">New colors</button></div><div id="plist"></div></aside>
+<footer><div class="bar"><button id="walk">Walk</button><button id="slow">Slow</button><button id="turn">Turn</button><button id="ink">Outlines</button></div><div class="bar only" id="crowdbar"><button data-n="50">50</button><button data-n="100">100</button><button data-n="200">200</button><button data-n="300">300</button><button id="opt">Savings</button><button id="bench">Benchmark</button></div><button id="play" class="only">Walk through it</button><button id="again">New cast</button><p id="stats"></p></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+/*CODE*/
+</script>
+</body>
+</html>

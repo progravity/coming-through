@@ -1,45 +1,46 @@
 # Coming Through! - Art Style Spec
 
-Last updated: 2026-11-08
+Last updated: 2026-12-24
 
-## Purpose
+Everything in the game is built by its own code, in the look of the Crowd Cast demo. There are no model files, no image files and no Meshy.
 
-The look every model in the game shares: people, items, and later structures. The [Person Model Spec](person-model.md) and [Item Model Spec](item-model.md) build on this one, and each repeats the base prompt below so it can be used on its own in Meshy. When the style changes, it changes here first, then in the copies.
+This set replaces the specs written for Meshy models:
 
-## The style
+| New spec | Replaces |
+| --- | --- |
+| [Art Style](art-style.md) | Art Style Spec |
+| [People](people.md) | Person Model Spec, and the worn and carried parts of the Item Model Spec |
+| [Places](places.md) | Nothing; places never had a spec |
+| [Crowd](crowd.md) | Nothing; behavior was still to be written |
+| [Graphics Options](graphics-options.md) | Nothing; this is new |
 
-The art style is cartoony, not realistic: believable people, items, and structures with simple flat colors, shaded by the game rather than by the models.
+The [Setting Spec](setting.md) stays. Its rules still hold, but where it says "model" it will need to say "person" or "outfit".
+
+## The look
+
+Cartoony and believable: rounded shapes, bright flat colors and crisp cel shading, with painted detail where it adds character.
 
 | Decision | Value |
 | --- | --- |
-| Models | Flat colors only: no baked shading, shadows, or highlights |
-| Rendering | The toon-bare setting for everything: stepped toon shading with the current light, no outlines |
-| Shadows | None: no cast shadows and no blob shadows under people (gameplay markers may use the ground later) |
-| Shape language | Soft, rounded, simplified forms; nothing thin or fiddly |
-| Detail density | Consistent across models, with detail and texture size scaled to a model's size |
-| Faces | Simple and consistent across person models, with black eyes; may later be drawn by the game on the head bone |
-| Generator | The Meshy generation model and settings used are recorded per model, so later models aren't made with a different-looking version |
-| Reference models | casual-man for people; the first hat, once generated, for items; one building, once generated, for structures |
+| Source | Shapes, colors and textures all generated in code |
+| Shading | Three flat bands: shade, lit and bright, with sharp edges between them |
+| Light | One warm sun and cool fill light, so shade leans purple-blue, never gray or black |
+| Rim light | A thin bright edge on people, so they stand out in a crowd |
+| Shadows | Cast on the ground and on other things; the player can change this in Graphics Options |
+| Outlines | Off by default; available in Graphics Options |
+| Patterns | Allowed: stripes, plaid, florals and shirt graphics; brick, planks and shingles |
+| Shape | Soft, rounded and slightly simplified, with real-world proportions |
+| Faces | Painted like an illustration, with brows, eyes that blink, nose and mouth |
+| Sky and distance | Bright daytime sky, and distant things fade gently into it |
 
-The toon shading is in the game, so every flat model is shaded the same way automatically. The one thing to protect is that every new model stays flat.
+## Rules
 
-## Base prompt
+- **No words in the park.** Signs, menus and shopfronts use pictures and symbols. Speech bubbles and the game's own menus are the exceptions.
+- **Original designs only.** No real brands, characters or park attractions.
+- **People stand out from places.** Buildings and scenery never compete with the crowd for attention.
+- **One style for everything.** People, buildings, objects and scenery share the same light and shading steps.
+- **Readable before detailed.** Detail that can't be seen from the player's camera isn't built.
 
-Every model, person or item, starts with this prompt (about 190 characters), followed by its category's prompt from the Person Model Spec or Item Model Spec. Meshy limits a whole prompt to 600 characters.
+## Reference
 
-```
-Stylized low-poly cartoon game asset, chunky rounded simplified forms, flat unshaded solid colors, each part a distinctly different color, no patterns or small details, single object, no base.
-```
-
-## Texture prompt
-
-If Meshy shows a separate texture prompt field, use this line for every model, and turn on any setting that removes baked lighting.
-
-```
-Flat unshaded solid colors only, no baked shadows, highlights, gradients, or patterns.
-```
-
-## Changing the style
-
-- Change the style or prompts here first, then update the copies in the Person Model Spec and Item Model Spec.
-- Each model's data file records the prompt version it was made with, so models made before a change can be found and regenerated if they no longer match.
+The Crowd Cast demo is the reference for how things should look. Its source is in `docs/reference/crowd-cast/`. Until the game matches the demo, the demo wins wherever the two disagree. After that, this spec does.
