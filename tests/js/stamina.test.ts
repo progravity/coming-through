@@ -192,9 +192,9 @@ test('the HUD state is the gate read back, so the bar cannot disagree with the c
 test('every state the meter can be in has something drawing it', () => {
     // The bar itself needs a DOM, but the failure worth catching here does not: a state the sim can
     // return that nothing on the page paints is a player told nothing at the moment it matters.
-    // The markup is the game's Blade view and the rules that paint it are its stylesheet.
+    // The markup is the old game's Blade view and the rules that paint it are its stylesheet.
     const read = (p: string): string => readFileSync(new URL(p, import.meta.url), 'utf8');
-    const html = read('../../resources/views/game.blade.php'), css = read('../../resources/css/game.css');
+    const html = read('../../resources/views/old-game.blade.php'), css = read('../../resources/css/game.css');
     const ui = read('../../resources/js/game/ui.ts'), game = read('../../resources/js/game/game.ts');
     for (const id of ['stamina', 'staminaFill', 'staminaTag', 'staminaMark']) {
         assert.ok(html.includes(`id="${id}"`), `#${id} is looked up by ui.ts but is not in the markup`);

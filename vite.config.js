@@ -35,6 +35,10 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/passkeys.js',
+                // The game at /play: the Crowd Cast demo.
+                'resources/css/crowd-cast.css',
+                'resources/js/crowd-cast/main.js',
+                // The old game, which no page loads any more.
                 'resources/css/game.css',
                 'resources/js/game/main.ts',
                 // The labs: one stylesheet, and an entry per lab (resources/views/labs/*.blade.php).
@@ -47,6 +51,11 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
+                }),
+                // The game's font. Not preloaded, because the app's own pages include every font listed here.
+                bunny('Figtree', {
+                    weights: [500, 700, 800],
+                    preload: false,
                 }),
             ],
         }),
