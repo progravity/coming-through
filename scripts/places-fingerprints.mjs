@@ -9,6 +9,7 @@
 // code there, record from the older one first.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { digest } from '../tests/js/people/fingerprint.ts';
+import { parkCode } from '../tests/js/places/park-code.ts';
 import { materialPrint, objectPrints, parkPrints, scenePrint, shapePrint, tilePrints } from '../tests/js/places/record.ts';
 import { differences, openChrome, SITE } from './chrome.mjs';
 
@@ -16,19 +17,20 @@ const FILE = new URL('./places-fingerprints.json', import.meta.url);
 const record = process.argv.includes('--record');
 const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 
-/** Run in the page, where main.js gives us the park's code as D.parkCode. */
+/** Run in the page, where main.js gives us the park's code as D.places. */
 async function objectsInPage() {
-    const { parkCode, rng } = window.D;
+    const { places, rng } = window.D;
+    const code = parkCode(places);
     const prints = {};
-    for (const { key } of parkCode.objects) { prints[key] = await objectPrints(parkCode, key, rng); }
+    for (const { key } of code.objects) { prints[key] = await objectPrints(code, key, rng); }
     return prints;
 }
 async function parkInPage() {
-    const { parkCode } = window.D;
-    const park = await parkPrints(parkCode);
-    return { park, 'tiles at 256': await tilePrints(parkCode, 256), 'tiles at 512': await tilePrints(parkCode, 512) };
+    const code = parkCode(window.D.places);
+    const park = await parkPrints(code);
+    return { park, 'tiles at 256': await tilePrints(code, 256), 'tiles at 512': await tilePrints(code, 512) };
 }
-const helpers = [digest, shapePrint, materialPrint, scenePrint, objectPrints, parkPrints, tilePrints, objectsInPage, parkInPage];
+const helpers = [parkCode, digest, shapePrint, materialPrint, scenePrint, objectPrints, parkPrints, tilePrints, objectsInPage, parkInPage];
 
 const chrome = await openChrome();
 try {

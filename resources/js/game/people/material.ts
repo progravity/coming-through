@@ -1,11 +1,7 @@
 // What people are drawn with: cel shading, a blink, and a way to see through whoever stands between the camera and the player.
-import { BackSide, DoubleSide, MeshBasicMaterial, MeshToonMaterial, type Texture, type Vector4 } from 'three';
+import { BackSide, DoubleSide, MeshBasicMaterial, MeshToonMaterial, type Texture } from 'three';
+import { type SeeThrough, THIN_OUT } from '../shared/see-through.ts';
 import { AREAS, EYES, faceX, faceY, SHEET } from './atlas.ts';
-
-/** Where the player is, seen from the camera. w above 0.5 turns seeing through on. The park's material shares it. */
-export interface SeeThrough {
-    value: Vector4;
-}
 
 const [, blinkTop, blinkWidth, blinkHeight] = AREAS.blink;
 const eyesLeft = (faceX(EYES.left) / SHEET).toFixed(5);
@@ -14,14 +10,8 @@ const blinkBottom = ((SHEET - blinkTop - blinkHeight) / SHEET).toFixed(5);
 
 const START = `uniform float uBlink, uSolid; uniform vec4 uSee;
 void main() {
-  // People close to the camera, or in front of the player, are thinned out in a fine checkered pattern.
-  if (uSee.w > .5 && uSolid < .5) {
-    float D = vViewPosition.z, H = uSee.z, k = D / H;
-    vec2 o = (vViewPosition.xy - uSee.xy * k) / vec2(.5, 1.12) / mix(.55, 1., clamp(k, 0., 1.));
-    float gone = max((1. - smoothstep(.7, 1.15, length(o))) * smoothstep(.45, .95, H - D) * .86, 1. - smoothstep(.8, 1.7, D));
-    ivec2 q = ivec2(gl_FragCoord.xy) & 3;
-    int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
-    if (gone > (float(b) + .5) / 16.) discard;
+  // People can stand between the camera and the player.
+  if (uSee.w > .5 && uSolid < .5) {${THIN_OUT}
   }`;
 
 const MAP = `

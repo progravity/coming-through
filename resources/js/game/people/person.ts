@@ -1,8 +1,9 @@
 // Building one person: their shape, their painted texture and their material.
 import { CanvasTexture, SRGBColorSpace, type BufferGeometry, type MeshToonMaterial, type Texture } from 'three';
+import type { SeeThrough } from '../shared/see-through.ts';
 import type { Vec3 } from '../shared/vectors.ts';
 import type { Body } from './body.ts';
-import { makePersonMaterial, type SeeThrough } from './material.ts';
+import { makePersonMaterial } from './material.ts';
 import { paintPerson } from './paint-person.ts';
 import type { Recipe } from './recipe.ts';
 import { buildShape } from './shape.ts';
