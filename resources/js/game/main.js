@@ -5,43 +5,24 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GameOptions, browserStorage } from './options.ts';
 import { addFrameRate, addOptionsMenu } from './options-menu.ts';
+import { AREAS as AT, faceX as HX, faceY as HY, inArea, swatch, SWATCHES as SW } from './people/atlas.ts';
+import { makeInkMaterial, makePersonMaterial } from './people/material.ts';
+import { BONE_INDEX as BI, BONES, PARENT, SIDES, weigh as W } from './people/skeleton.ts';
+import { makeCelRamp } from './shared/cel-ramp.ts';
+import { brightness as lum, light, tint } from './shared/colors.ts';
+import { bump, clamp, curve as curve1, curves, lerp, smoothstep, TAU } from './shared/math.ts';
+import { pick, rng } from './shared/seeded-random.ts';
+import { add, cross, dot, mix, norm } from './shared/vectors.ts';
 
 // Set on <body> by game.blade.php: the game itself, rather than the full demo at /play?demo.
 const game = 'game' in document.body.dataset;
 // ?demo and ?test=1 neither read nor save the player's options, so comparisons always start on Automatic.
 const options = new GameOptions({ sharpness: Math.min(2, devicePixelRatio), phone: innerWidth < 700, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }, game && !new URLSearchParams(location.search).has('test') ? browserStorage() : null); let look = options.look, held = false, painting = 0, meter = null;
 
-/* ---------- 1. Small maths ---------- */
-const TAU = Math.PI * 2, { sin, cos, abs, max, min, sqrt, PI, hypot, sign, floor, exp } = Math;
-const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
-const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const bump = (x, c, s) => exp(-(((x - c) / s) ** 2));
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a) => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const pick = (r, a) => a[floor(r() * a.length) % a.length];
-// smooth curve through [x, value] pairs; value may be a number or an array
-function curve(pts) {
-  const n = pts.length, arr = Array.isArray(pts[0][1]), D = arr ? pts[0][1].length : 1, g = (i, d) => (arr ? pts[i][1][d] : pts[i][1]);
-  const m = pts.map((_, i) => Array.from({ length: D }, (_, d) => { const a = max(0, i - 1), b = min(n - 1, i + 1); return (g(b, d) - g(a, d)) / (pts[b][0] - pts[a][0]); }));
-  return (x) => {
-    let i = 0; while (i < n - 2 && x > pts[i + 1][0]) i++;
-    const h = pts[i + 1][0] - pts[i][0], t = clamp((x - pts[i][0]) / h), t2 = t * t, t3 = t2 * t;
-    const o = Array.from({ length: D }, (_, d) => (2 * t3 - 3 * t2 + 1) * g(i, d) + (t3 - 2 * t2 + t) * h * m[i][d] + (3 * t2 - 2 * t3) * g(i + 1, d) + (t3 - t2) * h * m[i + 1][d]);
-    return arr ? o : o[0];
-  };
-}
-
-/* ---------- 2. Skeleton names ---------- */
-const PARENT = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
-for (const s of ['L', 'R']) Object.assign(PARENT, { ['clav' + s]: 'chest', ['upperArm' + s]: 'clav' + s, ['forearm' + s]: 'upperArm' + s, ['hand' + s]: 'forearm' + s, ['fingers' + s]: 'hand' + s,
-  ['thigh' + s]: 'hips', ['shin' + s]: 'thigh' + s, ['foot' + s]: 'shin' + s, ['toe' + s]: 'foot' + s });
-const BONES = ['root', ...Object.keys(PARENT)], BI = Object.fromEntries(BONES.map((n, i) => [n, i])), NB = BONES.length, ST = 3 + NB;
-// weights are written as { bone: amount }
-const W = (o) => { const w = new Float32Array(NB); let t = 0; for (const k in o) { w[BI[k]] += max(0, o[k]); t += max(0, o[k]); } for (let i = 0; i < NB; i++) w[i] /= t; return w; };
+const { sin, cos, abs, max, min, sqrt, PI, hypot, sign, floor, exp } = Math;
+const curve = (pts) => (Array.isArray(pts[0][1]) ? curves(pts) : curve1(pts)), NB = BONES.length, ST = 3 + NB;
+// what people and the park are both drawn with: the steps light falls in, and where the player is, seen from the camera, so that whatever is in between turns see-through
+const rampTex = makeCelRamp(), uSee = { value: new THREE.Vector4(0, 0, 0, 0) }, inkMat = makeInkMaterial(), celMaterial = (map) => makePersonMaterial(map, rampTex, uSee);
 
 /* ---------- 3. Control mesh and subdivision ----------
    Shapes are drawn as a coarse mesh of four-sided faces, then smoothed
@@ -132,7 +113,6 @@ const TYPES = {
   plus:     { name: 'Plus',     sex: 'f', tall: .955, leg: .96, sh: .18, chest: [.182, .13, .122], waist: [.186, .143, .106], hip: [.217, .134, .142], belly: .035, bust: .055, pec: 0, glute: .032, arm: 1.2, leg_: 1.28, neck: .98, face: .9, heavy: .22 },
 };
 const NC = 16, ARM_A = 0.62, ARM_OUT = 0.5, ARM_L = [0.285, 0.525], COMP16 = 1.026, COMP10 = 1.068;
-const SIDES = [['L', 1], ['R', -1]];
 
 function makeBody(T) {
   const f = T.sex === 'f', [cw, cf, cb] = T.chest, [ww, wf, wb] = T.waist, [hw, hf, hb] = T.hip;
@@ -281,46 +261,9 @@ function hipSplit(B, C, row, drop = .8, e = 0) { // joins the lowest torso row t
   return { L: [c, ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => row[k])], R: [c, row[0], ...[15, 14, 13, 12, 11, 10, 9, 8].map((k) => row[k])] };
 }
 
-/* ---------- 7. Texture atlas: one 1024 px sheet per person ---------- */
-const AT = { head: [0, 0, 512, 512], top: [512, 0, 512, 288], topArm: [512, 288, 256, 160], outArm: [768, 288, 256, 160], out: [512, 448, 512, 288], hips: [0, 512, 512, 144], leg: [0, 656, 512, 240], blink: [0, 896, 342, 84],
-  shoe: [512, 736, 256, 144], hair: [768, 736, 192, 144], hat: [768, 880, 256, 144], bag: [512, 880, 256, 144], sw: [352, 896, 160, 128] };
-// u runs left to right and v top to bottom, both 0..1 inside an area
-const inArea = (k, u, v) => { const [x, y, w, h] = AT[k]; return [(x + 1.5 + clamp(u) * (w - 3)) / 1024, 1 - (y + 1.5 + clamp(v) * (h - 3)) / 1024]; };
-const SW = ['skin', 'skinDark', 'hair', 'hairDark', 'sole', 'white', 'metal', 'dark', 'accent', 'lens', 'topTrim', 'outTrim', 'botTrim', 'shoe', 'hatTrim', 'bagTrim'];
-const swatch = (n) => { const i = SW.indexOf(n); return [(352 + 16 + (i % 5) * 32) / 1024, 1 - (896 + 16 + floor(i / 5) * 32) / 1024]; };
-
-/* ---------- 8. Cel shading ----------
-   Light falls in flat steps, shade is tinted cool rather than gray, and a thin rim of light picks out edges. */
-const rampTex = (() => { const d = new Uint8Array(256); for (let i = 0; i < 256; i++) { const x = i / 255; d[i] = 255 * (smoothstep(.505, .52, x) * .84 + smoothstep(.83, .845, x) * .16); } const t = new THREE.DataTexture(d, 256, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
-const lines = { value: 0 };
-const uSee = { value: new THREE.Vector4(0, 0, 0, 0) }; // where the player is, seen from the camera: people in between turn see-through
-function celMaterial(map) {
-  const m = new THREE.MeshToonMaterial({ map, gradientMap: rampTex, side: THREE.DoubleSide }); m.userData.blink = { value: 0 };
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uBlink = m.userData.blink; s.uniforms.uSee = uSee; s.uniforms.uSolid = m.userData.solid ??= { value: 0 };
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uBlink, uSolid; uniform vec4 uSee;
-void main() {
-      if (uSee.w > .5 && uSolid < .5) { float D = vViewPosition.z, H = uSee.z, k = D / H; vec2 o = (vViewPosition.xy - uSee.xy * k) / vec2(.5, 1.12) / mix(.55, 1., clamp(k, 0., 1.));
-        float gone = max((1. - smoothstep(.7, 1.15, length(o))) * smoothstep(.45, .95, H - D) * .86, 1. - smoothstep(.8, 1.7, D)); ivec2 q = ivec2(gl_FragCoord.xy) & 3; int b = ((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1);
-        if (gone > (float(b) + .5) / 16.) discard; }`).replace('#include <map_fragment>', `
-      vec2 tuv = vMapUv; vec2 e0 = vec2(${((512 * (.5 - .06 / .18)) / 1024).toFixed(5)}, ${(1 - 512 * (1 - (.095 + .005) / .245) / 1024).toFixed(5)}), e1 = e0 + vec2(342., 84.) / 1024.;
-      if (uBlink > .5 && tuv.x > e0.x + .004 && tuv.x < e1.x - .004 && tuv.y > e0.y + .004 && tuv.y < e1.y - .006) tuv += vec2(0., ${((1024 - 896 - 84) / 1024).toFixed(5)}) - e0;
-      diffuseColor *= textureGrad(map, tuv, dFdx(vMapUv), dFdy(vMapUv));`)
-      .replace('#include <opaque_fragment>', `float rim = smoothstep(.70, .74, 1. - abs(dot(normal, normalize(vViewPosition)))) * smoothstep(.0, .25, normal.y + .25 * normal.x);
-      outgoingLight += diffuseColor.rgb * rim * .3;\n#include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'cel'; return m;
-}
-const inkMat = new THREE.MeshBasicMaterial({ color: '#2a2030', side: THREE.BackSide });
-inkMat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * .0032;'); };
-
-/* ---------- 9. Color helpers ---------- */
 const hex = (c) => new THREE.Color(c), css = (c) => `#${(c.isColor ? c : hex(c)).getHexString()}`;
-const tint = (c, k, toward = '#3a2352') => css(hex(c).lerp(hex(toward), k)), light = (c, k) => css(hex(c).lerp(hex('#fff4e0'), k));
-const lum = (c) => { const h = hex(c); return h.r * .3 + h.g * .59 + h.b * .11; };
 
 /* ---------- 10. Painting a face, like an illustration ---------- */
-const HX = (x) => (.5 + x / .18) * 512, HY = (y) => (1 - (y + .005) / .245) * 512;
 function paintHead(c, P) {
   const F = P.face, skin = P.skin, sh = tint(skin, .24, '#7a2440'), dk = tint(skin, .55, '#4a1430'), f = P.sex === 'f', brow = lum(P.hairColor) > .45 ? tint(P.hairColor, .35, '#5a3a22') : css(P.hairColor);
   c.save(); c.beginPath(); c.rect(0, 0, 512, 512); c.clip(); c.fillStyle = skin; c.fillRect(0, 0, 512, 512); c.lineCap = c.lineJoin = 'round';

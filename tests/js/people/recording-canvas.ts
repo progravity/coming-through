@@ -2,7 +2,7 @@
 // in force at the time. Two paintings with the same list come out the same.
 
 const STYLES = ['fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'lineCap', 'lineJoin', 'font', 'textAlign', 'textBaseline', 'dash'];
-const DRAWS = new Set(['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'drawImage', 'clip']);
+const DRAWS = new Set(['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'drawImage']);
 
 export interface Recording {
     context: CanvasRenderingContext2D;

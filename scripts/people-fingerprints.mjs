@@ -69,9 +69,14 @@ async function openChrome(profile) {
     const socket = new WebSocket(address);
     await new Promise((resolve) => { socket.onopen = resolve; });
     const waiting = new Map();
+    const errors = [];
     let calls = 0;
     socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
+        if (message.method === 'Runtime.exceptionThrown') {
+            const { text, exception } = message.params.exceptionDetails;
+            errors.push(exception?.description ?? text);
+        }
         waiting.get(message.id)?.(message);
         waiting.delete(message.id);
     };
@@ -82,8 +87,11 @@ async function openChrome(profile) {
     });
     /** Opens a tab and returns a function that runs code in it. */
     const openTab = async (url) => {
-        const { result: { targetId } } = await send('Target.createTarget', { url });
+        const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
         const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+        await send('Runtime.enable', {}, sessionId);
+        await send('Page.enable', {}, sessionId);
+        await send('Page.navigate', { url }, sessionId);
         return async (expression) => {
             const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
             if (result.exceptionDetails) {
@@ -97,14 +105,14 @@ async function openChrome(profile) {
         chrome.kill();
         await stopped;
     };
-    return { openTab, close };
+    return { openTab, close, errors };
 }
 
 /** Opens the demo in a new tab, ready to fingerprint people. */
 async function openDemo(chrome) {
     const run = await chrome.openTab(site);
     for (let tries = 0; !(await run('window.done === 1')); tries += 1) {
-        if (tries > 300) { throw new Error(`${site} didn't finish loading.`); }
+        if (chrome.errors.length || tries > 150) { throw new Error(`${site} didn't finish loading. ${chrome.errors.join('\n')}`); }
         await sleep(200);
     }
     const helpers = [castRecipe, digest, recipePrint, geometryPrint, skeletonPrint, fingerprintPerson];
