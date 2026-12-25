@@ -8,8 +8,8 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 
 **The game is the Crowd Cast demo**. It replaced an earlier game, which is kept in history at the tag
 `before-crowd-cast`. The demo is being turned into the game in planned steps. The code that builds and
-moves people is now tidy TypeScript in `resources/js/game/people/`; the rest is still one untidied file,
-`resources/js/game/main.js`.
+moves people is now tidy TypeScript in `resources/js/game/people/`, and the park is in
+`resources/js/game/places/`; the rest is still one untidied file, `resources/js/game/main.js`.
 
 - **The game must keep looking and playing exactly like the demo until that plan is finished.** Don't
   tidy, convert or improve `main.js` unless the step you were given says to.
@@ -79,6 +79,19 @@ reference to `Math.random` from when it loads, so reseed that function rather th
   - `node scripts/movement-fingerprints.mjs` checks them in headless Chrome, in about 10 seconds, against
     `scripts/movement-fingerprints.json`. Run it, with the site running, after any change to
     `people/movement/` or `shared/`. `--record` works as above.
+- **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
+  object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
+  is drawn from places along the whole stretch, with and without reduced scenery and shadows. The same rule
+  applies: find out why, don't record again, unless the step you were given is to change the park.
+  - `npm test` checks it against `tests/js/places/fingerprints.arm64.json` or `fingerprints.x64.json`. It
+    checks how tiles are drawn, not their pixels.
+  - `node scripts/places-fingerprints.mjs` checks it in headless Chrome, with the tiles as really painted at
+    both sizes, in about 6 seconds, against `scripts/places-fingerprints.json`. Run it, with the site running,
+    after any change to `places/` or `shared/`. `--record` works as above.
+- **Nothing in the park may overlap.** `tests/js/places-overlap.test.ts` checks the triangles things are drawn
+  with, including across the point where the park repeats and wherever moving parts go. Only railings that
+  share a post, and foliage, may touch. Two background pines do, and are listed there. If it finds something
+  else, move the object; don't add to the list without asking.
 - **`composer test`** is the Laravel side: Pint, PHPStan and Pest, against SQLite in memory. PHPStan's
   memory limit is in the composer script.
 - **`npm run build`** runs `npm run lint`, then builds into `public/build/`.
@@ -99,10 +112,10 @@ The app is the Livewire starter kit, plus:
 - `resources/views/layouts/game.blade.php`: the standalone page around it.
 - `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
   options menu's styles.
-- `resources/js/game/main.js`: the rest of the demo: Places, the stage, the crowd, the player's
-  steering, collisions and the controls. It began as the demo's source files joined the way its `build.py`
+- `resources/js/game/main.js`: the rest of the demo: the stage, the crowd, the player's steering,
+  collisions, the controls and the demo's views. It began as the demo's source files joined the way its `build.py`
   joins them. The only other changes are the imports, `game` and the two places that read it, `makeActor`
-  (a walker, plus what the crowd keeps about them), `moves` for the movement recordings, and small hooks
+  (a walker, plus what the crowd keeps about them), `moves` and `D.places` for the recordings, and small hooks
   for the graphics options, which read `look` (what to draw) or `held` (the menu is open).
 - `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
   `main.js` passes in what it needs. Each file starts with a comment saying what it does.
@@ -129,8 +142,26 @@ The app is the Livewire starter kit, plus:
     their habits.
   - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
     `angles.ts` and `wobble.ts` are small parts the others share.
-- `resources/js/game/shared/`: what people and `main.js` both use: `math.ts`, `vectors.ts`, `colors.ts`,
-  `canvas.ts`, `cel-ramp.ts`, and `seeded-random.ts`, the demo's own seeded random function. Changing that
+- `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `main.js` passes in
+  what it needs.
+  - `park/park.ts` is the way in: `new Park(studio, tileSize)`, then `build`, `move` on every frame,
+    `walkable` for where people can go, `showcase` for the Places view, and `setScenery`, `setShadows` and
+    `setTiles` for the graphics options.
+  - `park/layout.ts` says what stands where, as data. `park/set-out.ts` puts it there, with `edge.ts` (finding
+    room along the edge of the path), `site.ts` (gathering objects into sections), `walkable.ts`,
+    `stretch.ts` (how the park repeats) and `backdrop.ts` (ground, hills and sky).
+  - `catalog.ts` lists every object. They have a file each in `fixtures/`, `carts/`, `buildings/`, `rides/`
+    and `plants/`. Buildings share `parts.ts`, and carts share `cart.ts`. `park-object.ts` says what an
+    object is.
+  - `shape-kit.ts` is what objects are built with: boxes, spun shapes, tubes and so on. `new ShapeKit(true)`
+    builds the simpler version seen from far away. `mesh-builder.ts`, `outlines.ts`, `awning.ts`,
+    `drink-cup.ts` and `palette.ts` are the parts under and beside it.
+  - `tiles/` paints the surfaces: `tiles.ts` lists them, and `tile-texture.ts` paints them all.
+  - `materials.ts`, `material.ts`, `ground-shadow.ts`, `levels.ts`, `moving-copies.ts` and `showcase.ts` are
+    how it's drawn. Keep the order in `materials.ts`: three.js draws in that order.
+- `resources/js/game/shared/`: what people, places and `main.js` share: `math.ts`, `vectors.ts`, `colors.ts`,
+  `canvas.ts`, `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
+  `seeded-random.ts`, the demo's own seeded random function. Changing that
   to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
   saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
@@ -138,12 +169,26 @@ The app is the Livewire starter kit, plus:
 - `resources/js/game/core/`: tested building blocks for later steps, which `main.js` doesn't use yet.
   `rng.ts` is seeded random numbers, `dmath.ts` exact math, `hash.ts` state hashing and `time.ts` the
   fixed time step.
-- `scripts/check-math-random.mjs`: the Math.random check. `scripts/chrome.mjs` runs headless Chrome for the
-  two fingerprint scripts.
-- `tests/js/` tests `core/`, `options.ts`, and building and moving people (`tests/js/people/` has the
-  recordings, the cast and the routines); `tests/Feature/PlayPageTest.php` tests the play page.
+- `scripts/check-math-random.mjs`: the Math.random check. `scripts/record-places.mjs` records the
+  park for `npm test`. `scripts/chrome.mjs` runs headless Chrome for the
+  three fingerprint scripts.
+- `tests/js/` tests `core/`, `options.ts`, building and moving people (`tests/js/people/` has the
+  recordings, the cast and the routines), and the park (`tests/js/places/` has its recordings and the overlap
+  check); `tests/Feature/PlayPageTest.php` tests the play page.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
+
+## Adding an object to the park
+
+1. Write its file in the right folder of `places/`, like the ones beside it. It faces +z, stands on y = 0 and
+   is measured in meters. Draw anything that varies from the `random` it's given.
+2. List it in `places/catalog.ts`. The Places view (`/play?demo`) then shows it, and "New colors" rolls it again.
+3. To put it in the park, add it to `places/park/layout.ts`. Something along the edge of the path also says how
+   much room it needs and what's solid, as an `EdgeFixture`. Adding to `PLANTING`, or before other things
+   in a list, can move whatever is placed after it.
+4. Run `npm test`. The overlap test must pass. The recordings will differ because the park has changed: check
+   that only what you meant to change did, then record again with `node scripts/record-places.mjs`, once
+   for Apple and once for Intel, and `node scripts/places-fingerprints.mjs --record`.
 
 ## Hard constraints
 
@@ -167,14 +212,14 @@ Every choice must give the same seed the same run. Posing people uses the same r
 crowd's decisions, so how often someone is posed matters. In `main.js`, `a.lod` and the shaken camera are
 the demo's own and decide that; the options only change `a.drawn`, the level someone is drawn at, and
 steady the camera inside `draw()`. Nothing in `stepCrowd`, `collide` or
-`people/movement/` may read `look`.
+`people/movement/` may read `look`, and nothing in `places/` that the options change may alter `walkable`.
 
 ## Determinism rules
 
 The aim, from `docs/specs/crowd.md`, is that the same seed gives the same crowd doing the same things,
 whatever the device, frame rate or graphics options. **`main.js` doesn't do this yet:** it uses
-`Math.random` and the frame time. Building and moving people doesn't either: the same numbers in give the
-same person and movement, but with the demo's own random function and the built-in math, which can differ in the last bit between devices.
+`Math.random` and the frame time. Building and moving people, and the park, don't either: the same numbers in give the
+same result, but with the demo's own random function and the built-in math, which can differ in the last bit between devices.
 Other new code should follow these rules:
 
 - **No `Math.random`** under `resources/js/game/`. Use a named stream from `makeStreams` in
