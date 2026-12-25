@@ -9,7 +9,7 @@ export type HairName = 'buzz' | 'crop' | 'quiff' | 'sidepart' | 'messy' | 'curls
 export type BeardName = 'full' | 'big' | 'goatee' | 'tash';
 export type Pattern = '' | 'stripes' | 'wide' | 'block' | 'graphic' | 'raglan' | 'plaid' | 'dots' | 'floral' | 'pin';
 
-/** The ways of walking someone can have, in the order they're rolled from. main.js holds what each one does. */
+/** The ways of walking someone can have, in the order they're rolled from. movement/walks.ts says what each one is like. */
 const WALKS = ['bouncy', 'brisk', 'stroll', 'sway', 'amble', 'easy', 'swagger', 'light', 'loose', 'bustle', 'march', 'drift'] as const;
 export type WalkName = (typeof WALKS)[number];
 

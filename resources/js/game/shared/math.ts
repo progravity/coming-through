@@ -6,6 +6,9 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 export const clamp = (x: number, low = 0, high = 1): number => Math.min(high, Math.max(low, x));
 
+/** The same angle in radians, between -π and π, so that turns go the short way round. */
+export const wrapAngle = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
+
 /** Eases from 0 at `from` to 1 at `to`. `from` may be the larger, to ease the other way. */
 export function smoothstep(from: number, to: number, x: number): number {
     const t = clamp((x - from) / (to - from));

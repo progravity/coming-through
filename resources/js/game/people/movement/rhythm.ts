@@ -1,0 +1,104 @@
+// The rhythm of walking. People settle on a step length and a step rate together, take quick short steps to turn, and start
+// stepping when they're left behind by their own feet.
+import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
+import { type Foot, fromBody, type Flat, type Motion } from './motion.ts';
+import { easing } from './spring.ts';
+import { findRoom, pivot } from './turning.ts';
+import type { Walker } from './walker.ts';
+import { wobble } from './wobble.ts';
+
+const { abs, hypot, max, min, sqrt } = Math;
+
+/** The length of the common leg, in meters. */
+const COMMON_LEG = 0.82;
+/** Step length over step rate, for the common leg. It's nearly the same at any speed. */
+const LENGTH_BY_RATE = 0.0066;
+/** The player's steps are shorter and quicker by this, easing to the second at a hurry. */
+const PLAYER_TEMPO = { walking: 0.75, hurrying: 0.95 };
+/** The fewest steps a minute, however slowly they go. */
+const FEWEST_STEPS = 88;
+const PLAYER_FEWEST_STEPS = 108;
+
+/** The share of a step each foot spends on the ground, which falls with speed. */
+const DUTY = { still: 0.695, perSpeed: 0.066, least: 0.57, most: 0.7 };
+
+/** How far a foot may be from home before a standing person steps, in radians and meters, and how near ends it. */
+const OFF_HOME = { angle: 0.5, distance: 0.15 };
+const HOME_AGAIN = 0.62;
+
+// Kept between calls only to save making a new one every frame.
+const place: Flat = { x: 0, z: 0 };
+
+export function keepRhythm(walker: Walker, motion: Motion): void {
+    const { legs, style, brisk = false } = walker;
+    const { now } = motion;
+    const { dt, speed, time } = now;
+    const legSize = legs.reach / COMMON_LEG;
+    const tempo = brisk ? lerp(PLAYER_TEMPO.walking, PLAYER_TEMPO.hurrying, clamp((speed - 1.95) / 0.5)) : 1;
+    const ratio = LENGTH_BY_RATE * legSize * style.stride ** 2 * tempo;
+    const stepsAMinute = sqrt(60 * max(speed, 0.05) / ratio) * (1 + 0.025 * wobble(time, 0.7, 1));
+    now.legSize = legSize;
+    now.stepLength = sqrt(60 * max(speed, 0) * ratio) * (1 + 0.03 * wobble(time, 1.1, 3));
+    now.effort = clamp(speed / 1.15, 0, 1.25) ** 0.6;
+    now.duty = clamp(DUTY.still - DUTY.perSpeed * speed, DUTY.least, DUTY.most);
+
+    const { L, R } = motion.feet;
+    const offHome = max(howFarFromHome(walker, motion, L), howFarFromHome(walker, motion, R));
+    pivot(motion, L, dt);
+    pivot(motion, R, dt);
+    now.haste = hasten(walker, motion);
+    motion.shuffling = offHome > 1 || (motion.shuffling && !motion.standing && offHome > HOME_AGAIN);
+    if (motion.standing && (speed > 0.06 || motion.shuffling)) {
+        setOff(motion);
+    }
+    const rate = motion.standing ? 0 : max(stepsAMinute, brisk ? PLAYER_FEWEST_STEPS : FEWEST_STEPS) / 120;
+    now.rate = rate * now.haste;
+    motion.phase += now.rate * dt;
+
+    now.strike = 0.34 * now.effort * lerp(0.25, 1, motion.forward);
+    now.pushOff = 0.98 * min(1, now.effort) * style.push * lerp(0.5, 1, motion.forward);
+}
+
+/** How badly a foot needs moving: 1 is enough to start stepping. */
+function howFarFromHome({ legs, tread }: Walker, motion: Motion, foot: Foot): number {
+    const { x, z } = fromBody(motion, foot.plant, place);
+    const hip = legs[foot.side > 0 ? 'L' : 'R'].hipOffset.x;
+    const turned = abs(wrapAngle(foot.base - motion.facing - (tread ? 0 : motion.lead)));
+    return max(turned / OFF_HOME.angle, hypot(x - hip, z) / OFF_HOME.distance);
+}
+
+/** How much quicker they step for a turn, or for feet that have ended up in awkward places. */
+function hasten(walker: Walker, motion: Motion): number {
+    const { dt, speed, turningFar } = motion.now;
+    let strain = max(findRoom(walker, motion), strainOn(motion, motion.feet.L), strainOn(motion, motion.feet.R));
+    if (walker.brisk) {
+        strain *= 0.2;
+    }
+    motion.hurry += (max(turningFar, strain) - motion.hurry) * easing(14, dt);
+    let turning = 0;
+    if (walker.brisk) {
+        turning = 0.3 * smoothstep(2.5, 3.4, abs(walker.spin)) * smoothstep(1.2, 0.5, speed);
+    } else if (walker.ahead) {
+        turning = 0.7 * smoothstep(1.25, 2.3, abs(walker.spin));
+    }
+    return 1 + 0.5 * motion.hurry + 0.55 * smoothstep(1, 2, abs(motion.lead)) + turning;
+}
+
+/** How strained a planted foot is, 0 to 1: across the middle, or too far from the body. */
+function strainOn(motion: Motion, foot: Foot): number {
+    if (motion.standing || !foot.planted) { return 0; }
+    const { legSize, turningFar } = motion.now;
+    const { x, z } = fromBody(motion, foot.plant, place);
+    const across = smoothstep(0.03, -0.08, foot.side * x);
+    const stretched = smoothstep(lerp(0.42, 0.3, turningFar), lerp(0.62, 0.5, turningFar), hypot(x * 1.5, z) / legSize);
+    return max(across, stretched);
+}
+
+/** Pushes off with the foot that carries less, or the one on the side of the turn. */
+function setOff(motion: Motion): void {
+    const { duty } = motion.now;
+    const { lead } = motion;
+    const withLeft = abs(lead) > 0.25 ? lead > 0 : motion.load.x <= 0;
+    motion.standing = false;
+    motion.phase = withLeft ? duty - 0.07 : duty - 0.57;
+}
