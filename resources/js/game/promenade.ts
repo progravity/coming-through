@@ -1,16 +1,21 @@
-// The game: a crowd on the park's path, and the player among them. crowd/ and player/ decide what happens, stage/ draws it, and
-// this has them take turns. Their order matters: they share one line of random numbers.
+// The game: a crowd on the park's path, and the player among them. crowd/ and player/ decide what happens, in fixed steps.
+// stage/ draws it, as often as the screen can show it, and nothing that's drawn ever changes what happens. So the same streams of
+// random numbers and the same input at every step always give the same run.
+import type { Streams } from './core/rng.ts';
+import { SIM_DT, StepClock } from './core/time.ts';
 import { Crowd } from './crowd/crowd.ts';
+import type { Mover } from './crowd/person.ts';
 import type { Park } from './places/park/park.ts';
 import { Input } from './player/input.ts';
 import { stepPlayer, type PlayerTools } from './player/player-step.ts';
-import { makePlayer } from './player/player.ts';
+import { makePlayer, type Player } from './player/player.ts';
 import { PlayerView } from './player/view.ts';
 import type { SeeThrough } from './shared/see-through.ts';
-import { rng, type Random } from './shared/seeded-random.ts';
-import { type ActorBody, type CrowdActor, inFullThroughout, type PlayerActor } from './stage/actor.ts';
+import { pick, type Random, rollsOf } from './shared/seeded-random.ts';
+import { type Actor, type ActorBody, inFullThroughout } from './stage/actor.ts';
 import type { Cast } from './stage/cast.ts';
 import type { OnPath } from './stage/detail.ts';
+import { Figure, PlayerFigure } from './stage/figure.ts';
 import { PlayerCamera } from './stage/player-camera.ts';
 import type { Stage } from './stage/stage.ts';
 
@@ -19,15 +24,20 @@ export interface PromenadeParts {
     cast: Cast;
     park: Park;
     seeThrough: SeeThrough;
-    /** The same random numbers that `cast` uses. */
-    random: Random;
 }
 
 export class Promenade {
     readonly crowd: Crowd;
     readonly view = new PlayerView();
     readonly input = new Input();
-    private playing: PlayerActor | null = null;
+    /** Steps since the crowd came to the path. */
+    steps = 0;
+    /** Called before each step, for input from a script. */
+    beforeStep: (() => void) | null = null;
+    /** Whether a bump shakes the camera. */
+    shakes = true;
+    private readonly clock = new StepClock();
+    private streams: Streams | null = null;
     private readonly stage: Stage;
     private readonly cast: Cast;
     private readonly park: Park;
@@ -35,29 +45,31 @@ export class Promenade {
     private readonly tools: PlayerTools;
     /** What choosing how to draw everyone goes by. One object throughout, since it's needed on every frame. */
     private readonly onPath: OnPath = { player: null, paused: false };
-    /** The crowd again, with their bodies. */
-    private walkers: CrowdActor[] = [];
+    private figures: Figure[] = [];
+    private playing: PlayerFigure | null = null;
+    /** Who is on stage for whom. */
+    private readonly actors = new Map<Mover, Actor>();
+    /** Which of several lines someone says. */
+    private words: Random = () => 0;
 
-    constructor({ stage, cast, park, seeThrough, random }: PromenadeParts) {
+    constructor({ stage, cast, park, seeThrough }: PromenadeParts) {
         this.stage = stage;
         this.cast = cast;
         this.park = park;
         this.camera = new PlayerCamera(stage, seeThrough);
-        this.crowd = new Crowd(park.walkable, random);
+        this.crowd = new Crowd(park.walkable);
         this.tools = {
             crowd: this.crowd,
             view: this.view,
             input: this.input,
             ground: park.walkable,
-            random,
-            // whoever bumps or is bumped is on stage
-            say: (who, line, delay) => cast.bubbles.say(who as CrowdActor | PlayerActor, line, delay),
+            say: (who, lines, delay) => cast.bubbles.say(this.actors.get(who)!, pick(this.words, lines), delay),
         };
     }
 
     /** Nobody, until someone joins. */
-    get player(): PlayerActor | null {
-        return this.playing;
+    get player(): Player | null {
+        return this.playing && this.playing.person;
     }
 
     /** The options menu is open: nothing moves. */
@@ -65,76 +77,97 @@ export class Promenade {
         return this.onPath.paused;
     }
 
-    /** Puts `count` people on the path in place of whoever was there, each body used about as often as the others. */
-    fill(bodies: readonly ActorBody[], count: number, seed: number): void {
+    /** Begins a run: puts `count` people on the path in place of whoever was there, each body used about as often as the others. */
+    fill(bodies: readonly ActorBody[], count: number, streams: Streams): void {
         const { cast, crowd } = this;
+        const { cosmetic, recipe, spawn } = streams;
         this.empty(bodies);
-        const random = rng(seed);
-        const order = dealOut(bodies, count, random);
-        this.walkers = crowd.fill(count, (i) => cast.add(order[i], random), random);
-        for (const { mesh, size } of this.walkers) { mesh.scale.setScalar(size); }
-        this.placeCrowd();
+        this.streams = streams;
+        this.steps = 0;
+        this.clock.reset();
+        this.words = rollsOf(cosmetic.fork('words'));
+        const order = dealOut(bodies, count, rollsOf(spawn.fork('bodies')));
+        const actors = order.slice(0, count).map((body, i) => {
+            const agent = `agent:${i}`;
+            return cast.add(body, rollsOf(recipe.fork(agent)), rollsOf(cosmetic.fork(agent)));
+        });
+        crowd.fill(count, (i) => ({ body: actors[i].body, style: actors[i].style }), streams);
+        this.figures = crowd.people.map((person, i) => new Figure(actors[i], person));
+        this.figures.forEach(({ actor, person }) => this.actors.set(person, actor));
+        this.placeEveryone();
     }
 
     /** Takes everyone off the path, the player too, but keeps some bodies for later. */
     empty(keep: readonly ActorBody[]): void {
         this.crowd.empty();
-        this.walkers = [];
-        this.setPlayer(null);
+        this.figures = [];
+        this.actors.clear();
+        this.setPlaying(null);
         this.cast.clear(keep);
     }
 
-    /** Someone joins the crowd as the player. */
-    join(body: ActorBody, seed: number): void {
+    /** Someone joins the crowd as the player. `own` rolls what they are like. */
+    join(body: ActorBody, own: Random): void {
+        const { cast, crowd, park, streams, view } = this;
         inFullThroughout(body);
         // never seen through
         body.mat.userData.solid = { value: 1 };
-        const player: PlayerActor = makePlayer(this.cast.add(body, rng(seed)), this.park.walkable);
-        player.mesh.scale.setScalar(player.size);
-        placeMesh(player);
-        this.setPlayer(player);
-        this.view.reset();
-        this.crowd.makeRoom(player.x, player.z);
-        this.crowd.walking = true;
+        const { behavior, cosmetic } = streams!;
+        const actor = cast.add(body, own, rollsOf(cosmetic.fork('player')));
+        const player = makePlayer({ body: actor.body, style: actor.style }, behavior);
+        this.setPlaying(new PlayerFigure(actor, player, park.walkable));
+        this.actors.set(player, actor);
+        view.reset();
+        crowd.makeRoom(player.x, player.z);
+        crowd.walking = true;
+        this.placeEveryone();
         this.stage.controls.enabled = false;
     }
 
     /** The player leaves, and the crowd goes on. The camera is left where it was. */
     quit(): void {
-        const { player } = this;
-        if (!player) { return; }
-        this.setPlayer(null);
+        const { playing } = this;
+        if (!playing) { return; }
+        this.setPlaying(null);
+        this.actors.delete(playing.person);
         this.camera.stop();
-        this.cast.remove(player);
+        this.cast.remove(playing.actor);
         this.cast.bubbles.clear();
         this.input.release();
         this.crowd.settle();
+        this.placeEveryone();
         this.stage.controls.enabled = true;
     }
 
-    /** Moves everything on by one moment, except the camera. */
-    step(dt: number): void {
-        const { cast, crowd, player } = this;
-        cast.time += dt;
-        crowd.step(dt, cast.time, player);
-        // before the player, who may push people out of place: that shows from the next moment on
-        this.placeCrowd();
-        if (player) {
-            stepPlayer(player, dt, cast.time, this.tools);
-            placeMesh(player);
+    /** Time goes by on screen: does whatever steps are due, and shows everyone where they are by now. */
+    move(seconds: number): void {
+        const { cast, clock, onPath } = this;
+        const steps = clock.advance(seconds);
+        for (let i = 0; i < steps; i++) {
+            this.beforeStep?.();
+            this.step();
         }
+        cast.time += clock.passed;
+        this.showBetween(clock.share);
+        this.aim();
         this.movePark();
-        cast.show(dt, this.onPath);
-        this.takeBackFacing();
+        cast.show(clock.passed, onPath);
     }
 
-    /** Moves the camera along behind the player, and the crowd's surroundings with it. */
-    follow(dt: number): void {
-        const { crowd, input, player, view } = this;
+    /** One step of the run. Nothing in it may depend on anything but the run so far, the input and the camera's direction. */
+    step(): void {
+        const { camera, crowd, figures, input, player, playing, view } = this;
+        for (const figure of figures) { figure.remember(); }
+        playing?.remember();
+        camera.remember(view);
+
+        this.steps++;
+        const time = this.steps * SIM_DT;
+        crowd.step(time, player);
         if (!player) { return; }
-        view.follow(player, dt, input.drag !== null);
-        this.aim(view.shake);
-        crowd.surroundings.follow(view.crowdCenter(player), dt);
+        stepPlayer(player, time, this.tools);
+        view.follow(player, SIM_DT, input.drag !== null);
+        crowd.surroundings.follow(view.crowdCenter(player), SIM_DT);
     }
 
     /** Stops everything while the options menu is open, and lets go of everything that's pressed. */
@@ -148,38 +181,28 @@ export class Promenade {
 
     /** While paused, shows the same moment again, as the options may have changed how it's drawn. */
     showAgain(): void {
+        this.aim();
         this.movePark();
-        this.aim(this.view.shake);
         this.cast.detail.choose(this.cast.actors, this.onPath);
     }
 
-    /**
-     * Draws with `render`. With `shakes` off the camera is steady while it does. Only then: who is seen always goes by the shaken
-     * camera, so the option can't change what anyone does.
-     */
-    draw(render: () => void, shakes: boolean): void {
-        const steady = this.player !== null && !shakes;
-        if (steady) { this.aim(0); }
-        render();
-        if (steady) { this.aim(this.view.shake); }
+    private setPlaying(figure: PlayerFigure | null): void {
+        this.playing = figure;
+        this.onPath.player = figure && figure.actor;
     }
 
-    private setPlayer(player: PlayerActor | null): void {
-        this.playing = player;
-        this.onPath.player = player;
+    /** Shows everyone where they are, with nothing in between: they've only just been put there. */
+    private placeEveryone(): void {
+        for (const figure of this.figures) { figure.remember(); }
+        this.playing?.remember();
+        this.camera.remember(this.view);
+        this.showBetween(1);
     }
 
-    private placeCrowd(): void {
-        for (const walker of this.walkers) { placeMesh(walker); }
-    }
-
-    /**
-     * Behavior depends on drawing here: which way someone's body points decides where their eyes turn, and to which side a bump
-     * spins the player. It's worked out only when they're posed, which is only while they can be seen, and less often further off.
-     */
-    private takeBackFacing(): void {
-        for (const walker of this.walkers) { walker.facing = walker.mesh.rotation.y; }
-        if (this.player) { this.player.facing = this.player.mesh.rotation.y; }
+    private showBetween(share: number): void {
+        for (const figure of this.figures) { figure.show(share); }
+        this.playing?.show(share);
+        this.camera.show(this.view, share);
     }
 
     private movePark(): void {
@@ -187,18 +210,8 @@ export class Promenade {
         park.move(cast.time, player ? view.crowdCenter(player) : crowd.surroundings.resting, stage.camera);
     }
 
-    private aim(shake: number): void {
-        if (this.player) { this.camera.aim(this.view, this.player, this.cast.time, shake); }
-    }
-}
-
-function placeMesh(actor: CrowdActor | PlayerActor): void {
-    const { mesh, motion, x, z, head } = actor;
-    mesh.position.set(x, 0, z);
-    if (!motion) {
-        // never seen yet, so their body has had no turns to make
-        actor.facing = head;
-        mesh.rotation.y = head;
+    private aim(): void {
+        if (this.playing) { this.camera.aim(this.playing.actor, this.cast.time, this.shakes); }
     }
 }
 

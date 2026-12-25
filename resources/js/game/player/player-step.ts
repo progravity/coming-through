@@ -1,8 +1,10 @@
-// What the player does in one moment: goes where they're asked, meets whoever is there, and is held up by what won't move.
+// What the player does in one step: goes where they're asked, meets whoever is there, and is held up by what won't move.
+import { atan2, cos, exp, hypot, sin, wrapAngle } from '../core/dmath.ts';
+import { SIM_DT } from '../core/time.ts';
 import { turnTo } from '../crowd/attention.ts';
 import type { Party } from '../crowd/party.ts';
 import { lookRound } from '../crowd/reactions.ts';
-import { lerp, smoothstep, wrapAngle } from '../shared/math.ts';
+import { lerp, smoothstep } from '../shared/math.ts';
 import { pick } from '../shared/seeded-random.ts';
 import { type BumpTools, meetPeople } from './bumps.ts';
 import type { Input, Lean } from './input.ts';
@@ -12,7 +14,7 @@ import type { Player } from './player.ts';
 import { steer } from './steering.ts';
 import { CUT_THROUGH, HELD_UP, SHOVED, SPEED, STEER, TURN } from './tuning.ts';
 
-const { abs, atan2, cos, exp, hypot, max, min, sin } = Math;
+const { abs, max, min } = Math;
 
 /** What the player's step needs to know, and may change. */
 export interface PlayerTools extends BumpTools {
@@ -23,7 +25,9 @@ export interface PlayerTools extends BumpTools {
 /** More than anyone's speed. */
 const NO_LIMIT = 9;
 
-export function stepPlayer(player: Player, dt: number, time: number, tools: PlayerTools): void {
+/** `time` is the seconds since the run began. */
+export function stepPlayer(player: Player, time: number, tools: PlayerTools): void {
+    const dt = SIM_DT;
     const { crowd, ground, input, view } = tools;
     const lean = input.lean;
     const going = lean.far > STEER.deadZone;
@@ -33,8 +37,8 @@ export function stepPlayer(player: Player, dt: number, time: number, tools: Play
     const { x: fromX, z: fromZ } = player;
     steer(player, player.wish, dt, ground);
     const path = player.head + player.slip;
-    player.vx = sin(path) * player.speed;
-    player.vz = cos(path) * player.speed;
+    player.wx = sin(path) * player.speed;
+    player.wz = cos(path) * player.speed;
     slide(player, dt, ground);
     player.v = player.speed < SPEED.still && !going ? 0 : player.speed;
     player.pv = max(player.v, hypot(player.kx, player.kz));
@@ -101,13 +105,12 @@ function limitSpeed(player: Player, fromX: number, fromZ: number, dt: number): v
 }
 
 /** Walking through the middle of people who are talking: one of them says something, and they all look round. */
-function cutThrough(player: Player, party: Party, time: number, { random, say }: PlayerTools): void {
+function cutThrough(player: Player, party: Party, time: number, { say }: PlayerTools): void {
     if (party.mode !== 'stop' || party.kind !== 'chat') { return; }
     const { x, z } = party.center!;
     if (hypot(x - player.x, z - player.z) >= CUT_THROUGH.within || time - (party.cutAt ?? -Infinity) <= CUT_THROUGH.again) { return; }
     party.cutAt = time;
-    const speaker = pick(random, party.people);
-    say(speaker, pick(random, CUT), CUT_THROUGH.speaksAfter);
+    say(pick(party.random, party.people), CUT, CUT_THROUGH.speaksAfter);
     for (const person of party.people) {
         person.reaction ??= lookRound(CUT_THROUGH.lookFor, 0, CUT_THROUGH.lasts);
     }

@@ -18,7 +18,6 @@ export interface Performer {
     bones: { position: { x: number; y: number; z: number }; quaternion: { x: number; y: number; z: number; w: number } }[];
     style: { side: number; idleArm: number };
     phase: number;
-    next: number;
     lookIn: number;
     blink: number;
     blinkU: { value: number };
@@ -245,8 +244,8 @@ export async function perform<W extends Performer>(
         return new Float64Array(numbers);
     };
 
-    const { style, phase, next, lookIn, blink } = walker;
-    const rolled = JSON.stringify([Object.entries(style).sort(([a], [b]) => (a < b ? -1 : 1)), phase, next, lookIn, blink]);
+    const { style, phase, lookIn, blink } = walker;
+    const rolled = JSON.stringify([Object.entries(style).sort(([a], [b]) => (a < b ? -1 : 1)), phase, lookIn, blink]);
     const prints: Record<string, string> = { 'how they walk': await tools.digest([rolled]) };
     let frames = 0;
     for (const step of routine.steps) {

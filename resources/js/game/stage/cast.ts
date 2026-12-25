@@ -26,14 +26,12 @@ const NOBODY: Actor[] = [];
 export interface CastTools {
     inkMaterial: Material;
     newCanvas: NewCanvas;
-    /** The same random numbers that the crowd's decisions use. */
-    random: Random;
     look: DetailLook;
 }
 
 export class Cast {
     actors: Actor[] = [];
-    /** Seconds that have gone by on stage. */
+    /** Seconds that have gone by on stage, for what only wobbles, blinks and turns. What people do has a clock of its own. */
     time = 0;
     readonly detail: Detail;
     readonly bubbles: Bubbles;
@@ -41,23 +39,21 @@ export class Cast {
     private readonly stage: Stage;
     private readonly inkMaterial: Material;
     private readonly shadeMaterial = makeShadeMaterial();
-    private readonly random: Random;
 
     // three.js draws materials in the order they were made, so keep the order here.
-    constructor(stage: Stage, { inkMaterial, newCanvas, random, look }: CastTools) {
+    constructor(stage: Stage, { inkMaterial, newCanvas, look }: CastTools) {
         this.stage = stage;
         this.inkMaterial = inkMaterial;
-        this.random = random;
         this.phones = new Phones(stage.scene);
         this.detail = new Detail(stage, new BlobShadows(stage.scene, newCanvas), look);
         this.bubbles = new Bubbles(stage.scene, stage.camera, newCanvas);
     }
 
-    /** `own` rolls what they are like. */
-    add(body: ActorBody, own: Random): Actor {
-        const actor = makeActor(body, this.inkMaterial, own);
+    /** `own` rolls what they are like, and `cosmetic` their blinks, glances and the like. */
+    add(body: ActorBody, own: Random, cosmetic: Random): Actor {
+        const actor = makeActor(body, this.inkMaterial, own, cosmetic);
         actor.ink.visible = this.detail.outlines;
-        actor.wait = this.random() * FIRST_WAIT;
+        actor.wait = cosmetic() * FIRST_WAIT;
         if (body.shades) {
             addShade(actor, body.shades, this.shadeMaterial);
         }
@@ -100,8 +96,8 @@ export class Cast {
     private moveBody(actor: Actor, dt: number): void {
         actor.wait += dt;
         if (!actor.seen || (actor.lod && actor.wait < MOVE_EVERY[actor.lod])) { return; }
-        const { bones, mesh, motion, tread, wait } = actor;
-        const { random, time } = this;
+        const { bones, mesh, motion, random, tread, wait } = actor;
+        const { time } = this;
         const moved = motion && !tread ? hypot(mesh.position.x - motion.seenX, mesh.position.z - motion.seenZ) : 0;
         actor.wait = 0;
         if (!motion || wait > UNSEEN.seconds || moved > UNSEEN.meters) {

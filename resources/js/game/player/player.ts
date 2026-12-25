@@ -1,8 +1,9 @@
 // The player, as far as deciding what happens to them goes. They walk the way everyone does: an ordinary stride along a path
-// that bends. Steering changes how the path curves, never how the legs work. This has no meshes or bones: stage/actor.ts adds those.
+// that bends. Steering changes how the path curves, never how the legs work. This has no meshes or bones: stage/figure.ts shows it.
 import type { CrowdPerson, Mover, Newcomer } from '../crowd/person.ts';
-import type { Ground } from './obstacles.ts';
-import { lookAhead, type Wish } from './steering.ts';
+import type { Rng } from '../core/rng.ts';
+import { rollsOf } from '../shared/seeded-random.ts';
+import type { Wish } from './steering.ts';
 import { START } from './tuning.ts';
 
 export interface Player extends Mover {
@@ -11,12 +12,6 @@ export interface Player extends Mover {
     /** How fast they're going, and how far the path leads their body into a turn. */
     speed: number;
     slip: number;
-    /** That, across the park. */
-    vx: number;
-    vz: number;
-    /** How fast a shove is still pushing them. */
-    kx: number;
-    kz: number;
     /** Where they've been asked to go. */
     wish: Wish;
     /** How long they've been asked for about the same direction, and which one, from where the camera faces. */
@@ -38,34 +33,35 @@ export interface Player extends Mover {
     meters: number;
 }
 
-/** Makes someone the player, standing where they start. */
-export function makePlayer<N extends Newcomer>(newcomer: N, ground: Ground): N & Player {
+/** Makes someone the player, standing where they start. What little they do by chance comes from a fork of `behavior`. */
+export function makePlayer(newcomer: Newcomer, behavior: Rng): Player {
     const { x, z, heading } = START;
-    const state: Omit<Player, keyof Newcomer> & Partial<Newcomer> = {
+    return {
+        ...newcomer,
+        size: 1,
+        random: rollsOf(behavior.fork('player')),
         party: null,
         x,
         z,
         head: heading,
         headTo: heading,
-        facing: heading,
         v: 0,
         speed: 0,
         spin: 0,
         slip: 0,
-        vx: 0,
-        vz: 0,
+        wx: 0,
+        wz: 0,
+        rx: 0,
+        rz: 0,
         kx: 0,
         kz: 0,
+        hit: null,
         wish: { heading, view: heading, going: false, speed: 0, staggering: false },
         askedFor: 0,
         stagger: 0,
         act: null,
-        tread: false,
-        brisk: true,
+        gaze: null,
         bumps: 0,
         meters: 0,
     };
-    const player = Object.assign(newcomer, state) as N & Player;
-    player.ahead = (seconds, out) => lookAhead(player, seconds, out, ground);
-    return player;
 }

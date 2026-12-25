@@ -5,20 +5,17 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { PATH } from '../../../resources/js/game/crowd/tuning.ts';
 import type { Walkable } from '../../../resources/js/game/places/park/walkable.ts';
-import { rng } from '../../../resources/js/game/shared/seeded-random.ts';
-import { digest } from '../people/fingerprint.ts';
-import { crowdCode, type CrowdParts } from './code.ts';
+import { runCode, type CrowdParts } from './code.ts';
 import { record, type Recording, type RunName, RUNS } from './runs.ts';
 import { makeScene } from './scene.ts';
 
-// Recorded from the demo's own code. Node's sin and others differ in the last bit between processors, so each kind has its own.
-const file = new URL(`./recordings.${process.arch}.json`, import.meta.url);
+// The same everywhere: on Apple and Intel processors, and in Chrome. node scripts/crowd-fingerprints.mjs --record writes it.
+const file = new URL('./recordings.json', import.meta.url);
 const recorded: Record<RunName, Recording> = JSON.parse(readFileSync(file, 'utf8'));
 
 /**
- * The player is never inside anything solid, but the crowd sometimes is. People can be put down inside something when they arrive
- * or move to the other end, and now and then someone out by the railings walks into something. They are always moved out again:
- * at once as a rule, and within this many seconds where it's crowded.
+ * The player is never inside anything solid, but the crowd sometimes is: now and then someone out by the railings walks into
+ * something. They are always moved out again: at once as a rule, and within this many seconds where it's crowded.
  */
 const LONGEST_INSIDE = 6;
 
@@ -29,7 +26,7 @@ export function isInside(walkable: Walkable, x: number, z: number): boolean {
     return inside;
 }
 
-/** Watches every frame of a run. */
+/** Watches every step of a run. */
 function watchGround({ promenade: { crowd }, promenade, park: { walkable } }: CrowdParts): (time: number) => void {
     const insideSince = new Map<object, number>();
     return (time) => {
@@ -54,8 +51,7 @@ export function checkRun(name: RunName): void {
     test(`${name}: everyone still does exactly the same, on ground they may be on`, async () => {
         const run = RUNS.find((one) => one.name === name)!;
         const scene = await makeScene();
-        const seconds = run.secondsInNode ?? run.seconds;
-        const now = await record({ ...run, seconds }, crowdCode(scene), { rng, digest }, watchGround(scene));
+        const now = await record(run, runCode(scene), watchGround(scene));
         assert.deepEqual(now, recorded[name]);
     });
 }

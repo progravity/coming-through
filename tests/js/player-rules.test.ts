@@ -2,22 +2,19 @@
 // that none of it has changed.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GameOptions, type Preset } from '../../resources/js/game/options.ts';
 import { strengthOf, weigh } from '../../resources/js/game/player/bumps.ts';
 import { Input } from '../../resources/js/game/player/input.ts';
 import { advance, type Ground, wayFrom } from '../../resources/js/game/player/obstacles.ts';
-import { rng } from '../../resources/js/game/shared/seeded-random.ts';
-import { crowdCode, type CrowdParts } from './crowd/code.ts';
-import type { CrowdCode } from './crowd/runs.ts';
-import { makeScene } from './crowd/scene.ts';
+import { runCode } from './crowd/code.ts';
+import type { RunCode } from './crowd/runs.ts';
+import { makeScene, type Scene } from './crowd/scene.ts';
 
 const { abs, hypot, PI } = Math;
-const FRAME = 1 / 60;
 
 /** The player on a quiet path, with someone standing or walking right in front of them. */
 interface Meeting {
-    code: CrowdCode;
-    scene: CrowdParts;
+    code: RunCode;
+    scene: Scene;
     /** Has them meet at a speed in meters a second. */
     meet(closing: number): void;
     wait(seconds: number): void;
@@ -26,10 +23,8 @@ interface Meeting {
 const scene = await makeScene();
 
 function startMeeting(): Meeting {
-    const code = crowdCode(scene);
-    code.useRandom(rng(4));
-    code.quit();
-    code.fill(1);
+    const code = runCode(scene);
+    code.start(4, 1);
     code.join();
     code.keys([]);
     return {
@@ -38,12 +33,12 @@ function startMeeting(): Meeting {
         meet(closing) {
             code.putPlayer(0, 0, PI);
             code.putPerson(0, { x: 0, z: -0.4, head: 0, speedX: 0, speedZ: closing, doing: 'walking' });
-            code.step(FRAME);
+            code.step();
         },
         wait(seconds) {
             // out of each other's way, so that only time goes by
             code.putPlayer(4, 0, PI);
-            for (let i = 0; i < seconds * 60; i++) { code.step(FRAME); }
+            for (let i = 0; i < seconds * 60; i++) { code.step(); }
         },
     };
 }
@@ -84,7 +79,7 @@ test('the lighter of the two is pushed further', () => {
     const { scene: { promenade }, meet } = startMeeting();
     const { player, crowd: { people: [other] } } = promenade;
     meet(3.5);
-    const pushed = hypot(other.kx!, other.kz!) / 3.5;
+    const pushed = hypot(other.kx, other.kz) / 3.5;
     // the player gets 0.8 of what's left of the push
     const back = hypot(player!.kx, player!.kz) / 3.5 / 0.8;
     const share = weigh(player!) / (weigh(player!) + weigh(other));
@@ -94,23 +89,24 @@ test('the lighter of the two is pushed further', () => {
 
 test('people talking say something when the player walks through the middle of them, but not twice in 12 seconds', () => {
     const { code, scene: { promenade, cast } } = startMeeting();
-    code.quit();
-    code.fill(100);
+    code.start(4, 100);
     let talking = promenade.crowd.parties.find(({ mode, kind }) => mode === 'stop' && kind === 'chat');
     while (!talking) {
-        code.step(FRAME);
+        code.step();
         talking = promenade.crowd.parties.find(({ mode, kind }) => mode === 'stop' && kind === 'chat');
     }
     code.join();
     const cut = () => {
         code.putPlayer(talking.center!.x, talking.center!.z, PI);
-        code.step(FRAME);
+        code.step();
         return talking.cutAt!;
     };
     const first = cut();
-    assert.equal(first, cast.time);
+    assert.ok(abs(first - promenade.steps / 60) < 1e-9);
     assert.ok(talking.people.every(({ reaction }) => reaction));
-    assert.ok(cast.bubbles.list.some(({ text, speaker }) => ['Um…', 'Excuse you'].includes(text) && (talking.people as object[]).includes(speaker)));
+    // shows everyone where they are, without any time going by
+    promenade.move(0);
+    assert.ok(cast.bubbles.list.some(({ text, speaker }) => ['Um…', 'Excuse you'].includes(text) && talking.people.some(({ x, z }) => hypot(x - speaker.x, z - speaker.z) < 1e-6)));
     assert.equal(cut(), first);
 });
 
@@ -153,25 +149,4 @@ test('the player goes around what’s solid, never through it', () => {
         assert.ok(hypot(player.x - bench.x, player.z - bench.z) > bench.r + 0.2);
     }
     assert.ok(player.z < -4);
-});
-
-test('the graphics options change nothing that anyone does', () => {
-    const code = crowdCode(scene);
-    const play = (preset: Preset) => {
-        const options = new GameOptions({ sharpness: 1, phone: false, reducedMotion: false }, null);
-        options.usePreset(preset);
-        scene.cast.detail.look = options.look;
-        code.quit();
-        scene.cast.time = 0;
-        code.useRandom(rng(8));
-        code.fill(80);
-        code.join();
-        code.keys(['KeyW']);
-        for (let i = 0; i < 600; i++) {
-            code.step(FRAME);
-            scene.promenade.draw(() => {}, options.look.shake);
-        }
-        return code.people().map(({ x, z, head }) => [x, z, head]);
-    };
-    assert.deepEqual(play('low'), play('high'));
 });

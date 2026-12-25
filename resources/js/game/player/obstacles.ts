@@ -1,8 +1,9 @@
 // The player and what's in the way: walls they slide along, and solid things they go around but never through.
+import { hypot } from '../core/dmath.ts';
 import type { Walkable } from '../places/park/walkable.ts';
 import { OBSTACLES } from './tuning.ts';
 
-const { abs, hypot, max, sign } = Math;
+const { abs, max, sign } = Math;
 
 /** What the player needs to know about the park. */
 export type Ground = Pick<Walkable, 'open' | 'solidsNear'>;

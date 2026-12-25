@@ -1,11 +1,9 @@
-// Someone on stage: a walker with what it takes to draw them only as well as it shows. The crowd and the player add what they
-// keep about someone to this; see crowd/person.ts and player/player.ts.
+// Someone on stage: a walker with what it takes to draw them only as well as it shows. On the path, figure.ts moves
+// them by what the crowd and the player do.
 import { BufferGeometry, type Material, MeshBasicMaterial, SkinnedMesh } from 'three';
-import type { CrowdPerson } from '../crowd/person.ts';
 import type { Levels } from '../people/detail-levels.ts';
 import { makeWalker, type Walker } from '../people/movement/walker.ts';
 import type { Person } from '../people/person.ts';
-import type { Player } from '../player/player.ts';
 import type { Random } from '../shared/seeded-random.ts';
 
 /** People in the crowd have detail levels. Those in the demo's other views are always drawn in full. */
@@ -17,20 +15,21 @@ export interface Actor extends Walker {
     z: number;
     /** Whether they, or their shadow, are in view. */
     seen: boolean;
-    /** The detail level they're drawn at. `lod` is the one that decides how often they move, and options never change that. */
+    /** The detail level they're drawn at. `lod` is the one that decides how often their body moves, and options never change that. */
     drawn?: number;
     /** Seconds since their body last moved. */
     wait: number;
+    /** What their blinks, glances and stray steps are rolled with. Nothing but how they look may depend on it. */
+    random: Random;
     /** Casts their shadow, at a simpler level. */
     shade?: SkinnedMesh;
 }
 
-export type CrowdActor = Actor & CrowdPerson;
-export type PlayerActor = Actor & Player;
-
-export const makeActor = (body: ActorBody, inkMaterial: Material, random: Random): Actor => ({
-    ...makeWalker(body, inkMaterial, random),
+/** `own` rolls what they are like. */
+export const makeActor = (body: ActorBody, inkMaterial: Material, own: Random, random: Random): Actor => ({
+    ...makeWalker(body, inkMaterial, own),
     body,
+    random,
     x: 0,
     z: 0,
     seen: false,

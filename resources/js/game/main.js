@@ -3,6 +3,9 @@
 //
 // The demo's own code below began as docs/reference/crowd-cast/src, and is left as it was until its views are tidied.
 import { Vector3, Vector4 } from 'three';
+import * as exactMath from './core/dmath.ts';
+import { Hasher } from './core/hash.ts';
+import { makeStreams, randomSeed } from './core/rng.ts';
 import { GameOptions, browserStorage } from './options.ts';
 import { addFrameRate, addOptionsMenu } from './options-menu.ts';
 import { SHEET } from './people/atlas.ts';
@@ -23,9 +26,10 @@ import { Park } from './places/park/park.ts';
 import { ShapeKit } from './places/shape-kit.ts';
 import { TILES } from './places/tiles/tiles.ts';
 import { Promenade } from './promenade.ts';
+import { chooseRun, usualPeople } from './run.ts';
 import { makeCelRamp } from './shared/cel-ramp.ts';
 import { clamp } from './shared/math.ts';
-import { rng } from './shared/seeded-random.ts';
+import { rng, rollsOf } from './shared/seeded-random.ts';
 import { disposeBody, makeActor } from './stage/actor.ts';
 import { Cast } from './stage/cast.ts';
 import { addControls } from './stage/controls.ts';
@@ -42,8 +46,11 @@ const { floor, max, min, PI } = Math;
 
 // Set on <body> by game.blade.php: the game itself, rather than the full demo at /play?demo.
 const game = 'game' in document.body.dataset;
-const test = new URLSearchParams(location.search).has('test');
+const search = new URLSearchParams(location.search);
+const test = search.has('test');
 const small = innerWidth < 700;
+/** Which run the game shows. The demo has a seed of its own, which its New cast button changes. */
+const run = game ? chooseRun(search, small) : null;
 const device = {
     sharpness: min(2, devicePixelRatio),
     phone: small,
@@ -51,10 +58,6 @@ const device = {
 };
 // ?demo and ?test=1 neither read nor save the player's options, so comparisons always start on Automatic.
 const options = new GameOptions(device, game && !test ? browserStorage() : null);
-
-// The random numbers for everything that happens on stage. ?test=1 can give it others, and count them.
-let dice = Math.random;
-const random = () => dice();
 
 function newCanvas(width, height = width) {
     const canvas = document.createElement('canvas');
@@ -76,8 +79,8 @@ const screen = new Screen(viewport);
 const detailLevels = new DetailLevels(screen.renderer);
 const stage = new Stage(viewport, screen.renderer.domElement);
 stage.plaza.add(park.group);
-const cast = new Cast(stage, { inkMaterial, newCanvas, random, look: options.look });
-const promenade = new Promenade({ stage, cast, park, seeThrough, random });
+const cast = new Cast(stage, { inkMaterial, newCanvas, look: options.look });
+const promenade = new Promenade({ stage, cast, park, seeThrough });
 const graphics = new Graphics(options, { park, stage, screen, cast, choosesOutlines: game, paintsAtOnce: test });
 const display = new PlayDisplay($('hud'), $('hint'));
 
@@ -88,7 +91,7 @@ const state = {
     turn: false,
     place: 'cart-ice-cream',
     tint: 3,
-    count: small ? 60 : 100,
+    count: run ? run.people : usualPeople(small),
     seed: 1,
     get walk() { return promenade.crowd.walking; },
     set walk(on) { promenade.crowd.walking = on; },
@@ -97,6 +100,9 @@ const state = {
     get ink() { return cast.detail.outlines; },
     set ink(on) { cast.detail.outlines = on; },
 };
+
+/** Everything a crowd is rolled with. The same seed always gives the same streams. */
+const streams = () => makeStreams(run ? run.seed : state.seed);
 
 /** How many different people the crowd is made up of, their bodies, and who the player and the Wardrobe's person are. */
 const CROWD_BODIES = 36;
@@ -110,12 +116,12 @@ let meter = null;
 /* ---------- Playing ---------- */
 
 /** Puts the chosen number of people on the path. */
-const fill = () => promenade.fill(pool, state.count, state.seed + 9);
+const fill = () => promenade.fill(pool, state.count, streams());
 
 function join() {
     if (state.view !== 'crowd' || pool.length < CROWD_BODIES || bench) { return; }
     quit();
-    promenade.join(buildPerson({ ...me, doing: undefined }, false), me.seed + 1);
+    promenade.join(buildPerson({ ...me, doing: undefined }, false), rng(me.seed + 1));
     document.body.dataset.play = '1';
     $('play').textContent = 'Stop playing';
     $('play').setAttribute('aria-pressed', 'true');
@@ -157,19 +163,18 @@ addControls({
 
 /* ---------- The main loop ---------- */
 
+/** Moves on whatever is shown by some seconds. */
 function step(dt) {
     if (state.view !== 'crowd') {
         stepDemo(dt);
         return;
     }
-    promenade.step(dt);
+    promenade.move(dt);
     if (promenade.player) { display.update(promenade.player); }
 }
 
-const render = () => screen.draw(stage);
-
 function draw() {
-    promenade.draw(render, graphics.look.shake);
+    screen.draw(stage);
     placeLabels();
 }
 
@@ -177,17 +182,16 @@ const loop = new FrameLoop({
     frame(dt, real) {
         if (bench) { return false; }
         meter?.(real);
+        promenade.shakes = graphics.look.shake;
         if (promenade.paused) {
             promenade.showAgain();
             draw();
             return false;
         }
-        step(state.slow ? dt * 0.25 : dt);
-        if (promenade.player) {
-            promenade.follow(dt);
-        } else {
-            stage.controls.update();
-        }
+        // the crowd and the player see to long frames themselves
+        const passed = state.view === 'crowd' ? real : dt;
+        step(state.slow ? passed * 0.25 : passed);
+        if (!promenade.player) { stage.controls.update(); }
         draw();
         return true;
     },
@@ -216,7 +220,7 @@ function clearActors() {
 
 /** Puts someone in one of the views, walking on the spot. */
 function place(body, own) {
-    const actor = cast.add(body, own);
+    const actor = cast.add(body, own, rollsOf(streams().cosmetic.fork(`shown:${cast.actors.length}`)));
     actor.v = state.walk ? actor.style.pace : 0;
     actor.tread = true;
     return actor;
@@ -243,7 +247,7 @@ async function show(view) {
   if (view === 'types') { const ks = Object.keys(TYPES); stage.lightAround(0, 0, 6.5); for (let i = 0; i < ks.length; i++) { busy(`Building ${i + 1} of ${ks.length}`); await wait(); if (run !== busyRun) return; const a = place(buildPerson(rollPerson(state.seed * 100 + i, { type: ks[i], walk: ['light', 'easy', 'march', 'amble', 'stroll', 'bouncy', 'sway', 'brisk', 'loose', 'bustle'][i] }), innerWidth >= 760), rng(i + state.seed)); a.i = i; const l = document.createElement('div'); l.className = 'tag'; const b = document.createElement('b'); b.textContent = TYPES[ks[i]].name; l.append(b, `${WALKS[a.body.o.walk].name.toLowerCase()} walk`); $('tags').append(l); a.label = l; layout(); } }
   if (view === 'wardrobe') { stage.lightAround(0, 0, 1.8); wear(); }
   if (view === 'places') { busy('Building'); await wait(); if (run !== busyRun) return; exhibit(); }
-  if (view === 'crowd') { stage.lightAround(0, -4, 15); await park.build((t) => run === busyRun && busy(t)); if (run !== busyRun) return; const N = CROWD_BODIES; for (let i = pool.length; i < N; i++) { busy(`Dressing ${i + 1} of ${N} people`); if (i % 2 === 0) await wait(); if (run !== busyRun) return; pool.push(detailLevels.addTo(buildPerson(rollPerson(state.seed * 1000 + i), false))); }
+  if (view === 'crowd') { stage.lightAround(0, -4, 15); await park.build((t) => run === busyRun && busy(t)); if (run !== busyRun) return; const N = CROWD_BODIES; for (let i = pool.length; i < N; i++) { busy(`Dressing ${i + 1} of ${N} people`); if (i % 2 === 0) await wait(); if (run !== busyRun) return; pool.push(detailLevels.addTo(buildPerson(rollPerson(streams().recipe.fork(`person:${i}`).seed), false))); }
     fill(); }
   busy('');
 }
@@ -293,7 +297,7 @@ function chips() {
   for (const [l, k, f] of ROWS) { row(l, f().map(([v, t]) => chip(t, me[k] === v, () => { me[k] = v; if (k === 'type') { const f2 = TYPES[v].sex === 'f'; me.face = rollFace(rng(me.seed * 31 + 7), TYPES[v]); if (!(f2 ? HAIR_F : HAIR_M.concat('afro')).includes(me.hair)) me.hair = f2 ? 'long' : 'crop'; if (f2) { me.beard = null; me.stubble = false; } else { if (me.top === 'dress') me.top = 'tee'; if (BOTTOMS[me.bottom].skirt) me.bottom = 'chinos'; } } wear(); }, k + v))); if (k === 'type') dots(0); if (k === 'hair') dots(1); if (k === 'top') { row('Pattern', PATS.map(([v, t]) => chip(t, (me.colors.top.pat || '') === v, () => { me.colors.top.pat = v; wear(); }, 'pat' + v))); dots(2); } if (k === 'outer') dots(3); if (k === 'bottom') dots(4); }
   box.scrollTop = keep; if (foc) box.querySelector(`[data-k="${CSS.escape(foc)}"]`)?.focus({ preventScroll: true });
 }
-$('person').onclick = () => { me = rollPerson(floor(Math.random() * 1e6)); wear(); }; $('outfit').onclick = () => { rollOutfit(me, rng(floor(Math.random() * 1e6))); if (TYPES[me.type].sex !== 'f' && BOTTOMS[me.bottom].skirt) me.bottom = 'chinos'; wear(); };
+$('person').onclick = () => { me = rollPerson(randomSeed() % 1e6); wear(); }; $('outfit').onclick = () => { rollOutfit(me, rng(randomSeed() % 1e6)); if (TYPES[me.type].sex !== 'f' && BOTTOMS[me.bottom].skirt) me.bottom = 'chinos'; wear(); };
 document.querySelectorAll('nav [data-view]').forEach((b) => (b.onclick = () => { if (!bench) show(b.dataset.view); }));
 const toggle = (id, k, fn) => { const b = $(id); b.setAttribute('aria-pressed', state[k]); b.onclick = () => { state[k] = !state[k]; b.setAttribute('aria-pressed', state[k]); fn?.(); }; };
 toggle('walk', 'walk'); toggle('slow', 'slow'); toggle('turn', 'turn', () => { if (!state.turn && state.view !== 'crowd') cast.actors.forEach((a) => (a.mesh.rotation.y = 0)); }); toggle('opt', 'opt'); const counts = () => document.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === state.count)); document.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { if (bench) return; state.count = +b.dataset.n; counts(); if (pool.length >= CROWD_BODIES) { const on = !!promenade.player; fill(); if (on) join(); } })); counts(); toggle('ink', 'ink', () => cast.actors.forEach((a) => (a.ink.visible = state.ink)));
@@ -306,7 +310,7 @@ addEventListener('resize', () => { frame(); if (state.view === 'types') layout()
 
 // The movement on its own, for tests/js/people/routines.ts to record. tests/js/people/moves.ts gives the same numbers in Node.
 const footNow = (f) => [f.planted ? 1 : 0, f.plant.x, f.plant.z, f.yaw, f.base, f.pitch, f.toe, ...(f.planted ? [0, 0, 0, 0, 0, 0] : [f.air.x, f.airHeight, f.air.z, f.airYaw, f.aim.x, f.aim.z])];
-const makeTestActor = (body, own) => makeActor(body, inkMaterial, own);
+const makeTestActor = (body, own) => makeActor(body, inkMaterial, own, own);
 const moves = {
     make: (recipe, own) => makeTestActor(buildPerson(recipe, false), own),
     pose: posePerson,
@@ -322,9 +326,8 @@ const moves = {
 if (test) {
     window.D = {
         // the game
-        promenade, cast, stage, park, options, state, show, fill, join, quit, hold, step, draw,
-        follow: (dt) => promenade.follow(dt),
-        useRandom(other) { dice = other; },
+        promenade, cast, stage, park, options, state, run, show, fill, join, quit, hold, step, draw,
+        exact: { ...exactMath, makeStreams, Hasher },
         renderer: screen.renderer,
         get pool() { return pool; },
         // for the scripts that take fingerprints
@@ -345,7 +348,7 @@ if (game) {
 const ready = game ? show('crowd').then(join) : show('types');
 if (game) {
     ready.then(() => {
-        addOptionsMenu(options, hold);
+        addOptionsMenu(options, hold, run);
         meter = addFrameRate(options);
     });
 }

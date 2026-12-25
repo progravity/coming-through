@@ -1,18 +1,19 @@
 // Moving one person in the crowd: walking in their place in the party and around others, or standing where they've stopped.
+import { atan2, cos, exp, hypot, wrapAngle } from '../core/dmath.ts';
 import type { Ahead } from '../people/movement/walker.ts';
 import type { Player } from '../player/player.ts';
-import { clamp, lerp, wrapAngle } from '../shared/math.ts';
+import { clamp, lerp } from '../shared/math.ts';
 import { isDistracted } from './attention.ts';
 import type { Neighbors } from './neighbors.ts';
-import type { CrowdPerson, Passerby } from './person.ts';
+import type { CrowdPerson, Movement, Passerby } from './person.ts';
 import { slideFromShove } from './reactions.ts';
-import { pushOut, type Solids } from './solids.ts';
+import { clearOf, pushOut, type Solids } from './solids.ts';
 import type { Surroundings } from './surroundings.ts';
 import {
     AROUND_PLAYER, MEASURED_SPEED, OWN_PARTY, PATH, PERSON_SOLIDS, PERSONAL_SPACE, SHUFFLING, SOLID_BODY, STRANGERS, TURNING, WALKING,
 } from './tuning.ts';
 
-const { abs, atan2, cos, exp, hypot, max, min, PI, sign } = Math;
+const { abs, max, min, PI, sign } = Math;
 
 /** What moving someone needs to know about the rest of the crowd. */
 export interface WalkTools {
@@ -50,8 +51,8 @@ function standAtSpot(person: CrowdPerson, dt: number): number {
     const speedX = distance > SHUFFLING.still ? dx * perMeter : 0;
     const speedZ = distance > SHUFFLING.still ? dz * perMeter : 0;
     const ease = 1 - exp(-dt * SHUFFLING.ease);
-    person.wx = (person.wx || 0) + (speedX - (person.wx || 0)) * ease;
-    person.wz = (person.wz || 0) + (speedZ - (person.wz || 0)) * ease;
+    person.wx += (speedX - person.wx) * ease;
+    person.wz += (speedZ - person.wz) * ease;
     if (distance <= SHUFFLING.arrived && person.v < SHUFFLING.still) {
         person.v = 0;
         person.wx *= SHUFFLING.settle;
@@ -101,7 +102,8 @@ function walkInParty(person: CrowdPerson, dt: number, walking: boolean, tools: W
     person.z += dir * person.v * dt;
     person.wx = person.vx;
     person.wz = dir * person.v;
-    person.z = surroundings.wrap(person.z);
+    // whoever has fallen behind one end comes back in at the other
+    putDown(person, person.x, surroundings.wrap(person.z), solids);
     return face;
 }
 
@@ -172,6 +174,19 @@ function stepAroundSolids(person: CrowdPerson, solids: Solids): void {
     });
 }
 
+/** Puts someone somewhere else, clear of anything solid, unless they're all but there. They didn't walk, so it doesn't count toward their speed. */
+export function putDown(person: CrowdPerson, x: number, z: number, solids: Solids): void {
+    if (x === person.x && abs(z - person.z) < 1) {
+        person.z = z;
+        return;
+    }
+    const clearX = clearOf(solids, x, z, SOLID_BODY.radius);
+    person.wasX += clearX - person.x;
+    person.wasZ += z - person.z;
+    person.x = clearX;
+    person.z = z;
+}
+
 function turnToward(person: CrowdPerson, face: number, dt: number): void {
     person.headTo = face;
     const fastest = person.still ? TURNING.standing : TURNING.walking;
@@ -185,10 +200,10 @@ function measureSpeed(person: CrowdPerson, dt: number, surroundings: Surrounding
     const { ease, most, heldUpBy } = MEASURED_SPEED;
     const follow = 1 - exp(-dt * ease);
     const moment = max(dt, 1e-4);
-    const speedX = person.wasX === undefined ? person.wx! : (person.x - person.wasX) / moment;
-    const speedZ = person.wasZ === undefined ? person.wz! : surroundings.shortest(person.z - person.wasZ) / moment;
-    person.rx = lerp(person.rx ?? person.wx ?? 0, clamp(speedX, -most, most), follow);
-    person.rz = lerp(person.rz ?? person.wz ?? 0, clamp(speedZ, -most, most), follow);
+    const speedX = (person.x - person.wasX) / moment;
+    const speedZ = surroundings.shortest(person.z - person.wasZ) / moment;
+    person.rx = lerp(person.rx, clamp(speedX, -most, most), follow);
+    person.rz = lerp(person.rz, clamp(speedZ, -most, most), follow);
     person.wasX = person.x;
     person.wasZ = person.z;
     if (!person.kx && !person.kz) {
@@ -201,14 +216,12 @@ function measureSpeed(person: CrowdPerson, dt: number, surroundings: Surrounding
 const SHOVE_AHEAD = 0.25;
 
 /** Where someone in the crowd will be, and facing, `seconds` from now: their feet land there. */
-export function lookAhead(person: CrowdPerson, seconds: number, out: Ahead): Ahead {
-    const speedX = person.rx ?? person.wx ?? 0;
-    const speedZ = person.rz ?? person.wz ?? 0;
+export function lookAhead(person: Movement, seconds: number, out: Ahead): Ahead {
     const shoved = min(seconds, SHOVE_AHEAD);
-    const turn = wrapAngle(person.headTo! - person.head);
+    const turn = wrapAngle(person.headTo - person.head);
     const mostTurn = TURNING.footsFastest * seconds;
-    out.x = speedX * seconds + (person.kx || 0) * shoved;
-    out.z = speedZ * seconds + (person.kz || 0) * shoved;
+    out.x = person.rx * seconds + person.kx * shoved;
+    out.z = person.rz * seconds + person.kz * shoved;
     out.h = person.head + clamp(turn * (1 - exp(-TURNING.footsRate * seconds)), -mostTurn, mostTurn);
     return out;
 }

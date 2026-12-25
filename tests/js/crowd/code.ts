@@ -1,73 +1,63 @@
 // The crowd and the player in the form runs.ts wants. scripts/crowd-fingerprints.mjs sends this into the page as text, so it may
 // use nothing from outside itself.
+import type { Hasher } from '../../../resources/js/game/core/hash.ts';
+import type { Streams } from '../../../resources/js/game/core/rng.ts';
+import type { CrowdPerson, Mover } from '../../../resources/js/game/crowd/person.ts';
 import type { doing } from '../../../resources/js/game/people/movement/activities.ts';
-import type { Promenade } from '../../../resources/js/game/promenade.ts';
-import type { Party } from '../../../resources/js/game/crowd/party.ts';
-import type { CrowdPerson } from '../../../resources/js/game/crowd/person.ts';
-import type { Player } from '../../../resources/js/game/player/player.ts';
-import type { Actor, CrowdActor, PlayerActor } from '../../../resources/js/game/stage/actor.ts';
-import type { Cast } from '../../../resources/js/game/stage/cast.ts';
-import type { Stage } from '../../../resources/js/game/stage/stage.ts';
 import type { Park } from '../../../resources/js/game/places/park/park.ts';
-import type { CrowdCode, PersonNow } from './runs.ts';
-
-/** Someone who is in the crowd or the player, so may be missing what only the other has. */
-type Anyone = Actor & { party: Party | null; head: number } & Partial<Omit<CrowdPerson, 'party' | keyof Actor>> & Partial<Omit<Player, 'party' | keyof Actor>>;
+import type { Player } from '../../../resources/js/game/player/player.ts';
+import type { Promenade } from '../../../resources/js/game/promenade.ts';
+import type { ActorBody } from '../../../resources/js/game/stage/actor.ts';
+import type { Exact, RunCode } from './runs.ts';
 
 /** What main.js gives us in window.D, and scene.ts in Node. */
 export interface CrowdParts {
     promenade: Promenade;
-    cast: Cast;
-    stage: Stage;
     park: Park;
-    state: { count: number };
-    fill(): void;
+    pool: ActorBody[];
     join(): void;
     quit(): void;
-    step(dt: number): void;
-    follow(dt: number): void;
-    useRandom(random: () => number): void;
     doing: typeof doing;
+    exact: Exact & { makeStreams(seed: number): Streams; Hasher: new () => Hasher };
 }
 
-/**
- * The numbers go in the order the demo's own code was recorded in, with NaN for what someone hasn't got. `still` was one of those
- * until someone's first stop.
- */
-export function crowdCode({ promenade, cast, stage, park, state, fill, join, quit, step, follow, useRandom, doing }: CrowdParts): CrowdCode {
+export function runCode({ promenade, park, pool, join, quit, doing, exact }: CrowdParts): RunCode {
     const { crowd, input, view } = promenade;
-    const { atan2, cos, sin } = Math;
+    const { atan2, cos, sin, Hasher, makeStreams } = exact;
     const wrap = (angle: number) => atan2(sin(angle), cos(angle));
-    const number = (value: unknown) => (typeof value === 'number' ? value : typeof value === 'boolean' ? Number(value) : NaN);
-    const person = (p: Anyone): PersonNow => ({
-        x: p.x,
-        z: p.z,
-        head: p.head,
-        numbers: [
-            p.headTo, p.spin, p.v, p.vx, p.dir ?? (cos(p.head) >= 0 ? 1 : -1), p.spot && p.still, p.wx, p.wz, p.rx, p.rz, p.kx, p.kz, p.pv, p.size, p.pointYaw, p.prop,
-            p.lod, p.drawn, p.seen, p.wait, p.mesh.visible, p.mesh.position.x, p.mesh.position.z, p.mesh.rotation.y,
-            p.party ? crowd.parties.indexOf(p.party) : -1, p.gestureIn, p.spot?.[0], p.spot?.[1], p.face, p.place?.[0] ?? 0, p.place?.[1] ?? 0, p.lastBump,
-            p.reaction?.age, p.reaction?.stopFor, p.reaction?.lookFor, p.reaction?.lasts, p.hit?.x, p.hit?.z, p.hit?.k, p.hit?.twist,
-            p.speed, p.slip, p.stagger, p.limit, p.made, p.askedFor, p.lastAsked, p.vz, p.handUntil, p.lookUntil,
-        ].map(number),
-        doing: [p.act ?? null, p.act != null && p.act === p.habit, p.gaze ?? null, p.reaction?.act ?? null, p.reaction?.faces ?? null],
-        reaction: p.reaction?.lasts ?? null,
-        bones: p.seen && p.motion ? p.bones : [],
-    });
+
+    /** Everything that's kept about anyone, so that any difference at all shows. NaN is something they haven't got. */
+    const addMover = (hasher: Hasher, p: Mover) => {
+        for (const value of [p.x, p.z, p.head, p.headTo, p.spin, p.v, p.pv, p.wx, p.wz, p.rx, p.rz, p.kx, p.kz, p.size, p.pointYaw, p.hit?.x, p.hit?.z, p.hit?.k, p.hit?.twist]) {
+            hasher.f64(value ?? NaN);
+        }
+        hasher.str(JSON.stringify([p.act, p.gaze]));
+    };
+    const addPerson = (hasher: Hasher, p: CrowdPerson) => {
+        addMover(hasher, p);
+        for (const value of [p.dir, p.vx, p.gestureIn, p.spot?.[0], p.spot?.[1], p.face, ...p.place, p.lastBump, p.wasX, p.wasZ, p.reaction?.age, p.reaction?.stopFor, p.reaction?.lookFor, p.reaction?.lasts]) {
+            hasher.f64(value ?? NaN);
+        }
+        hasher.bool(p.still).str(JSON.stringify([p.habit, p.rest ?? null, p.reaction?.act ?? null]));
+    };
+    const addPlayer = (hasher: Hasher, p: Player) => {
+        addMover(hasher, p);
+        for (const value of [p.speed, p.slip, p.askedFor, p.lastAsked, p.stagger, p.made, p.limit, p.handUntil, p.lookUntil, p.bumps, p.meters]) { hasher.f64(value ?? NaN); }
+        for (const value of [view.yaw, view.pitch, view.x, view.z, view.shake]) { hasher.f64(value); }
+    };
+
     return {
-        useRandom,
-        fill(count) {
-            state.count = count;
-            fill();
+        exact,
+        start(seed, count) {
+            quit();
+            input.release();
+            crowd.walking = true;
+            promenade.fill(pool, count, makeStreams(seed));
         },
         join,
         quit,
-        step(dt) {
-            step(dt);
-            follow(dt);
-        },
+        step: () => promenade.step(),
         setWalking(on) { crowd.walking = on; },
-        setSavings(on) { cast.detail.savings = on; },
         keys(codes) {
             input.keys.clear();
             for (const code of codes) { input.keys.add(code); }
@@ -84,37 +74,29 @@ export function crowdCode({ promenade, cast, stage, park, state, fill, join, qui
         putPerson(i, { x, z, head, speedX, speedZ, doing: activity }) {
             const p = crowd.people[i];
             const walking = activity === 'walking';
-            Object.assign(p, { x, z, head: wrap(head), spin: 0, v: Math.abs(speedZ), vx: speedX, wx: speedX, wz: speedZ, kx: 0, kz: 0, reaction: null, still: !walking });
+            Object.assign(p, { x, z, wasX: x, wasZ: z, head: wrap(head), spin: 0, v: Math.abs(speedZ), vx: speedX, wx: speedX, wz: speedZ, kx: 0, kz: 0, reaction: null, still: !walking });
             if (walking) { p.dir = speedZ >= 0 ? 1 : -1; }
             p.spot = [x, z];
             p.face = p.head;
             p.act = activity === 'phone' ? doing(p, 'phone') : null;
         },
-        people: () => (cast.actors as (CrowdActor | PlayerActor)[]).map(person),
-        parties: () => crowd.parties.map((party) => {
-            const { people, x, z, speed, dir, lane, pace, walkFor, timeLeft, talking, talkingFor, aside, stopLane, laneBefore, center, sight, cutAt } = party;
-            const stopped = party.mode === 'stop';
-            return {
-                x: stopped ? center!.x : x,
-                z: stopped ? center!.z : z,
-                mode: { walk: 'go', aim: 'aim', stop: 'pause' }[party.mode],
-                kind: party.kind ?? null,
-                size: people.length,
-                numbers: [x, z, speed, dir, lane, pace, walkFor, timeLeft, talking, talkingFor, aside, stopLane, laneBefore, center?.x, center?.z, sight?.x, sight?.z, cutAt].map(number),
-            };
-        }),
-        player: () => (promenade.player ? { ...person(promenade.player), bumps: promenade.player.bumps, meters: promenade.player.meters } : null),
-        camera: () => {
-            const { camera } = stage;
-            return [...camera.position.toArray(), ...camera.quaternion.toArray() as number[], camera.fov, view.yaw, view.x, view.z, view.shake, crowd.surroundings.center];
-        },
-        // until they're gone, and with where they are only while they show
-        bubbles: () => cast.bubbles.list.filter(({ age }) => age <= 1.7).map(({ age, sprite, speaker, text }) => ({
-            text,
-            by: cast.actors.indexOf(speaker),
-            numbers: [age, Number(sprite.visible), ...(sprite.visible ? [...sprite.scale.toArray(), ...sprite.position.toArray()] : [])],
-        })),
-        tally: () => cast.detail.shown,
+        people: () => crowd.people,
+        parties: () => crowd.parties,
+        player: () => promenade.player,
         solids: () => park.walkable.solids,
+        hash() {
+            const hasher = new Hasher();
+            hasher.u32(promenade.steps).f64(crowd.surroundings.center);
+            for (const party of crowd.parties) {
+                const { x, z, speed, pace, lane, aside, walkFor, timeLeft, talking, talkingFor, stopLane, laneBefore, center, sight, cutAt } = party;
+                for (const value of [x, z, speed, pace, lane, aside, walkFor, timeLeft, talking, talkingFor, stopLane, laneBefore, center?.x, center?.z, sight?.x, sight?.z, cutAt]) {
+                    hasher.f64(value ?? NaN);
+                }
+                hasher.u32(party.people.length).str(party.mode).str(party.kind ?? '');
+            }
+            for (const person of crowd.people) { addPerson(hasher, person); }
+            if (promenade.player) { addPlayer(hasher, promenade.player); }
+            return hasher.digest();
+        },
     };
 }

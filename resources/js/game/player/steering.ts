@@ -1,12 +1,13 @@
 // Steering: one small step of someone going where they've been asked to. The same rule moves the player and looks ahead for
 // their feet, so the feet always know where the body is going.
+import { atan2, cos, exp, sin, wrapAngle } from '../core/dmath.ts';
+import type { Movement } from '../crowd/person.ts';
 import type { Ahead } from '../people/movement/walker.ts';
-import { clamp, lerp, smoothstep, TAU, wrapAngle } from '../shared/math.ts';
+import { clamp, lerp, smoothstep, TAU } from '../shared/math.ts';
 import { advance, type Ground, wayFrom } from './obstacles.ts';
-import type { Player } from './player.ts';
 import { HELD_UP, OBSTACLES, SPEED, TURN, TURN_ROUND } from './tuning.ts';
 
-const { abs, atan2, ceil, cos, exp, max, min, sign, sin } = Math;
+const { abs, ceil, max, min, sign } = Math;
 
 /** Where someone has been asked to go. */
 export interface Wish {
@@ -21,13 +22,14 @@ export interface Wish {
 }
 
 /** What steering changes. */
-interface Steered {
-    x: number;
-    z: number;
-    head: number;
-    spin: number;
+interface Steered extends Pick<Movement, 'x' | 'z' | 'head' | 'spin'> {
     speed: number;
     slip: number;
+}
+
+/** Someone being steered, and where to. */
+export interface Steering extends Movement, Steered {
+    wish: Wish;
 }
 
 /** More than anyone's speed. */
@@ -84,8 +86,8 @@ function turnTo(heading: number, { head, spin }: Steered, { view }: Wish): numbe
 const SHOVE_AHEAD = 0.25;
 const LOOK_AHEAD_STEP = 0.03;
 
-/** Where the player's body will be, and which way it will face, `seconds` from now. */
-export function lookAhead(player: Player, seconds: number, out: Ahead, ground: Ground): Ahead {
+/** Where the player's body will be, and which way it will face, `seconds` from now: their feet land there. */
+export function lookAhead(player: Steering, seconds: number, out: Ahead, ground: Ground): Ahead {
     const { head, spin, speed, slip, x, z } = player;
     const ghost: Steered = { head, spin, speed, slip, x, z };
     const count = max(1, ceil(seconds / LOOK_AHEAD_STEP));

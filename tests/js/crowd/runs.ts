@@ -1,8 +1,16 @@
-// The runs that the crowd and the player are recorded from: a fixed list of random numbers, fixed time steps and scripted
-// input, with what everyone is doing taken down as they go. scripts/crowd-fingerprints.mjs sends these functions into the page
-// as text, so they may use nothing from outside themselves but each other and `digest`.
+// The runs that the crowd and the player are recorded from: a seed and scripted input, with a hash of everything that anyone is
+// doing taken as they go. scripts/crowd-fingerprints.mjs sends these functions into the page as text, so they may use nothing from
+// outside themselves but each other. Math that differs between devices comes in as `exact`, as it does in the game.
+import type { CrowdPerson } from '../../../resources/js/game/crowd/person.ts';
+import type { Party } from '../../../resources/js/game/crowd/party.ts';
+import type { Player } from '../../../resources/js/game/player/player.ts';
 
-type Random = () => number;
+/** The game's own math; see core/dmath.ts. */
+export interface Exact {
+    sin(x: number): number;
+    cos(x: number): number;
+    atan2(y: number, x: number): number;
+}
 
 export interface Pushed {
     x: number;
@@ -15,42 +23,16 @@ export interface Pushed {
     doing: 'walking' | 'standing' | 'phone';
 }
 
-/** Someone in the crowd or the player, as the recordings see them. */
-export interface PersonNow {
-    x: number;
-    z: number;
-    head: number;
-    /** Everything else about them that's a number, always in the same order. NaN where there is none. */
-    numbers: number[];
-    /** What they're doing with their hands and eyes. */
-    doing: unknown;
-    /** How long a reaction to a bump lasts, in seconds. */
-    reaction: number | null;
-    bones: { position: { x: number; y: number; z: number }; quaternion: { x: number; y: number; z: number; w: number } }[];
-}
-
-export interface PartyNow {
-    x: number;
-    z: number;
-    /** 'go', 'aim' for its way to a stop, or 'pause', and what kind of pause. */
-    mode: string;
-    kind: string | null;
-    size: number;
-    numbers: number[];
-}
-
-/** The crowd and the player being recorded, whichever version of them that is. */
-export interface CrowdCode {
-    useRandom(random: Random): void;
-    /** Empties the path and puts this many people on it. */
-    fill(count: number): void;
+/** The game being recorded. */
+export interface RunCode {
+    exact: Exact;
+    /** Begins a run with a seed and this many people. */
+    start(seed: number, count: number): void;
     join(): void;
     quit(): void;
-    /** One frame, as the main loop does it. */
-    step(dt: number): void;
-    /** Whether the crowd walks, and whether effort goes only where it shows. */
+    step(): void;
+    /** Whether the crowd walks. */
     setWalking(on: boolean): void;
-    setSavings(on: boolean): void;
     /** The keys held down, by code. */
     keys(codes: string[]): void;
     /** A thumb on the screen: how far it leans, up to 1, and whether it hurries. null lets go. */
@@ -59,18 +41,15 @@ export interface CrowdCode {
     look(yaw: number): void;
     putPlayer(x: number, z: number, head: number): void;
     putPerson(i: number, put: Pushed): void;
-    people(): PersonNow[];
-    parties(): PartyNow[];
-    player(): (PersonNow & { bumps: number; meters: number }) | null;
-    /** Where the camera is and what it follows. */
-    camera(): number[];
-    bubbles(): { text: string; by: number; numbers: number[] }[];
-    /** How many people are drawn at each detail level. */
-    tally(): number[];
+    people(): CrowdPerson[];
+    parties(): Party[];
+    player(): Player | null;
     solids(): { x: number; z: number; r: number }[];
+    /** Of everything that decides what happens next. */
+    hash(): string;
 }
 
-export type RunName = '60 people' | '100 people' | '300 people' | 'a long walk' | 'along the edges' | 'bumps' | 'uneven frames';
+export type RunName = '60 people' | '100 people' | '300 people' | 'a long walk' | 'along the edges' | 'bumps' | 'coming and going';
 
 export interface Run {
     name: RunName;
@@ -79,131 +58,59 @@ export interface Run {
     seed: number;
     /** How long to watch the crowd on its own. The other runs last as long as their script. */
     seconds?: number;
-    /** Less of it in Node, where it's slow, to keep `npm test` quick. */
-    secondsInNode?: number;
 }
 
 export const RUNS: Run[] = [
     { name: '60 people', count: 60, seed: 1, seconds: 240 },
     { name: '100 people', count: 100, seed: 2, seconds: 180 },
-    { name: '300 people', count: 300, seed: 3, seconds: 120, secondsInNode: 45 },
+    { name: '300 people', count: 300, seed: 3, seconds: 60 },
     { name: 'a long walk', count: 100, seed: 4 },
     { name: 'along the edges', count: 60, seed: 5 },
     { name: 'bumps', count: 60, seed: 6 },
-    { name: 'uneven frames', count: 100, seed: 7 },
+    { name: 'coming and going', count: 100, seed: 7 },
 ];
 
 export interface Recording {
-    /** For each few seconds, how many random numbers have been used, the bumps so far and a hash of everything else. */
+    /** For each few seconds, the bumps so far and a hash of everything. */
     print: Record<string, string>;
-    /** How often each thing happened, to see what a run covers and to check the rules by. */
+    /** How often each thing happened, to see what a run covers. */
     happened: Record<string, number>;
-    /** What was said, in order. */
-    said: string[];
 }
 
-export interface Tools {
-    rng(seed: number): Random;
-    digest(parts: (string | ArrayBufferView)[]): Promise<string>;
-}
-
-/** Does a run and records it. `watch` sees every frame, for tests of the rules. */
-export async function record({ name, count, seed, seconds = 0 }: Run, code: CrowdCode, { rng, digest }: Tools, watch?: (time: number) => void): Promise<Recording> {
-    const FRAME = 1 / 60;
-    const SAMPLE = 0.5;
-    const CHUNK = 5;
-    const dice = rng(seed * 7919);
-    let used = 0;
-    code.useRandom(() => {
-        used++;
-        return dice();
-    });
+/** Does a run and records it. `watch` sees every step, for tests of the rules. */
+export async function record({ name, count, seed, seconds = 0 }: Run, code: RunCode, watch?: (time: number) => void): Promise<Recording> {
+    const RATE = 60;
+    const PRINT_EVERY = 5 * RATE;
     const print: Record<string, string> = {};
     const happened: Record<string, number> = {};
-    const said: string[] = [];
     const tick = (what: string) => { happened[what] = (happened[what] ?? 0) + 1; };
-    let parts: (string | ArrayBufferView)[] = [];
-    let time = 0;
-    let nextSample = 0;
-    let nextChunk = CHUNK;
+    let steps = 0;
     let modes: string[] = [];
-    let spoken = new Map<string, number>();
 
-    const sample = () => {
-        const people = code.people();
+    const takePrint = () => {
         const player = code.player();
-        const numbers: number[] = [];
-        const words: unknown[] = [];
-        for (const person of people) {
-            numbers.push(person.x, person.z, person.head, ...person.numbers);
-            words.push(person.doing);
-        }
-        for (const party of code.parties()) {
-            numbers.push(party.x, party.z, party.size, ...party.numbers);
-            words.push(party.mode, party.kind);
-        }
-        if (player) { numbers.push(player.x, player.z, player.head, player.bumps, player.meters, ...player.numbers); }
-        numbers.push(...code.camera(), ...code.tally(), used);
-        for (const { text, by, numbers: shown } of code.bubbles()) {
-            words.push(text);
-            numbers.push(by, ...shown);
-        }
-        parts.push(Float64Array.from(numbers), JSON.stringify(words));
-    };
-    const poses = () => {
-        const numbers: number[] = [];
-        for (const { bones } of code.people()) {
-            for (const { position, quaternion } of bones) { numbers.push(position.y, quaternion.x, quaternion.y, quaternion.z, quaternion.w); }
-        }
-        parts.push(Float64Array.from(numbers));
-    };
-    const finishChunk = async () => {
-        poses();
-        const player = code.player();
-        print[`${Math.round(time * 100) / 100} s`] = `${used} random numbers, ${player ? `${player.bumps} bumps, ` : ''}${await digest(parts)}`;
-        parts = [];
+        print[`${Math.round(steps / RATE * 100) / 100} s`] = `${player ? `${player.bumps} bumps, ` : ''}${code.hash()}`;
     };
     const notice = () => {
-        const now = code.parties().map(({ mode, kind }) => (mode === 'pause' ? `pause: ${kind}` : mode));
+        const now = code.parties().map(({ mode, kind }) => (mode === 'stop' ? `stop: ${kind}` : mode));
         now.forEach((mode, i) => { if (modes[i] !== undefined && modes[i] !== mode) { tick(mode); } });
         modes = now;
-        const speaking = new Map<string, number>();
-        for (const { text, by, numbers } of code.bubbles()) {
-            const key = `${by} ${text}`;
-            // how long ago it was said comes first, and it starts below 0
-            speaking.set(key, numbers[0]);
-            const before = spoken.get(key);
-            if (before === undefined || numbers[0] < before) { said.push(text); }
-        }
-        spoken = speaking;
     };
-    const go = async (seconds: number, dt = FRAME) => {
-        const end = time + seconds - 1e-9;
-        while (time < end) {
-            code.step(dt);
-            time += dt;
+    const go: Go = async (duration) => {
+        for (let left = Math.round(duration * RATE); left > 0; left--) {
+            code.step();
+            steps++;
             notice();
-            watch?.(time);
-            if (time >= nextSample) {
-                sample();
-                nextSample += SAMPLE;
-            }
-            if (time >= nextChunk) {
-                await finishChunk();
-                nextChunk += CHUNK;
-            }
+            watch?.(steps / RATE);
+            if (steps % PRINT_EVERY === 0) { takePrint(); }
         }
     };
-    /** People walk in and out of parties' places, so what they were doing before doesn't count as a change. */
-    const fill = (people: number) => {
-        code.fill(people);
+    const start = (people: number) => {
+        code.start(seed, people);
         modes = [];
     };
 
-    code.quit();
-    code.setWalking(true);
-    code.setSavings(true);
-    fill(count);
+    start(count);
     if (name === '60 people' || name === '300 people') {
         await go(seconds);
     } else if (name === '100 people') {
@@ -211,11 +118,7 @@ export async function record({ name, count, seed, seconds = 0 }: Run, code: Crow
         code.setWalking(false);
         await go(6);
         code.setWalking(true);
-        await go(60);
-        code.setSavings(false);
-        await go(8);
-        code.setSavings(true);
-        await go(seconds - 154);
+        await go(seconds - 86);
     } else if (name === 'a long walk') {
         await longWalk(code, go);
     } else if (name === 'along the edges') {
@@ -223,16 +126,17 @@ export async function record({ name, count, seed, seconds = 0 }: Run, code: Crow
     } else if (name === 'bumps') {
         await bumpEveryWay(code, go, tick);
     } else {
-        await unevenFrames(code, go, fill);
+        await comeAndGo(code, go, start);
     }
-    if (parts.length) { await finishChunk(); }
-    return { print, happened, said };
+    takePrint();
+    return { print, happened };
 }
 
-type Go = (seconds: number, dt?: number) => Promise<void>;
+type Go = (seconds: number) => Promise<void>;
 
 /** Past the point where the park repeats and back again: strolling, hurrying, stopping, turning on the spot and doubling back. */
-export async function longWalk(code: CrowdCode, go: Go): Promise<void> {
+export async function longWalk(code: RunCode, go: Go): Promise<void> {
+    const { cos, sin } = code.exact;
     code.join();
     await go(1);
     const plan: [seconds: number, keys: string[]][] = [
@@ -251,7 +155,7 @@ export async function longWalk(code: CrowdCode, go: Go): Promise<void> {
     code.keys([]);
     for (let i = 0; i < 24; i++) {
         const lean = i < 6 ? 0.4 : 1;
-        code.stick({ x: Math.sin(i / 3) * lean, y: Math.cos(i / 3) * lean, hurry: i > 15 });
+        code.stick({ x: sin(i / 3) * lean, y: cos(i / 3) * lean, hurry: i > 15 });
         await go(0.5);
     }
     code.stick(null);
@@ -259,7 +163,8 @@ export async function longWalk(code: CrowdCode, go: Go): Promise<void> {
 }
 
 /** Up to solid things from several sides, along both railings, and onto every patio, on both sides of the repeat. */
-export async function alongTheEdges(code: CrowdCode, go: Go, count: (what: string) => void): Promise<void> {
+export async function alongTheEdges(code: RunCode, go: Go, count: (what: string) => void): Promise<void> {
+    const { cos, sin } = code.exact;
     code.join();
     const solids = code.solids().filter(({ x }) => Math.abs(x) < 5.8);
     for (let i = 0; i < 28; i++) {
@@ -268,8 +173,8 @@ export async function alongTheEdges(code: CrowdCode, go: Go, count: (what: strin
         const from = -Math.sign(x) * (Math.PI / 2) + (i % 4 - 1.5) * 0.6;
         const off = [0, 0.16, -0.3][i % 3];
         const away = r + 1;
-        const startX = Math.max(-5.7, Math.min(5.7, x + Math.sin(from) * away + Math.cos(from) * off));
-        const startZ = z - (i % 2) * 120 + Math.cos(from) * away - Math.sin(from) * off;
+        const startX = Math.max(-5.7, Math.min(5.7, x + sin(from) * away + cos(from) * off));
+        const startZ = z - (i % 2) * 120 + cos(from) * away - sin(from) * off;
         code.putPlayer(startX, startZ, from + Math.PI);
         code.look(from + Math.PI);
         code.keys(i % 5 === 4 ? ['KeyW', 'ShiftLeft'] : ['KeyW']);
@@ -304,13 +209,14 @@ export async function alongTheEdges(code: CrowdCode, go: Go, count: (what: strin
 }
 
 /** Someone walking, standing or on a phone meets the player from every side, at three speeds. Then the player walks into people. */
-export async function bumpEveryWay(code: CrowdCode, go: Go, count: (what: string) => void): Promise<void> {
+export async function bumpEveryWay(code: RunCode, go: Go, count: (what: string) => void): Promise<void> {
+    const { cos, sin } = code.exact;
     code.join();
     code.keys([]);
     const kinds = ['walking', 'standing', 'phone'] as const;
     const sides = ['in front', 'front left', 'left', 'back left', 'behind', 'back right', 'right', 'front right'];
     const strength = (reaction: number | null) => (reaction === null ? 'missed' : reaction <= 1 ? 'brush' : reaction < 3 ? 'bump' : 'hard bump');
-    const crowd = code.people().length - 1;
+    const crowd = code.people().length;
     let turn = 0;
     const meet = async (doing: Pushed['doing'], side: number, speed: number, keys: string[]) => {
         const i = turn % crowd;
@@ -324,17 +230,17 @@ export async function bumpEveryWay(code: CrowdCode, go: Go, count: (what: string
         const toward = heading + side * Math.PI / 4;
         // close enough to touch at once, or in a moment
         code.putPerson(i, {
-            x: player.x + Math.sin(toward) * 0.56,
-            z: player.z + Math.cos(toward) * 0.56,
+            x: player.x + sin(toward) * 0.56,
+            z: player.z + cos(toward) * 0.56,
             head: toward + Math.PI,
-            speedX: -Math.sin(toward) * speed,
-            speedZ: -Math.cos(toward) * speed,
+            speedX: -sin(toward) * speed,
+            speedZ: -cos(toward) * speed,
             doing,
         });
         let reaction: number | null = null;
         for (let k = 0; k < 9; k++) {
             await go(0.05);
-            reaction ??= code.people()[i].reaction;
+            reaction ??= code.people()[i].reaction?.lasts ?? null;
         }
         count(strength(reaction));
         count(`${sides[side]}: ${strength(reaction)}`);
@@ -354,9 +260,9 @@ export async function bumpEveryWay(code: CrowdCode, go: Go, count: (what: string
     }
     // through the middle of people who are talking
     for (let tries = 0; tries < 6; tries++) {
-        const talking = code.parties().find(({ mode, kind, x }) => mode === 'pause' && kind === 'chat' && Math.abs(x) < 4.6);
+        const talking = code.parties().find(({ mode, kind, center }) => mode === 'stop' && kind === 'chat' && Math.abs(center!.x) < 4.6);
         if (talking) {
-            code.putPlayer(talking.x, talking.z + 1.6, Math.PI);
+            code.putPlayer(talking.center!.x, talking.center!.z + 1.6, Math.PI);
             code.look(Math.PI);
             code.keys(['KeyW']);
             count('through a chat');
@@ -367,23 +273,22 @@ export async function bumpEveryWay(code: CrowdCode, go: Go, count: (what: string
     }
 }
 
-/** Frames of different lengths, up to the longest the main loop allows, with the player leaving and joining again. */
-export async function unevenFrames(code: CrowdCode, go: Go, fill: (people: number) => void): Promise<void> {
-    const lengths = [1 / 144, 1 / 60, 1 / 30, 0.05, 1 / 75, 0.0421];
+/** The player leaves, joins again further on, and does so in a new and larger crowd. */
+export async function comeAndGo(code: RunCode, go: Go, start: (people: number) => void): Promise<void> {
     code.join();
     code.keys(['KeyW']);
-    for (let i = 0; i < 60; i++) {
-        if (i === 20) { code.keys(['KeyW', 'KeyA', 'ShiftLeft']); }
-        if (i === 30) {
-            code.quit();
-            code.keys([]);
-        }
-        if (i === 38) {
-            code.join();
-            code.keys(['KeyW']);
-        }
-        if (i === 50) { fill(200); }
-        if (i === 52) { code.join(); }
-        await go(0.8, lengths[i % lengths.length]);
-    }
+    await go(16);
+    code.keys(['KeyW', 'KeyA', 'ShiftLeft']);
+    await go(8);
+    code.quit();
+    code.keys([]);
+    await go(6);
+    code.join();
+    code.keys(['KeyW']);
+    await go(10);
+    start(200);
+    await go(2);
+    code.join();
+    code.keys(['KeyW']);
+    await go(8);
 }

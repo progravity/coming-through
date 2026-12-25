@@ -1,5 +1,6 @@
 // Bumping into people. Bumps are physical: how hard one is depends on how fast the two close and how heavy each is. The shove
 // goes into the same balance and stepping that everyone walks with.
+import { cos, hypot, sin } from '../core/dmath.ts';
 import { isDistracted } from '../crowd/attention.ts';
 import type { Crowd } from '../crowd/crowd.ts';
 import type { CrowdPerson, Doing, Mover } from '../crowd/person.ts';
@@ -15,16 +16,15 @@ import {
 } from './tuning.ts';
 import type { PlayerView } from './view.ts';
 
-const { cos, hypot, max, sign, sin } = Math;
+const { max, sign } = Math;
 
-/** Someone says something, after `delay` seconds. */
-export type Say = (who: Mover, line: string, delay: number) => void;
+/** Someone says one of these lines, after `delay` seconds. Which one makes no difference to anyone, so it isn't decided here. */
+export type Say = (who: Mover, lines: readonly string[], delay: number) => void;
 
 /** What bumping into people changes, besides them and the player. */
 export interface BumpTools {
     crowd: Crowd;
     view: PlayerView;
-    random: Random;
     say: Say;
 }
 
@@ -64,7 +64,7 @@ function touch(player: Player, other: CrowdPerson, playerReach: number, time: nu
     // from the player to them
     const nx = dx / distance;
     const nz = dz / distance;
-    const closing = (player.vx - (other.wx || 0)) * nx + (player.vz - (other.wz || 0)) * nz;
+    const closing = (player.wx - other.wx) * nx + (player.wz - other.wz) * nz;
     const playerWeight = weigh(player);
     const share = playerWeight / (playerWeight + weigh(other));
     const overlap = reach - distance;
@@ -83,26 +83,26 @@ function touch(player: Player, other: CrowdPerson, playerReach: number, time: nu
 const sideOf = (heading: number, x: number, z: number): number => sign(cross([sin(heading), 0, cos(heading)], [x, 0, z])[1]) || 1;
 
 function bump(player: Player, other: CrowdPerson, nx: number, nz: number, closing: number, time: number, tools: BumpTools): void {
-    const { random, say } = tools;
+    const { say } = tools;
     if (time - (other.lastBump ?? -Infinity) < BUMP.again) { return; }
     other.lastBump = time;
     const strength = strengthOf(closing);
     const distracted = isDistracted(other);
     const side = sideOf(other.head, -nx, -nz);
-    const playerSide = sideOf(player.facing, nx, nz);
+    const playerSide = sideOf(player.head, nx, nz);
     shove(player, other, nx, nz, closing, strength, side, playerSide);
     tools.view.shake = clamp(closing * BUMP.shake, 0, BUMP.mostShake);
 
     other.act = null;
-    other.reaction = reactionTo(strength, other, side, distracted, random);
+    other.reaction = reactionTo(strength, other, side, distracted);
     const brush = strength === 'brush';
-    if (!brush || random() < BUMP.brushSpeaksChance) {
-        say(other, pick(random, BUMPED[distracted ? 'distracted' : strength]), BUMP.speaksAfter);
+    if (!brush || other.random() < BUMP.brushSpeaksChance) {
+        say(other, BUMPED[distracted ? 'distracted' : strength], BUMP.speaksAfter);
     }
     if (brush) { return; }
     player.bumps++;
-    if (random() < BUMP.sorryChance) {
-        say(player, pick(random, SORRY), BUMP.sorryAfter);
+    if (player.random() < BUMP.sorryChance) {
+        say(player, SORRY, BUMP.sorryAfter);
     }
     player.act = { [playerSide > 0 ? 'L' : 'R']: 'palm' };
     player.handUntil = time + BUMP.playerHand;
@@ -110,8 +110,8 @@ function bump(player: Player, other: CrowdPerson, nx: number, nz: number, closin
     player.lookUntil = time + BUMP.playerLooks;
     for (const friend of other.party.people) {
         if (friend !== other && !friend.reaction) {
-            const lookFor = PARTY_LOOKS.lookFor + random();
-            friend.reaction = lookRound(lookFor, PARTY_LOOKS.stopFor, PARTY_LOOKS.lasts + random());
+            const lookFor = PARTY_LOOKS.lookFor + friend.random();
+            friend.reaction = lookRound(lookFor, PARTY_LOOKS.stopFor, PARTY_LOOKS.lasts + friend.random());
         }
     }
 }
@@ -138,7 +138,7 @@ function shove(player: Player, other: CrowdPerson, nx: number, nz: number, closi
     player.stagger = PLAYER_BUMPED[strength].staggersFor;
 }
 
-function reactionTo(strength: Strength, { still }: CrowdPerson, side: number, distracted: boolean, random: Random): Reaction {
+function reactionTo(strength: Strength, { still, random }: CrowdPerson, side: number, distracted: boolean): Reaction {
     const { looksFor, stopsFor, lasts, handsUntil } = OTHER_BUMPED[strength];
     const brush = strength === 'brush';
     const turnsRound = !brush && (strength === 'hard' || random() < BUMP.facesChance);

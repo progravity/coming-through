@@ -9,7 +9,7 @@
         "build": "npm run lint && vp build",
         "dev": "vp dev",
         "dev:lan": "VITE_LAN=1 vp dev",
-        "lint": "tsc && node scripts/check-math-random.mjs",
+        "lint": "tsc && node scripts/check-determinism.mjs",
         "test": "npm run lint && node --test tests/js/"
     },
     "dependencies": {

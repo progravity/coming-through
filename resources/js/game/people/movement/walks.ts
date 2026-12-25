@@ -73,8 +73,6 @@ export interface Style extends Omit<Walk, 'toe' | 'head'> {
     side: 1 | -1;
     /** Where their wobbles start, so that no two people move together. */
     seed: number;
-    /** Nothing uses this. It's still rolled because every number after it depends on that. */
-    lag: number;
     /** How curled their fingers rest, and which of two ways they do some things, 0 to 1. */
     idleArm: number;
 }
@@ -110,7 +108,6 @@ export function rollStyle(random: Random, { walk: name, type }: Pick<Recipe, 'wa
         shoulders: between(-0.03, 0.05),
         side: random() < 0.5 ? 1 : -1,
         seed: random() * 100,
-        lag: between(0.2, 0.5),
         idleArm: random(),
     };
 }

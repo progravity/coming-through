@@ -1,7 +1,9 @@
 // The Graphics Options menu: the button in the corner, the panel it opens, and the frame rate display. It only shows and
-// changes a GameOptions (options.ts). The game stands still while the panel is open.
+// changes a GameOptions (options.ts). The game stands still while the panel is open. At the
+// bottom is the run's seed, with a link to it.
 import { CHOICES, PRESETS, fitSharpness, sharpnessChoices } from './options.ts';
 import type { GameOptions, OptionKey, Picks, Preset } from './options.ts';
+import { describeRun, linkToRun, type Run } from './run.ts';
 
 const LABELS: Record<OptionKey, string> = { shadows: 'Shadows', sharpness: 'Sharpness', people: 'People detail', scenery: 'Scenery', surface: 'Surface detail', outlines: 'Outlines' };
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h7M18 7h3M3 17h3M14 17h7"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg>';
@@ -31,8 +33,31 @@ function choiceGroup(name: string, label: string, choices: Choice[], pick: (valu
     return { root, show: (value) => { for (const input of inputs) { input.checked = input.value === value; } } };
 }
 
+/** The run's seed, and a button that copies a link to the same run. */
+function runLine(run: Run, say: (message: string) => void): HTMLElement {
+    const name = element('p', { textContent: describeRun(run) });
+    const copy = element('button', { type: 'button', textContent: 'Copy link to this run' });
+    let reverting: ReturnType<typeof setTimeout> | undefined;
+    copy.addEventListener('click', async () => {
+        const link = linkToRun(run, location.href);
+        clearTimeout(reverting);
+        try {
+            await navigator.clipboard.writeText(link);
+            copy.textContent = 'Link copied';
+            say('Link copied');
+        } catch {
+            // browsers only allow copying on secure pages, so show the link to be copied by hand
+            name.textContent = link;
+            copy.textContent = 'Copy failed';
+            say(`Copy failed. The link is ${link}`);
+        }
+        reverting = setTimeout(() => { copy.textContent = 'Copy link to this run'; }, 1600);
+    });
+    return element('div', { id: 'options-run' }, name, copy);
+}
+
 /** Adds the menu to the page. `hold` pauses the game and lets it go again. */
-export function addOptionsMenu(options: GameOptions, hold: (paused: boolean) => void): void {
+export function addOptionsMenu(options: GameOptions, hold: (paused: boolean) => void, run: Run): void {
     const button = element('button', { id: 'options-open', type: 'button', innerHTML: ICON });
     const close = element('button', { type: 'button', textContent: 'Close' });
     const reset = element('button', { id: 'options-reset', type: 'button', textContent: 'Reset everything' });
@@ -53,7 +78,7 @@ export function addOptionsMenu(options: GameOptions, hold: (paused: boolean) => 
     const shake = choiceGroup('shake', 'Camera shake', onOff, (value) => options.setShake(value === 'on'));
     const frameRate = choiceGroup('frame-rate', 'Show frame rate', onOff, (value) => options.setFrameRate(value === 'on'));
 
-    const list = element('div', { id: 'options-list' }, presets.root, ...groups.map((g) => g.group.root), shake.root, frameRate.root, reset);
+    const list = element('div', { id: 'options-list' }, presets.root, ...groups.map((g) => g.group.root), shake.root, frameRate.root, reset, runLine(run, (message) => { status.textContent = message; }));
     const panel = element('section', { id: 'options', hidden: true, tabIndex: -1 }, element('div', { id: 'options-top' }, title, close), list, status);
     const root = element('div', { id: 'options-root' }, button, panel);
     button.setAttribute('aria-label', 'Graphics options');

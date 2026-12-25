@@ -1,14 +1,11 @@
 // The game as scripts/measure-crowd.mjs wants it: a seed, a number of people, and then one step at a time.
-import { rollPerson } from '../../../resources/js/game/people/recipe.ts';
-import { rng } from '../../../resources/js/game/shared/seeded-random.ts';
+import { makeStreams } from '../../../resources/js/game/core/rng.ts';
 import type { CrowdPerson } from '../../../resources/js/game/crowd/person.ts';
 import type { Party } from '../../../resources/js/game/crowd/party.ts';
+import type { Walkable } from '../../../resources/js/game/places/park/walkable.ts';
 import type { Player } from '../../../resources/js/game/player/player.ts';
 import type { PlayerView } from '../../../resources/js/game/player/view.ts';
-import type { Walkable } from '../../../resources/js/game/places/park/walkable.ts';
-import { makeScene, unpainted } from './scene.ts';
-
-const FRAME = 1 / 60;
+import { dress, makeScene } from './scene.ts';
 
 export interface World {
     start(seed: number, count: number, playing: boolean): void;
@@ -26,26 +23,21 @@ export interface World {
 }
 
 export async function makeWorld(): Promise<World> {
-    const { promenade, park, useRandom, join, quit } = await makeScene();
+    const { promenade, park, join, quit } = await makeScene();
     let dressed = -1;
-    let bodies: ReturnType<typeof unpainted>[] = [];
+    let bodies: ReturnType<typeof dress> = [];
     return {
         start(seed, count, playing) {
             quit();
             if (dressed !== seed) {
-                bodies = Array.from({ length: 36 }, (_, i) => unpainted(rollPerson(seed * 1000 + i)));
+                bodies = dress(seed);
                 dressed = seed;
             }
-            useRandom(rng(seed * 7919));
             promenade.input.keys.clear();
-            promenade.crowd.surroundings.rest();
-            promenade.fill(bodies, count, seed + 9);
+            promenade.fill(bodies, count, makeStreams(seed));
             if (playing) { join(); }
         },
-        step() {
-            promenade.step(FRAME);
-            promenade.follow(FRAME);
-        },
+        step: () => promenade.step(),
         press(codes) {
             promenade.input.keys.clear();
             for (const code of codes) { promenade.input.keys.add(code); }

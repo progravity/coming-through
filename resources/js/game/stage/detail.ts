@@ -1,9 +1,8 @@
 // Spending effort where it shows. Detail depends on how tall someone is on screen. People out of view are skipped, and only
 // nearby people cast real shadows.
 //
-// This is where what people do meets how they're drawn. `lod` and `seen` decide how often someone's body moves, which uses
-// random numbers that the crowd's decisions use too. So both must come only from the camera and the size of the screen, never
-// from the graphics options. The options change `drawn`, and nothing else.
+// `lod` and `seen` decide how often someone's body moves, and come from the camera and the size of the screen. The graphics
+// options only change `drawn`. None of it makes a difference to what anyone does.
 import { type BufferGeometry, Frustum, Matrix4, Sphere, Vector3 } from 'three';
 import type { Look } from '../options.ts';
 import type { Actor } from './actor.ts';

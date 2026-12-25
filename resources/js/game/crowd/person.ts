@@ -1,29 +1,50 @@
-// Someone in the crowd, as far as deciding what they do goes. It has no meshes or bones: stage/actor.ts adds those.
+// Someone in the crowd, as far as deciding what they do goes. It has no meshes or bones: stage/figure.ts shows it on someone who
+// does, and nothing here ever depends on that.
 import type { Activity, Habit } from '../people/movement/activities.ts';
 import type { Arms } from '../people/movement/gesturing.ts';
-import type { Walker } from '../people/movement/walker.ts';
-import type { Rig } from '../people/rig.ts';
+import type { Gaze, Shove, Walker } from '../people/movement/walker.ts';
 import type { Player } from '../player/player.ts';
+import type { Random } from '../shared/seeded-random.ts';
 import type { Party } from './party.ts';
 import type { Reaction } from './reactions.ts';
 
-/** Everything about a walker but what's drawn. */
-export type Mover = Omit<Walker, keyof Rig | 'act'> & {
-    /** What their hands are doing, or nothing to let their arms swing. */
-    act?: Doing | null;
+/** Who someone is: their clothes and build, and their way of walking. */
+export type Newcomer = Pick<Walker, 'body' | 'style'>;
+
+/** Where someone is and how they're moving, in meters and radians a second. It has the short names that a Walker gives them. */
+export interface Movement {
     x: number;
     z: number;
-    /** The way they mean to face. */
+    /** The way they face, the way they're turning to face, and how fast they turn. */
     head: number;
-    /**
-     * The way their body really points, which follows `head` step by step and decides how far their eyes turn. Only
-     * promenade.ts sets it, from the body as it was last drawn.
-     */
-    facing: number;
-};
+    headTo: number;
+    spin: number;
+    /** How fast they walk, and how fast to step instead when they're shoved along or held up. */
+    v: number;
+    pv?: number;
+    /** How fast they mean to go across the park, and how fast they really are. */
+    wx: number;
+    wz: number;
+    rx: number;
+    rz: number;
+    /** How fast a shove is still pushing them. */
+    kx: number;
+    kz: number;
+}
 
-/** What someone needs before they can join the crowd or be the player: everything a walker has. */
-export type Newcomer = Omit<Mover, 'x' | 'z' | 'head' | 'facing'>;
+export interface Mover extends Newcomer, Movement {
+    /** How large they are against how they were built. */
+    size: number;
+    /** What their hands are doing, or nothing to let their arms swing. */
+    act: Doing | null;
+    gaze: Gaze | null;
+    /** Where someone pointing points: to the left of straight ahead. */
+    pointYaw?: number;
+    /** The last shove they got, for their body to feel. */
+    hit: Shove | null;
+    /** Their own random numbers, so that what they choose never changes what anyone else does. */
+    random: Random;
+}
 
 export type Doing = Arms & Partial<Omit<Activity, keyof Arms>>;
 
@@ -54,8 +75,8 @@ export interface CrowdPerson extends Mover {
     lastBump?: number;
 
     /** Where they were a moment ago, to measure how fast they really go. */
-    wasX?: number;
-    wasZ?: number;
+    wasX: number;
+    wasZ: number;
 }
 
 /** Anyone on the path. Only the player has no party. */

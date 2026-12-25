@@ -9,7 +9,8 @@
  *
  * The expected bits for sin, cos, atan2 and asin came from the netlib fdlibm 5.3 C source compiled
  * with `clang -ffp-contract=off`, not from this port. Those for hypot are V8's own `Math.hypot`,
- * which the port transcribes. The cases include the two calls that first split arm64 from x64 in the
+ * which the port transcribes. Those for exp are the port's own, once every one had been found within one ulp
+ * of the exact answer. The cases include the two calls that first split arm64 from x64 in the
  * determinism run (`sin(-0.2392386063403129)` and `atan2(-0.31922002707420716, 0.9476806288590806)`),
  * the large-argument reduction, both sides of every branch, and zeros, infinities and NaN. NaN is
  * checked as NaN rather than by bits, because its bit pattern is itself platform-specific: x64
@@ -17,9 +18,9 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asin, atan2, cos, hypot, sin } from '../../resources/js/game/core/dmath.ts';
+import { asin, atan2, cos, exp, hypot, sin, wrapAngle } from '../../resources/js/game/core/dmath.ts';
 
-type Fn = 'sin' | 'cos' | 'atan2' | 'asin' | 'hypot';
+type Fn = 'sin' | 'cos' | 'atan2' | 'asin' | 'exp' | 'hypot';
 const CASES: readonly [Fn, readonly number[], string][] = [
     ['sin', [0], '0000000000000000'],
     ['sin', [-0], '8000000000000000'],
@@ -72,6 +73,24 @@ const CASES: readonly [Fn, readonly number[], string][] = [
     ['asin', [1], '3ff921fb54442d18'],
     ['asin', [-1], 'bff921fb54442d18'],
     ['asin', [1.5], 'NaN'],
+    ['exp', [0], '3ff0000000000000'],
+    ['exp', [1], '4005bf0a8b14576a'],
+    ['exp', [-1], '3fd78b56362cef38'],
+    ['exp', [0.5], '3ffa61298e1e069c'],
+    ['exp', [-0.05], '3fee7078b0a726a6'],
+    ['exp', [-0.15], '3feb8aeb7444dce0'],
+    ['exp', [0.34], '3ff67aaa532108be'],
+    ['exp', [0.35], '3ff6b4802c805dec'],
+    ['exp', [-1.03], '3fd6d933b905afb6'],
+    ['exp', [-1.05], '3fd665614d045e75'],
+    ['exp', [1e-10], '3ff000000006df38'],
+    ['exp', [-20], '3e21b48655f37267'],
+    ['exp', [709.7], '7fed75ae7a50ee14'],
+    ['exp', [-740], '0000000000000055'],
+    ['exp', [-800], '0000000000000000'],
+    ['exp', [800], '7ff0000000000000'],
+    ['exp', [-Infinity], '0000000000000000'],
+    ['exp', [NaN], 'NaN'],
     ['hypot', [3, 4], '4014000000000000'],
     ['hypot', [1e+300, 1e+300], '7e40e4d50f99b211'],
     ['hypot', [1e-300, 3e-300], '01c0f1297202ba7f'],
@@ -88,6 +107,7 @@ const call = (fn: Fn, a: readonly number[]): number => {
     switch (fn) {
         case 'sin': return sin(a[0]);
         case 'cos': return cos(a[0]);
+        case 'exp': return exp(a[0]);
         case 'atan2': return atan2(a[0], a[1]);
         case 'asin': return asin(a[0]);
         default: return a.length === 3 ? hypot(a[0], a[1], a[2]) : hypot(a[0], a[1]);
@@ -113,7 +133,7 @@ test('every function stays within two ulp of the engine\'s own built-in', () => 
     // wrong somewhere would be wrong by far more than this. Measured on Node 26 over 4.7 million
     // inputs the distance was at most one ulp on arm64 and on x64; two leaves room for an engine
     // whose built-ins round the other way.
-    const worst: Record<Fn, bigint> = { sin: 0n, cos: 0n, atan2: 0n, asin: 0n, hypot: 0n };
+    const worst: Record<Fn, bigint> = { sin: 0n, cos: 0n, atan2: 0n, asin: 0n, exp: 0n, hypot: 0n };
     const note = (fn: Fn, mine: number, theirs: number): void => { const u = ulps(mine, theirs); if (u > worst[fn]) worst[fn] = u; };
     for (let i = 0; i <= 20000; i++) {
         const x = -60 + i * 0.006000123;
@@ -123,7 +143,14 @@ test('every function stays within two ulp of the engine\'s own built-in', () => 
         note('atan2', atan2(Math.sin(t) * 3, Math.cos(t) * 2), Math.atan2(Math.sin(t) * 3, Math.cos(t) * 2));
         const u = -1 + i * 0.0001;
         note('asin', asin(u), Math.asin(u));
+        note('exp', exp(x), Math.exp(x));
         note('hypot', hypot(x, t), Math.hypot(x, t));
     }
     for (const fn of Object.keys(worst) as Fn[]) assert.ok(worst[fn] <= 2n, `${fn} was ${worst[fn]} ulp from Math.${fn}`);
+});
+
+test('angles come back between -pi and pi, the short way round', () => {
+    assert.equal(wrapAngle(0), 0);
+    assert.ok(Math.abs(wrapAngle(3 * Math.PI / 2) + Math.PI / 2) < 1e-12);
+    assert.ok(Math.abs(wrapAngle(-7) - (2 * Math.PI - 7)) < 1e-12);
 });

@@ -204,7 +204,7 @@ export const PERSONAL_SPACE = { near: 0.46, push: 2.6, sameSpot: 0.02, least: 0.
 /** Stepping around solid things. */
 export const PERSON_SOLIDS = { look: 3.4, behind: 0.35, room: 0.42, straightOn: 0.12, extra: 0.25, reach: 3.6, push: 0.8 };
 
-/** Never through solid things: the space a walking body needs, and how fast it's moved out of one, in meters a second. */
+/** Never through solid things, and never put down in one: the space a walking body needs, and how fast it's moved out of one, in meters a second. */
 export const SOLID_BODY = { radius: 0.25, pushOut: 1.6 };
 
 /** Out near the railings, someone caught behind something solid is moved toward the middle this much at a time. */

@@ -1,8 +1,9 @@
 // Puts the camera behind the player, where player/view.ts says it faces, and lets it see them through whatever is in the way.
 import { Vector3 } from 'three';
 import type { PlayerView } from '../player/view.ts';
+import { lerp } from '../shared/math.ts';
 import type { SeeThrough } from '../shared/see-through.ts';
-import type { PlayerActor } from './actor.ts';
+import type { Actor } from './actor.ts';
 import type { Stage } from './stage.ts';
 
 const { cos, max, sin } = Math;
@@ -24,29 +25,51 @@ export class PlayerCamera {
     private readonly stage: Stage;
     private readonly seeThrough: SeeThrough;
     private readonly middle = new Vector3();
+    /** The view before the latest step, and between the two as it's shown. */
+    private readonly before = { x: 0, z: 0, shake: 0 };
+    private readonly shown = { x: 0, z: 0, shake: 0, yaw: 0, pitch: 0 };
 
     constructor(stage: Stage, seeThrough: SeeThrough) {
         this.stage = stage;
         this.seeThrough = seeThrough;
     }
 
-    aim(view: PlayerView, player: PlayerActor, time: number, shake: number): void {
+    /** Call this before each step. */
+    remember({ x, z, shake }: PlayerView): void {
+        this.before.x = x;
+        this.before.z = z;
+        this.before.shake = shake;
+    }
+
+    /** Goes this share of the way through the latest step. Being dragged shows at once, since that isn't part of any step. */
+    show(view: PlayerView, share: number): void {
+        const { before, shown } = this;
+        shown.x = lerp(before.x, view.x, share);
+        shown.z = lerp(before.z, view.z, share);
+        shown.shake = lerp(before.shake, view.shake, share);
+        shown.yaw = view.yaw - view.swung * (1 - share);
+        shown.pitch = view.pitch;
+    }
+
+    aim(player: Actor, time: number, shakes: boolean): void {
         const { camera } = this.stage;
+        const { pitch, x: atX, yaw, z: atZ } = this.shown;
+        const shake = shakes ? this.shown.shake : 0;
         const { fov, behind } = camera.aspect < TALL_SCREEN ? TALL : WIDE;
-        const x = sin(view.yaw);
-        const z = cos(view.yaw);
+        const x = sin(yaw);
+        const z = cos(yaw);
         camera.clearViewOffset();
         if (camera.fov !== fov) {
             camera.fov = fov;
             camera.updateProjectionMatrix();
         }
-        const height = max(HEIGHT.least, HEIGHT.usual + view.pitch * HEIGHT.dragged);
+        const height = max(HEIGHT.least, HEIGHT.usual + pitch * HEIGHT.dragged);
         camera.position.set(
-            view.x - x * behind + shake * sin(time * SHAKING.across),
+            atX - x * behind + shake * sin(time * SHAKING.across),
             height + shake * sin(time * SHAKING.up),
-            view.z - z * behind,
+            atZ - z * behind,
         );
-        camera.lookAt(view.x + x * TARGET.ahead, TARGET.height, view.z + z * TARGET.ahead);
+        camera.lookAt(atX + x * TARGET.ahead, TARGET.height, atZ + z * TARGET.ahead);
         camera.updateMatrixWorld();
         const middle = this.middle.set(player.x, PLAYER_MIDDLE * player.size, player.z).applyMatrix4(camera.matrixWorldInverse);
         this.seeThrough.value.set(-middle.x, -middle.y, -middle.z, 1);

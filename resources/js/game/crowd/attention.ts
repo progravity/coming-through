@@ -1,16 +1,17 @@
 // Where people's eyes go, and the small things their hands do, while they walk or stand with others.
+import { atan2, sin, wrapAngle } from '../core/dmath.ts';
 import { doing } from '../people/movement/activities.ts';
-import { clamp, wrapAngle } from '../shared/math.ts';
-import { pick, type Random } from '../shared/seeded-random.ts';
+import { clamp } from '../shared/math.ts';
+import { pick } from '../shared/seeded-random.ts';
 import type { Party } from './party.ts';
 import { type CrowdPerson, habitGaze } from './person.ts';
 import { between } from './stops.ts';
 import { SIGHT, SURPRISED_FOR, TALK } from './tuning.ts';
 
-const { atan2, floor, max, sin } = Math;
+const { floor, max } = Math;
 
 /** How far someone would turn their eyes to look at a place: above 0 is to their left. */
-export const turnTo = ({ x, z, facing }: Pick<CrowdPerson, 'x' | 'z' | 'facing'>, atX: number, atZ: number): number => wrapAngle(atan2(atX - x, atZ - z) - facing);
+export const turnTo = ({ x, z, head }: Pick<CrowdPerson, 'x' | 'z' | 'head'>, atX: number, atZ: number): number => wrapAngle(atan2(atX - x, atZ - z) - head);
 
 /** How far down someone looks at a phone, whatever the rest of the party is looking at. */
 const PHONE_PITCH = 0.5;
@@ -21,24 +22,24 @@ export function isDistracted({ act, habit, reaction }: CrowdPerson): boolean {
     return onPhone || (reaction !== null && reaction.age < SURPRISED_FOR);
 }
 
-export function payAttention(person: CrowdPerson, dt: number, time: number, random: Random): void {
+export function payAttention(person: CrowdPerson, dt: number, time: number): void {
     const { party } = person;
     const stopped = party.mode === 'stop';
     if (party.people.length > 1 && (!stopped || party.kind === 'chat')) {
-        converse(person, party, stopped, dt, time, random);
+        converse(person, party, stopped, dt, time);
     } else if (stopped) {
         lookAtOwnThing(person, party);
     }
 }
 
-function converse(person: CrowdPerson, party: Party, standing: boolean, dt: number, time: number, random: Random): void {
+function converse(person: CrowdPerson, party: Party, standing: boolean, dt: number, time: number): void {
     const i = party.people.indexOf(person);
     const talking = party.talking === i;
     lookAtOthers(person, party, i, talking, standing, time);
     person.gestureIn = (person.gestureIn ?? 0) - dt;
     if (person.gestureIn < 0) {
-        person.gestureIn = between(random, TALK.gestureFor);
-        changeGesture(person, talking, standing, random);
+        person.gestureIn = between(person.random, TALK.gestureFor);
+        changeGesture(person, talking, standing);
     }
 }
 
@@ -62,7 +63,8 @@ function lookAtOthers(person: CrowdPerson, party: Party, i: number, talking: boo
     };
 }
 
-function changeGesture(person: CrowdPerson, talking: boolean, standing: boolean, random: Random): void {
+function changeGesture(person: CrowdPerson, talking: boolean, standing: boolean): void {
+    const { random } = person;
     if (talking && random() < (standing ? TALK.gestureChance.standing : TALK.gestureChance.walking)) {
         person.act = standing ? doing(person, 'talk') : { [person.style.side > 0 ? 'R' : 'L']: 'talk' };
     } else if (standing) {

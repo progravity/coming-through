@@ -88,8 +88,6 @@ export interface Walker extends Rig, Orders {
     blinkU: { value: number };
     /** Where in a step they start. */
     phase: number;
-    /** Nothing uses this. It's still rolled because every number after it depends on that. */
-    next: number;
     /** Nobody has a motion until they're first seen. */
     motion?: Motion;
     /** How freely the hips can turn to each side before the legs would cross, 0 to 1. It outlasts a motion. */
@@ -121,7 +119,6 @@ export function makeWalker(body: BuiltPerson, inkMaterial: Material, random: Ran
         armNeed: body.armNeed,
         blinkU: body.mat.userData.blink,
         phase: random(),
-        next: 4 + random() * 24,
         lookIn: random() * 3,
         blink: random() * 4,
         v: 0,

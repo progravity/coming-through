@@ -1,4 +1,5 @@
 // What the player is asking for right now, whatever they're asking with. stage/controls.ts fills it in from the page.
+import { hypot } from '../core/dmath.ts';
 
 /** The keys that do something, and what they do. */
 const KEYS = {
@@ -71,7 +72,7 @@ export class Input {
             x = Number(this.holds(KEYS.right)) - Number(this.holds(KEYS.left));
             y = Number(this.holds(KEYS.forward)) - Number(this.holds(KEYS.back));
         }
-        const far = Math.hypot(x, y);
+        const far = hypot(x, y);
         return far > 1 ? { x: x / far, y: y / far, far: 1, hurry } : { x, y, far, hurry };
     }
 

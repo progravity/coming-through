@@ -1,12 +1,13 @@
 // What someone does about being bumped, or about a bump beside them, once it has happened. player/bumps.ts decides how
 // strongly.
+import { exp, hypot } from '../core/dmath.ts';
 import type { Player } from '../player/player.ts';
 import { clamp } from '../shared/math.ts';
 import { turnTo } from './attention.ts';
 import type { CrowdPerson, Doing, Mover } from './person.ts';
 import { LOOK_ROUND, PATH, SHOVE } from './tuning.ts';
 
-const { abs, exp, hypot, max } = Math;
+const { abs, max } = Math;
 
 export interface Reaction {
     /** Seconds since it began. */
@@ -59,17 +60,17 @@ export function react(person: CrowdPerson, reaction: Reaction, dt: number, playe
 
 /** Being pushed along, and losing that speed as the feet catch up. */
 export function slideFromShove(person: Mover, dt: number): void {
-    const speed = hypot(person.kx || 0, person.kz || 0);
+    const speed = hypot(person.kx, person.kz);
     if (speed < SHOVE.over) {
         person.kx = 0;
         person.kz = 0;
         person.pv = undefined;
         return;
     }
-    person.x = clamp(person.x + person.kx! * dt, -PATH.shovedEdge, PATH.shovedEdge);
-    person.z += person.kz! * dt;
+    person.x = clamp(person.x + person.kx * dt, -PATH.shovedEdge, PATH.shovedEdge);
+    person.z += person.kz * dt;
     const fade = exp(-dt * SHOVE.fade);
-    person.kx! *= fade;
-    person.kz! *= fade;
+    person.kx *= fade;
+    person.kz *= fade;
     person.pv = max(person.v, speed);
 }

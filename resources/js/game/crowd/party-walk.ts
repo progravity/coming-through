@@ -1,11 +1,12 @@
 // Moving a party along the path, and around whatever is in its way. The people in it follow.
+import { exp, sin } from '../core/dmath.ts';
 import { clamp } from '../shared/math.ts';
 import type { Party } from './party.ts';
-import type { Solids } from './solids.ts';
+import { inwardFor, type Solids } from './solids.ts';
 import type { Surroundings } from './surroundings.ts';
-import { PARTY, PARTY_SOLIDS, PARTY_STOPPED, PATH } from './tuning.ts';
+import { PARTY, PARTY_SOLIDS, PARTY_STOPPED, PATH, SOLID_BODY } from './tuning.ts';
 
-const { abs, exp, max, min, sign, sin } = Math;
+const { abs, max, min, sign } = Math;
 
 export function moveParty(party: Party, parties: readonly Party[], dt: number, walking: boolean, surroundings: Surroundings, solids: Solids): void {
     const going = walking && party.mode !== 'stop';
@@ -16,9 +17,10 @@ export function moveParty(party: Party, parties: readonly Party[], dt: number, w
     }
     if (party.mode === 'stop') {
         const moved = surroundings.wrap(party.center!.z) - party.center!.z;
-        if (moved) {
+        // less than that is only rounding
+        if (abs(moved) > 1) {
             party.z += moved;
-            moveStop(party, moved);
+            moveStop(party, moved, solids);
         }
     }
     const drift = party.lane + PARTY.wander * sin(party.z * PARTY.wanderPerMeter + party.people[0].style.seed);
@@ -40,12 +42,20 @@ function furthestBehind({ people, z, dir }: Party, surroundings: Surroundings): 
     return furthest;
 }
 
-/** Moves everyone in a party that has stopped along the path, with everything about their stop. */
-export function moveStop(party: Party, moved: number): void {
-    party.center!.z += moved;
-    party.sight!.z += moved;
-    for (const person of party.people) {
+/** Moves everyone in a party that has stopped along the path, with everything about their stop, to where they're all clear. */
+export function moveStop({ center, people, sight }: Party, moved: number, solids: Solids): void {
+    const places = people.flatMap(({ x, z, spot }) => [[x, z + moved] as const, [spot![0], spot![1] + moved] as const]);
+    const inward = inwardFor(solids, places, SOLID_BODY.radius, sign(center!.x));
+    for (const place of [center!, sight!]) {
+        place.x += inward;
+        place.z += moved;
+    }
+    for (const person of people) {
+        person.x += inward;
         person.z += moved;
+        person.wasX += inward;
+        person.wasZ += moved;
+        person.spot![0] += inward;
         person.spot![1] += moved;
     }
 }
