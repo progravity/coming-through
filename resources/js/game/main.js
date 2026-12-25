@@ -909,7 +909,13 @@ function hold(on) { // the menu is open: nothing moves, and nothing stays presse
   held = on; if (!on) return paintLook(); input.keys.clear(); input.stick = input.drag = null; input.x = input.y = 0; input.hurry = false; $('stick').hidden = true;
 }
 options.onChange(applyLook); if (options.preset !== 'automatic' || test) { applyLook(); paintLook(); }
-if (test) window.D = { rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, Places, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GEST, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
+// The movement on its own, for tests/js/people/routines.ts to record, with the random numbers it's given.
+const footNow = (f) => [f.on ? 1 : 0, ...f.plant, f.yaw, f.base, f.pitch, f.toe, ...(f.on ? [0, 0, 0, 0, 0, 0] : [f.X, f.y, f.Z, f.yw, ...f.aim])];
+const moves = {
+  make: (recipe, r) => makeActor(buildPerson(recipe, false), r), pose: (p, dt, time, r) => { Math.random = r; posePerson(p, dt, time); }, runUp: (p, time, r) => { Math.random = r; runUp(p, time); }, catchUp: (p, t, time, r) => { Math.random = r; catchUp(p, t, time); },
+  lastSeen: (p) => (p.m2 ? { x: p.m2.px, z: p.m2.pz } : null), feet: (p) => [p.m2.x, p.m2.z, p.m2.h, ...footNow(p.m2.feet.L), ...footNow(p.m2.feet.R)], habit: (p, r) => { habit(p, r); return p.habit; }, doing, pickPause,
+};
+if (test) window.D = { moves, rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, Places, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GEST, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
 // The game opens in the crowd, already walking. Nothing on its page uses the bubbles' font weight, so it is asked for here.
 if (game) document.fonts.load('800 54px Figtree').catch(() => {});
 const ready = game ? show('crowd').then(join) : show('types'); if (game) ready.then(() => { addOptionsMenu(options, hold); meter = addFrameRate(options); }); if (test) ready.then(() => (window.done = 1)); else loop();
