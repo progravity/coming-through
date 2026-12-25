@@ -42,6 +42,9 @@ const newCanvas = (size) => { const c = document.createElement('canvas'); c.widt
 const studioKit = { newCanvas, scratch: newCanvas(SHEET).getContext('2d', { willReadFrequently: true }), ramp: rampTex, seeThrough: uSee };
 const buildPerson = (recipe, close = true) => buildPersonIn(recipe, studioKit, close);
 
+// the random numbers for whatever happens in the scene. ?test=1 can give it others, and count them
+let dice = Math.random; const R_ = () => dice();
+
 // how the player handles: turn rates, how sharply they build up, how far the path leads the body into a turn, and the walking speed
 const FEEL = { small: 1.4, big: 1.6, snap: 12, gain: 5, slip: .17, top: 1.9, slow: 0 };
 
@@ -68,7 +71,7 @@ const drop = (b) => { (b.lods || [b.geo]).concat(b.shades || []).forEach((g) => 
 function clearActors() { groups = []; hero = null; const bs = new Set(actors.map((a) => a.body)); actors.forEach((a) => { scene.remove(a.mesh); a.mesh.geometry = a.body.geo; a.mesh.skeleton.dispose(); a.label?.remove(); }); actors = []; for (const b of bs) if (!pool.includes(b)) drop(b); }
 // shadows are cast by a stand-in one detail level simpler. It is drawn only while shadows are being made.
 const shadeMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), hideNow = (r, sc, c, g) => { g.drawRange.count = 0; }, showNow = (r, o, c, sc, g) => { g.drawRange.count = Infinity; };
-function place(body, r) { const a = makeActor(body, r); a.v = state.walk ? a.style.pace : 0; a.ink.visible = state.ink; a.tread = state.view !== 'crowd'; a.lod = 0; a.wait = Math.random() * .05; if (body.shades) { const m = a.shade = new THREE.SkinnedMesh(body.shades[0], shadeMat); m.bindMode = 'detached'; m.bind(a.mesh.skeleton, a.mesh.bindMatrix); m.frustumCulled = false; m.boundingSphere = a.mesh.boundingSphere; m.castShadow = true; m.visible = false; m.onBeforeRender = hideNow; m.onBeforeShadow = showNow; a.mesh.add(m); } scene.add(a.mesh); actors.push(a); return a; }
+function place(body, r) { const a = makeActor(body, r); a.v = state.walk ? a.style.pace : 0; a.ink.visible = state.ink; a.tread = state.view !== 'crowd'; a.lod = 0; a.wait = R_() * .05; if (body.shades) { const m = a.shade = new THREE.SkinnedMesh(body.shades[0], shadeMat); m.bindMode = 'detached'; m.bind(a.mesh.skeleton, a.mesh.bindMatrix); m.frustumCulled = false; m.boundingSphere = a.mesh.boundingSphere; m.castShadow = true; m.visible = false; m.onBeforeRender = hideNow; m.onBeforeShadow = showNow; a.mesh.add(m); } scene.add(a.mesh); actors.push(a); return a; }
 const busy = (t) => { $('busy').hidden = !t; $('busy').textContent = t || ''; };
 async function show(view) {
   state.view = view; const run = ++busyRun; document.querySelectorAll('nav [data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view)); $('wardrobe').hidden = view !== 'wardrobe'; $('places').hidden = view !== 'places'; clearShow(); document.body.dataset.view = view; if (hero) quit(); clearActors(); studio.visible = view !== 'crowd'; plaza.visible = view === 'crowd'; scene.background = new THREE.Color(view === 'crowd' ? '#a9dcf0' : STUDIO); scene.fog = view === 'crowd' ? new THREE.Fog('#a9dcf0', 28, 68) : null; frame();
@@ -91,7 +94,7 @@ function frame() { const w = stage.clientWidth, h = stage.clientHeight; if (!w |
 /* ---------- 22. The crowd ----------
    People walk alone or in groups of two to four. Everyone keeps a pace and steps around strangers.
    Now and then a person or a whole group pulls over, or just stops where they are, does something, and moves on. */
-let centre = -15, hero = null; const SPAN = 60, wrapZ = (z) => centre + near_(z - centre), near_ = (d) => d - SPAN * Math.round(d / SPAN), rows = Array.from({ length: 22 }, () => []), rowOf = (z) => clamp(floor((z - centre + 33) / 3), 0, 21), R_ = Math.random; let groups = [];
+let centre = -15, hero = null; const SPAN = 60, wrapZ = (z) => centre + near_(z - centre), near_ = (d) => d - SPAN * Math.round(d / SPAN), rows = Array.from({ length: 22 }, () => []), rowOf = (z) => clamp(floor((z - centre + 33) / 3), 0, 21); let groups = [];
 const between = (a, b) => a + (b - a) * R_();
 function gather(r) { // sort the crowd into parties
   const all = actors.filter((a) => a !== hero); groups = []; let i = 0; while (i < all.length) { const x = r(), n = min(all.length - i, x < .42 ? 1 : x < .8 ? 2 : x < .93 ? 3 : 4), m = all.slice(i, i + n); i += n; const lead = m[0], g = { m, dir: lead.dir, x: lead.x, z: lead.z, vx: 0, v: 0, lane: clamp(lead.x, -5.2 + n * .3, 5.2 - n * .3), pace: m.reduce((s, a) => s + a.style.pace, 0) / n * (n > 1 ? .93 : 1), next: 3 + r() * 26, mode: 'go', t: 0, talk: 0, talkT: 0 }; g.v = state.walk ? g.pace : 0; groups.push(g);
@@ -169,7 +172,7 @@ function step(dt) {
   for (const p of actors) {
     if (exhibit.on && state.turn) exhibit.on.group.rotation.y += dt * .3; if (state.view !== 'crowd') { p.v += clamp((state.walk && state.view !== 'places' ? p.style.pace : 0) - p.v, -1.5 * dt, 1.1 * dt); if (state.turn && state.view !== 'places') p.mesh.rotation.y += dt * .55; }
     p.wait += dt; if (!p.seen) continue; 
-    if (p.lod && p.wait < RATE[p.lod]) continue; const t = p.wait, gone = p.motion && !p.tread ? hypot(p.mesh.position.x - p.motion.seenX, p.mesh.position.z - p.motion.seenZ) : 0; p.wait = 0; if (!p.motion || t > .6 || gone > 1.1) runUp(p, clock, Math.random); else if (t > .07) catchUp(p, t, clock, Math.random); else posePerson(p, t, clock, Math.random); p.bones[0].updateMatrixWorld(true); p.mesh.skeleton.dirty = true;
+    if (p.lod && p.wait < RATE[p.lod]) continue; const t = p.wait, gone = p.motion && !p.tread ? hypot(p.mesh.position.x - p.motion.seenX, p.mesh.position.z - p.motion.seenZ) : 0; p.wait = 0; if (!p.motion || t > .6 || gone > 1.1) runUp(p, clock, R_); else if (t > .07) catchUp(p, t, clock, R_); else posePerson(p, t, clock, R_); p.bones[0].updateMatrixWorld(true); p.mesh.skeleton.dirty = true;
   }
   placePhones(); floatBubbles(dt);
 }
@@ -255,7 +258,7 @@ function reacting(p, dt) {
 }
 const LINES = { soft: ['Oh!', 'Excuse me', 'Whoops'], bump: ['Hey!', 'Watch it!', 'Oof!', 'Careful!'], hard: ['Hey!!', 'Slow down!', 'Seriously?!', 'What the…'], phone: ['Huh?', 'Oh, sorry!', 'My bad'], cut: ['Um…', 'Excuse you'], me: ['Sorry!', 'Oops, sorry!', 'Pardon me'] };
 function collide(p, nx, nz, hard) { // n points from the player to the other person
-  const now = clock; if (now - (p.lastBump ?? -9) < 1.3) return; p.lastBump = now; const mh = mass(hero), mp = mass(p), share = mh / (mh + mp), side = sign(cross([sin(p.head), 0, cos(p.head)], [-nx, 0, -nz])[1]) || 1, wasBlind = blind(p), soft = hard < .95, big = hard > 2.6, r = Math.random;
+  const now = clock; if (now - (p.lastBump ?? -9) < 1.3) return; p.lastBump = now; const mh = mass(hero), mp = mass(p), share = mh / (mh + mp), side = sign(cross([sin(p.head), 0, cos(p.head)], [-nx, 0, -nz])[1]) || 1, wasBlind = blind(p), soft = hard < .95, big = hard > 2.6, r = R_;
   const kick = clamp(hard, .3, 3.2); p.kx = nx * kick * share * (soft ? .45 : 1.0); p.kz = nz * kick * share * (soft ? .45 : 1.0); p.hit = { x: nx, z: nz, k: clamp(kick * share * 1.15, .15, 1.7), twist: side * .9 }; if (!p.still) p.v *= soft ? .7 : .25;
   const hs = sign(cross([sin(hero.mesh.rotation.y), 0, cos(hero.mesh.rotation.y)], [nx, 0, nz])[1]) || 1; hero.hit = { x: -nx, z: -nz, k: clamp(kick * (1 - share) * 1.1, .12, 1.6), twist: hs * .9 }; const away = kick * (1 - share); hero.kx -= nx * away * .8; hero.kz -= nz * away * .8; const keep = soft ? .85 : big ? .3 : .55; hero.sp *= keep;  hero.stun = soft ? .06 : big ? .55 : .28; view_.kick = clamp(hard * .035, 0, .1);
   const face = !soft && (big || r() < .5), arm = side > 0 ? 'R' : 'L', act = soft ? null : wasBlind ? { [arm]: 'palm' } : pick(r, [{ L: 'whatup', R: 'whatup' }, { L: 'whatup', R: 'whatup' }, { [arm]: 'rub' }, { L: 'hips', R: 'hips' }]);
@@ -304,7 +307,7 @@ function stepHero(dt) {
   // held up by someone standing there: slow to the pace you're really making, so the feet don't walk on without you
   { const made = ((h.x - from_[0]) * sin(h.head + h.slip) + (h.z - from_[1]) * cos(h.head + h.slip)) / max(dt, 1e-4); h.made = lerp(h.made ?? h.sp, made, 1 - exp(-dt * 14)); h.cap = h.stun <= 0 && h.made < h.sp - .25 ? max(.0, h.made + .1) : min(9, (h.cap ?? 9) + dt * 5); if (h.cap > 2.6) h.cap = 9; }
   // cutting through people who are talking
-  for (const g of groups) if (g.mode === 'pause' && g.kind === 'chat' && hypot(g.cx - h.x, g.cz - h.z) < .55 && clock - (g.cut ?? -99) > 12) { g.cut = clock; say(pick(Math.random, g.m), pick(Math.random, LINES.cut), .2); for (const p of g.m) if (!p.react) p.react = { t0: 0, look: 2, stop: 0, face: false, act: null, from: 9, to: 9, end: 2.2 }; }
+  for (const g of groups) if (g.mode === 'pause' && g.kind === 'chat' && hypot(g.cx - h.x, g.cz - h.z) < .55 && clock - (g.cut ?? -99) > 12) { g.cut = clock; say(pick(R_, g.m), pick(R_, LINES.cut), .2); for (const p of g.m) if (!p.react) p.react = { t0: 0, look: 2, stop: 0, face: false, act: null, from: 9, to: 9, end: 2.2 }; }
   if (h.act && clock > h.actEnd) h.act = null; h.gaze = h.eyes && clock < h.eyesEnd ? { yaw: wrapPi(Math.atan2(h.eyes.x - h.x, h.eyes.z - h.z) - h.mesh.rotation.y), pitch: 0 } : null; h.mesh.position.set(h.x, 0, h.z); h.mesh.rotation.y = h.motion ? h.motion.facing : h.head; hud();
 }
 // puts the camera behind the player. The crowd always goes by the shaken camera, and draw() steadies it when Camera shake is off, so that can't change what anyone does.
@@ -357,7 +360,7 @@ const moves = {
   make: (recipe, r) => makeActor(buildPerson(recipe, false), r), pose: posePerson, runUp, catchUp, habit: rollHabit, doing, pickPause,
   lastSeen: ({ motion: m }) => (m ? { x: m.seenX, z: m.seenZ } : null), feet: ({ motion: m }) => [m.x, m.z, m.facing, ...footNow(m.feet.L), ...footNow(m.feet.R)],
 };
-if (test) window.D = { moves, places: { park, COLLECTIONS, TILES, ShapeKit, makeMovingCopies }, rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GESTURES, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
+if (test) window.D = { useRandom(f) { dice = f; }, words, walkable, moves, places: { park, COLLECTIONS, TILES, ShapeKit, makeMovingCopies }, rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GESTURES, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
 // The game opens in the crowd, already walking. Nothing on its page uses the bubbles' font weight, so it is asked for here.
 if (game) document.fonts.load('800 54px Figtree').catch(() => {});
 const ready = game ? show('crowd').then(join) : show('types'); if (game) ready.then(() => { addOptionsMenu(options, hold); meter = addFrameRate(options); }); if (test) ready.then(() => (window.done = 1)); else loop();
