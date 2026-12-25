@@ -6,27 +6,30 @@ Players can turn graphics features on, off or down from a menu in the game. They
 
 ## The options
 
-The game picks a preset for the device, and the player can choose another or change any single option. Changing one switches the preset to Custom.
+The game starts on **Automatic**, which looks exactly like the Crowd Cast demo does on that device. The player can pick another preset or change any single option. Changing one switches the preset to Custom.
 
-| Option | Choices | Low | Medium | High |
-| --- | --- | --- | --- | --- |
-| Shadows | Off, Simple, Full | Simple | Full | Full |
-| Sharpness | Automatic, 1×, 1.5×, 2× | 1× | Up to 1.5× | Up to 2× |
-| People detail | Low, Medium, High | Low | Medium | High |
-| Scenery | Reduced, Full | Reduced | Full | Full |
-| Surface detail | Standard, Fine | Standard | Fine | Fine |
-| Outlines | Off, On | Off | Off | Off |
-| Camera shake | Off, On | On | On | On |
-| Show frame rate | Off, On | Off | Off | Off |
+| Option | Choices | Automatic | Low | Medium | High |
+| --- | --- | --- | --- | --- | --- |
+| Shadows | Off, Simple, Full | Full | Simple | Full | Full |
+| Sharpness | Automatic, 1×, 1.5×, 2× | Automatic | 1× | 1.5× | 2× |
+| People detail | Low, Medium, High | High | Low | Medium | High |
+| Scenery | Reduced, Full | Full | Reduced | Full | Full |
+| Surface detail | Standard, Fine | Standard on phones, Fine on computers | Standard | Fine | Fine |
+| Outlines | Off, On | Off | Off | Off | Off |
 
-Preset values are starting targets.
+Low and Medium are starting targets, to be settled on a phone.
 
-- **Shadows:** Simple puts a soft shadow under each person. Full casts real ones near the player and simple ones farther away.
-- **Sharpness:** Automatic lowers it a step at a time if the game stays under 50 frames a second.
-- **People detail:** how close someone must be before they're drawn with more detail.
+- **Shadows:** Full is the demo's: shaped shadows near the player and soft ones farther away. Simple gives every person a soft shadow; buildings and objects keep theirs. Off removes all of them.
+- **Sharpness:** Automatic starts at the screen's own sharpness, up to 2×, and lowers it a step at a time if the game stays under 50 frames a second. Choices sharper than the screen aren't offered.
+- **People detail:** how close someone must be before they're drawn with more detail. High is the demo's.
 - **Scenery:** Reduced leaves out the most distant rides and trees, and stops the rides moving.
 - **Surface detail:** the resolution of painted surfaces such as brick and planks.
-- **Camera shake:** starts off if the device asks for reduced motion.
+- **Outlines:** a dark line around people.
+
+Two more options aren't part of any preset, so changing them doesn't switch it to Custom:
+
+- **Camera shake:** On or Off. It starts on, unless the device asks for reduced motion.
+- **Show frame rate:** On or Off. It starts off.
 
 ## Rules
 
@@ -34,8 +37,8 @@ Preset values are starting targets.
 - **Fading people who block the view isn't an option,** because it affects play.
 - **Changes show immediately,** with the game visible behind the menu. Surface detail may take a moment to rebuild.
 - **Choices are saved on the device,** since a phone and a computer need different ones.
-- **One button returns everything to Automatic.**
-- **The menu opens from the start screen and the pause menu,** and works by keyboard and touch.
+- **One button resets everything,** including camera shake and the frame rate display.
+- **The menu opens with Esc or a small button on the screen,** and pauses the game while it's open. It works by keyboard and by touch.
 
 ## Open question
 
