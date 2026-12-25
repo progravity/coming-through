@@ -24,6 +24,7 @@
     },
     "devDependencies": {
         "@types/node": "^26.4.1",
+        "@types/three": "^0.185.4",
         "typescript": "~6.0.2"
     },
     "optionalDependencies": {
