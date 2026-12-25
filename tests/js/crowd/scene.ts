@@ -35,7 +35,7 @@ function blankCanvas(): HTMLCanvasElement {
 }
 
 /** Someone unpainted, and the same at every detail level: working those out needs a graphics chip, and only changes how they look. */
-function unpainted(recipe: Recipe): ActorBody {
+export function unpainted(recipe: Recipe): ActorBody {
     const { body, geometry, armNeed } = buildShape(recipe, false);
     const mat = new MeshToonMaterial();
     mat.userData.blink = { value: 0 };

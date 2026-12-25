@@ -1,0 +1,476 @@
+{
+ "60 people": {
+  "walking speed, average (m/s)": {
+   "average": 1.068107551961327,
+   "give": 0.013623437926680023
+  },
+  "walking speed, slowest tenth": {
+   "average": 0.8966943592384498,
+   "give": 0.020165241983938015
+  },
+  "walking speed, middle": {
+   "average": 1.0780919047756112,
+   "give": 0.01508485737395747
+  },
+  "walking speed, fastest tenth": {
+   "average": 1.283729656409042,
+   "give": 0.021774068087055714
+  },
+  "parties of one (%)": {
+   "average": 43.41497708135768,
+   "give": 3.385464768573446
+  },
+  "parties of two (%)": {
+   "average": 35.3554216911275,
+   "give": 2.906780680224272
+  },
+  "parties of three (%)": {
+   "average": 13.496746335592634,
+   "give": 2.2668088996577795
+  },
+  "parties of four (%)": {
+   "average": 7.73285489192219,
+   "give": 1.9425529861000475
+  },
+  "stops, per party a minute": {
+   "average": 1.2579569200471865,
+   "give": 0.016487473950635947
+  },
+  "stops alone, length (s)": {
+   "average": 9.92060817410333,
+   "give": 0.22494385216721724
+  },
+  "stops together, length (s)": {
+   "average": 17.168754312773576,
+   "give": 0.28179017104763937
+  },
+  "group stops: chat (%)": {
+   "average": 69.54593301683234,
+   "give": 2.177517566654334
+  },
+  "group stops: a sight (%)": {
+   "average": 16.108664738615893,
+   "give": 2.1812391685693657
+  },
+  "group stops: own thing (%)": {
+   "average": 14.345402244551757,
+   "give": 2.2734051698110727
+  },
+  "time spent walking (%)": {
+   "average": 70.75347222222221,
+   "give": 0.5794823666421954
+  },
+  "walkers on a phone (%)": {
+   "average": 5.47263989658945,
+   "give": 1.3687589732222678
+  },
+  "standing, hands: talk (%)": {
+   "average": 14.216871438459004,
+   "give": 0.7638647162880151
+  },
+  "standing, hands: phone (%)": {
+   "average": 7.006481383548702,
+   "give": 1.0185239986109915
+  },
+  "standing, hands: look (%)": {
+   "average": 9.350785621983022,
+   "give": 1.1197391350654886
+  },
+  "standing, hands: hips (%)": {
+   "average": 11.554163432091821,
+   "give": 0.8811592055619788
+  },
+  "standing, hands: photo (%)": {
+   "average": 6.083000338289142,
+   "give": 0.9240871003510374
+  },
+  "standing, hands: shade (%)": {
+   "average": 4.139325115085857,
+   "give": 0.648286091989004
+  },
+  "standing, hands: strap (%)": {
+   "average": 1.0695681313574548,
+   "give": 0.3761446804872733
+  },
+  "standing, hands: bag (%)": {
+   "average": 0.2757507340324873,
+   "give": 0.19412930857144092
+  },
+  "standing, hands: pocket (%)": {
+   "average": 10.112725819669516,
+   "give": 0.934043360820995
+  },
+  "standing, hands: point (%)": {
+   "average": 4.444167131211829,
+   "give": 0.6504928739872168
+  },
+  "standing, hands: habit (%)": {
+   "average": 2.211532067897821,
+   "give": 0.4710807724726723
+  },
+  "standing, hands: nothing (%)": {
+   "average": 29.535628786373348,
+   "give": 2.018951721556203
+  },
+  "passes under 1.5 m, per person a minute": {
+   "average": 15.643055555555557,
+   "give": 0.828490558146725
+  },
+  "closest in a pass, average (m)": {
+   "average": 0.9523556781897851,
+   "give": 0.005182952113159585
+  },
+  "closest in a pass, nearest tenth": {
+   "average": 0.5332879578769423,
+   "give": 0.009795764509478048
+  },
+  "passes under 0.46 m (%)": {
+   "average": 6.351760077571378,
+   "give": 0.4795834851088769
+  },
+  "unevenness along the path": {
+   "average": 0.6031036666082285,
+   "give": 0.019650209194679774
+  },
+  "people -6 to -4 m across (%)": {
+   "average": 3.681423611111111,
+   "give": 0.5921292789685638
+  },
+  "people -4 to -2 m across (%)": {
+   "average": 25.445312500000004,
+   "give": 2.591055064484634
+  },
+  "people -2 to 0 m across (%)": {
+   "average": 21.09693287037037,
+   "give": 2.362120515615305
+  },
+  "people 0 to 2 m across (%)": {
+   "average": 20.339120370370363,
+   "give": 2.0607163819697147
+  },
+  "people 2 to 4 m across (%)": {
+   "average": 25.198495370370377,
+   "give": 2.7219729005080535
+  },
+  "people 4 to 6 m across (%)": {
+   "average": 4.238715277777778,
+   "give": 0.737461832192918
+  },
+  "center of body inside something (% of time)": {
+   "average": 0.025308641975308643,
+   "give": 0.01166961594768258
+  },
+  "body overlapping something (% of time)": {
+   "average": 0.03479938271604938,
+   "give": 0.013171313296317716
+  },
+  "longest inside something (s)": {
+   "average": 1.1520833333333331,
+   "give": 0.5128710215859429
+  },
+  "strolling straight on: brushes per 100 m": {
+   "average": 2.9864291687710343,
+   "give": 1.060659777312807
+  },
+  "strolling straight on: bumps per 100 m": {
+   "average": 2.019007835299544,
+   "give": 0.7833380060262378
+  },
+  "strolling straight on: hard bumps per 100 m": {
+   "average": 0.15737374166918308,
+   "give": 0.1469637244478759
+  },
+  "strolling straight on: speed made (m/s)": {
+   "average": 1.8271668877551728,
+   "give": 0.02587400327434289
+  },
+  "hurrying from side to side: brushes per 100 m": {
+   "average": 4.185797992652211,
+   "give": 0.7640475571245454
+  },
+  "hurrying from side to side: bumps per 100 m": {
+   "average": 6.470345336180706,
+   "give": 1.212138112569272
+  },
+  "hurrying from side to side: hard bumps per 100 m": {
+   "average": 1.9070936774018579,
+   "give": 0.5892111145090212
+  },
+  "hurrying from side to side: speed made (m/s)": {
+   "average": 1.9728618980993442,
+   "give": 0.12966877099287502
+  }
+ },
+ "100 people": {
+  "walking speed, average (m/s)": {
+   "average": 1.0497666782272892,
+   "give": 0.012515941136422211
+  },
+  "walking speed, slowest tenth": {
+   "average": 0.8538200833357027,
+   "give": 0.01594885757154905
+  },
+  "walking speed, middle": {
+   "average": 1.071213532226509,
+   "give": 0.012081184727858886
+  },
+  "walking speed, fastest tenth": {
+   "average": 1.2830863266559134,
+   "give": 0.0200297253593577
+  },
+  "parties of one (%)": {
+   "average": 42.976031682839015,
+   "give": 2.718206330588154
+  },
+  "parties of two (%)": {
+   "average": 36.155601810098794,
+   "give": 2.619459022705482
+  },
+  "parties of three (%)": {
+   "average": 14.705839851652968,
+   "give": 2.1347621280233566
+  },
+  "parties of four (%)": {
+   "average": 6.16252665540923,
+   "give": 1.2583740255540294
+  },
+  "stops, per party a minute": {
+   "average": 1.2474350086657313,
+   "give": 0.01071044175332117
+  },
+  "stops alone, length (s)": {
+   "average": 9.931256767630641,
+   "give": 0.1363366989892496
+  },
+  "stops together, length (s)": {
+   "average": 17.355597262437218,
+   "give": 0.20299852433941426
+  },
+  "group stops: chat (%)": {
+   "average": 67.28151598677691,
+   "give": 1.8168862191338688
+  },
+  "group stops: a sight (%)": {
+   "average": 18.488295950090265,
+   "give": 1.6684183279830886
+  },
+  "group stops: own thing (%)": {
+   "average": 14.230188063132806,
+   "give": 1.8355054875741768
+  },
+  "time spent walking (%)": {
+   "average": 70.83611111111112,
+   "give": 0.3812303381412213
+  },
+  "walkers on a phone (%)": {
+   "average": 6.319476660461375,
+   "give": 1.0107383128104355
+  },
+  "standing, hands: talk (%)": {
+   "average": 14.213281344750994,
+   "give": 0.6850583019580386
+  },
+  "standing, hands: phone (%)": {
+   "average": 6.625304234257825,
+   "give": 0.9550473052607242
+  },
+  "standing, hands: look (%)": {
+   "average": 10.180102651611149,
+   "give": 0.9695667168598465
+  },
+  "standing, hands: hips (%)": {
+   "average": 11.687600611070714,
+   "give": 0.8389821702439146
+  },
+  "standing, hands: photo (%)": {
+   "average": 6.150355560671247,
+   "give": 0.6863488744178056
+  },
+  "standing, hands: shade (%)": {
+   "average": 3.664029204667511,
+   "give": 0.559626882432478
+  },
+  "standing, hands: strap (%)": {
+   "average": 1.0524893658671857,
+   "give": 0.30273752966392087
+  },
+  "standing, hands: bag (%)": {
+   "average": 0.5073801310997776,
+   "give": 0.18394557013641083
+  },
+  "standing, hands: pocket (%)": {
+   "average": 9.822673042567379,
+   "give": 0.7000162679445987
+  },
+  "standing, hands: point (%)": {
+   "average": 4.751137476068905,
+   "give": 0.475607512128776
+  },
+  "standing, hands: habit (%)": {
+   "average": 1.84137305856793,
+   "give": 0.30716140832626965
+  },
+  "standing, hands: nothing (%)": {
+   "average": 29.50427331879939,
+   "give": 1.2134880129809211
+  },
+  "passes under 1.5 m, per person a minute": {
+   "average": 26.640833333333337,
+   "give": 0.6135297220239323
+  },
+  "closest in a pass, average (m)": {
+   "average": 0.9399244362358002,
+   "give": 0.003887734340762314
+  },
+  "closest in a pass, nearest tenth": {
+   "average": 0.5062736688579933,
+   "give": 0.006591699934554615
+  },
+  "passes under 0.46 m (%)": {
+   "average": 7.62688252872642,
+   "give": 0.3402199476390133
+  },
+  "unevenness along the path": {
+   "average": 0.46841433839952024,
+   "give": 0.011338462294274616
+  },
+  "people -6 to -4 m across (%)": {
+   "average": 4.645659722222221,
+   "give": 0.6327781858436143
+  },
+  "people -4 to -2 m across (%)": {
+   "average": 25.373090277777777,
+   "give": 1.8553281643458992
+  },
+  "people -2 to 0 m across (%)": {
+   "average": 19.42986111111111,
+   "give": 1.3657185340316398
+  },
+  "people 0 to 2 m across (%)": {
+   "average": 19.981944444444448,
+   "give": 1.5261134984303268
+  },
+  "people 2 to 4 m across (%)": {
+   "average": 25.72673611111111,
+   "give": 2.061444608511229
+  },
+  "people 4 to 6 m across (%)": {
+   "average": 4.8427083333333325,
+   "give": 0.6338321695072399
+  },
+  "center of body inside something (% of time)": {
+   "average": 0.03493634259259259,
+   "give": 0.010304888450162083
+  },
+  "body overlapping something (% of time)": {
+   "average": 0.046863425925925926,
+   "give": 0.0126666176319902
+  },
+  "longest inside something (s)": {
+   "average": 2.023611111111111,
+   "give": 0.5269237305537864
+  },
+  "strolling straight on: brushes per 100 m": {
+   "average": 5.715275443625143,
+   "give": 1.420527356814014
+  },
+  "strolling straight on: bumps per 100 m": {
+   "average": 4.160308071988308,
+   "give": 1.1588303492988206
+  },
+  "strolling straight on: hard bumps per 100 m": {
+   "average": 0.27867815432811394,
+   "give": 0.21358908582572175
+  },
+  "strolling straight on: speed made (m/s)": {
+   "average": 1.781633803079586,
+   "give": 0.03619295764405257
+  },
+  "hurrying from side to side: brushes per 100 m": {
+   "average": 6.789540596240951,
+   "give": 1.5919970975038298
+  },
+  "hurrying from side to side: bumps per 100 m": {
+   "average": 8.865427053846712,
+   "give": 1.133945374632468
+  },
+  "hurrying from side to side: hard bumps per 100 m": {
+   "average": 2.8972548496201753,
+   "give": 0.6761915310692791
+  },
+  "hurrying from side to side: speed made (m/s)": {
+   "average": 1.8210195464605523,
+   "give": 0.15101146683603156
+  }
+ },
+ "the player, alone": {
+  "walking: speed (m/s)": {
+   "average": 1.8999999999999795,
+   "give": 0
+  },
+  "walking: time to stop (s)": {
+   "average": 0.25,
+   "give": 0
+  },
+  "walking: distance to stop (m)": {
+   "average": 0.20999999999999996,
+   "give": 0
+  },
+  "walking: time to 90% of full speed (s)": {
+   "average": 0.5166666666666667,
+   "give": 0
+  },
+  "walking: time to turn 80 degrees (s)": {
+   "average": 1.0333333333333334,
+   "give": 0
+  },
+  "walking: ground covered in that turn (m)": {
+   "average": 1.6415020516504808,
+   "give": 0
+  },
+  "walking: time to turn right round (s)": {
+   "average": 1.55,
+   "give": 0
+  },
+  "hurrying: speed (m/s)": {
+   "average": 2.45000000000001,
+   "give": 0
+  },
+  "hurrying: time to stop (s)": {
+   "average": 0.31666666666666665,
+   "give": 0
+  },
+  "hurrying: distance to stop (m)": {
+   "average": 0.3550000000000002,
+   "give": 0
+  },
+  "hurrying: time to 90% of full speed (s)": {
+   "average": 0.7166666666666667,
+   "give": 0
+  },
+  "hurrying: time to turn 80 degrees (s)": {
+   "average": 1.0333333333333334,
+   "give": 0
+  },
+  "hurrying: ground covered in that turn (m)": {
+   "average": 2.1199216981550086,
+   "give": 0
+  },
+  "hurrying: time to turn right round (s)": {
+   "average": 1.6833333333333333,
+   "give": 0
+  },
+  "standing: time to turn right round (s)": {
+   "average": 1.55,
+   "give": 0
+  },
+  "camera: lag behind the player (m)": {
+   "average": 0.19566637466091066,
+   "give": 0
+  },
+  "camera: swing after 1.5 s of turning aside (radians)": {
+   "average": 0.5137008897406643,
+   "give": 0
+  }
+ }
+}
