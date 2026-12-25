@@ -6,9 +6,10 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 
 ## Where things stand
 
-**The game is the Crowd Cast demo**, currently in one untidied file, `resources/js/game/main.js`. It
-replaced an earlier game, which is kept in history at the tag `before-crowd-cast`. The demo is being
-turned into the game in planned steps.
+**The game is the Crowd Cast demo**. It replaced an earlier game, which is kept in history at the tag
+`before-crowd-cast`. The demo is being turned into the game in planned steps. The code that builds people
+is now tidy TypeScript in `resources/js/game/people/`; the rest is still one untidied file,
+`resources/js/game/main.js`.
 
 - **The game must keep looking and playing exactly like the demo until that plan is finished.** Don't
   tidy, convert or improve `main.js` unless the step you were given says to.
@@ -58,6 +59,16 @@ reference to `Math.random` from when it loads, so reseed that function rather th
   check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. `main.js`
   is plain JavaScript, so it is not type-checked, and no automated test covers how it or the options menu
   looks or plays: check changes to them in a browser.
+- **People must keep coming out exactly the same.** Fingerprints of 80 people, who between them have every
+  body type, hairstyle, garment, accessory and pattern, were recorded from the demo's own code: who they
+  are, their shape, skeleton, detail levels and painting. If one changes, find out why; don't record new
+  ones to make a check pass. They don't cover movement, so also compare in a browser.
+  - `npm test` checks what works without a browser, against `tests/js/people/fingerprints.arm64.json` or
+    `fingerprints.x64.json`, because Node's `sin` and others differ in the last bit between processors.
+  - `node scripts/people-fingerprints.mjs` checks the real textures and detail levels in headless Chrome,
+    in about 20 seconds, with the site running. Run it after any change to `people/` or `shared/`. It
+    compares with `scripts/people-fingerprints.json`, recorded on James's Mac. Another machine or Chrome
+    version may differ for the same code: there, record from the older code first with `--record`.
 - **`composer test`** is the Laravel side: Pint, PHPStan and Pest, against SQLite in memory. PHPStan's
   memory limit is in the composer script.
 - **`npm run build`** runs `npm run lint`, then builds into `public/build/`.
@@ -78,9 +89,24 @@ The app is the Livewire starter kit, plus:
 - `resources/views/layouts/game.blade.php`: the standalone page around it.
 - `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
   options menu's styles.
-- `resources/js/game/main.js`: the demo's source files joined the way its `build.py` joins them. The
-  only changes are the imports, `game` and the two places that read it, and small hooks for the graphics
-  options, which read `look` (what to draw) or `held` (the menu is open).
+- `resources/js/game/main.js`: the rest of the demo: walking styles, movement, gestures, Places, the
+  stage, the crowd and the controls. It began as the demo's source files joined the way its `build.py`
+  joins them. The only other changes are the imports, `game` and the two places that read it, and small
+  hooks for the graphics options, which read `look` (what to draw) or `held` (the menu is open).
+- `resources/js/game/people/`: building one person. Nothing here touches the page or `Math.random`;
+  `main.js` passes in what it needs. Each file starts with a comment saying what it does.
+  - `person.ts` is the way in: `buildPerson(recipe, studio, close)`. `shape.ts` builds the shape and
+    `paint-person.ts` paints the texture. `rig.ts` hangs them on bones, and `detail-levels.ts` adds the
+    simpler versions for the crowd, using `simplify.ts`.
+  - Choosing: `recipe.ts` (rolling who someone is and what they wear), `body-types.ts`, `wardrobe.ts`.
+  - Shape: `cage.ts` and `person-mesh.ts` (coarse cages, smoothed into one mesh), `skeleton.ts`,
+    `body.ts`, `body-cage.ts`, `hand.ts`, `bare-skin.ts`, `head.ts`, `hair.ts`, `beard.ts`, `upper.ts`,
+    `lower.ts`, `shoes.ts`, `hats.ts`, `glasses.ts`, `bags.ts`, and `parts.ts` for shapes they share.
+  - Painting: `atlas.ts` (where everything is on the texture), `garment-areas.ts`, `paint-cloth.ts`,
+    `paint-face.ts`, `paint-hair.ts`, `paint-upper.ts`, `paint-lower.ts`, `material.ts`.
+- `resources/js/game/shared/`: what people and `main.js` both use: `math.ts`, `vectors.ts`, `colors.ts`,
+  `canvas.ts`, `cel-ramp.ts`, and `seeded-random.ts`, the demo's own seeded random function. Changing that
+  to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
   saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
 - `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
@@ -88,7 +114,8 @@ The app is the Livewire starter kit, plus:
   `rng.ts` is seeded random numbers, `dmath.ts` exact math, `hash.ts` state hashing and `time.ts` the
   fixed time step.
 - `scripts/check-math-random.mjs`: the Math.random check.
-- `tests/js/` tests `core/` and `options.ts`; `tests/Feature/PlayPageTest.php` tests the play page.
+- `tests/js/` tests `core/`, `options.ts` and building people (`tests/js/people/` has the fingerprints and
+  the cast); `tests/Feature/PlayPageTest.php` tests the play page.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
 
@@ -120,7 +147,9 @@ code may read `look`.
 
 The aim, from `docs/specs/crowd.md`, is that the same seed gives the same crowd doing the same things,
 whatever the device, frame rate or graphics options. **`main.js` doesn't do this yet:** it uses
-`Math.random` and the frame time. New code outside it should follow these rules:
+`Math.random` and the frame time. Building people doesn't either: the same seed gives the same person, but
+with the demo's own random function and the built-in math, which can differ in the last bit between devices.
+Other new code should follow these rules:
 
 - **No `Math.random`** under `resources/js/game/`. Use a named stream from `makeStreams` in
   `core/rng.ts`: `spawn` for where and when people appear, `recipe` for who they are, `behavior` for
