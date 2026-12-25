@@ -21,12 +21,17 @@ turned into the game in planned steps.
 ## The game's addresses
 
 - `/play` is the game: it opens straight into walking through the crowd and shows only what the player
-  needs. Esc does not stop it.
+  needs. Esc, or the button in the top left corner, opens and closes the Graphics Options menu, which
+  pauses the game.
 - `/play?demo` is the whole demo, with its Body types, Wardrobe, Places and Crowd views, its controls
-  and its benchmark. Use it to compare the game with the demo and to look at one person or object.
+  and its benchmark. Use it to compare the game with the demo and to look at one person or object. It
+  has no options menu, and Esc stops playing there.
 - `?test=1` (`/play?test=1`, `/play?demo&test=1`) stops the animation loop and exposes `window.D`, for
   scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step` doesn't
   move the camera behind the player; `D.follow(1 / 60)` does. The reference `index.html` takes it too.
+- **`?demo` and `?test=1` ignore saved graphics options** and never save any, so comparisons always start
+  on Automatic. With `?test=1` a script can set them, for example `D.options.usePreset('low')` or
+  `D.options.set('shadows', 'off')`.
 
 To compare the two exactly, open both with `?test=1`, replace `Math.random` with the same seeded
 function before their scripts load, and give both the same steps and input. The script keeps its own
@@ -49,10 +54,10 @@ reference to `Math.random` from when it loads, so reseed that function rather th
 
 ## Checks
 
-- **`npm test`** type-checks `resources/js/game/core/` and its tests, runs the Math.random check, and
-  runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. `main.js` is plain
-  JavaScript, so it is not type-checked, and no automated test covers how it looks or plays: check
-  changes to it in a browser.
+- **`npm test`** type-checks the TypeScript in `resources/js/game/` and its tests, runs the Math.random
+  check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. `main.js`
+  is plain JavaScript, so it is not type-checked, and no automated test covers how it or the options menu
+  looks or plays: check changes to them in a browser.
 - **`composer test`** is the Laravel side: Pint, PHPStan and Pest, against SQLite in memory. PHPStan's
   memory limit is in the composer script.
 - **`npm run build`** runs `npm run lint`, then builds into `public/build/`.
@@ -71,14 +76,19 @@ The app is the Livewire starter kit, plus:
 - `resources/views/game.blade.php`: the demo's markup, which the script finds by id. On `<body>`,
   `data-game` marks the game rather than the full demo, and `data-view` is the current view.
 - `resources/views/layouts/game.blade.php`: the standalone page around it.
-- `resources/css/game.css`: the demo's styles, and the rule that hides its controls in the game.
+- `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
+  options menu's styles.
 - `resources/js/game/main.js`: the demo's source files joined the way its `build.py` joins them. The
-  only changes are the imports, `game`, and the two places that read it.
+  only changes are the imports, `game` and the two places that read it, and small hooks for the graphics
+  options, which read `look` (what to draw) or `held` (the menu is open).
+- `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
+  saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
+- `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
 - `resources/js/game/core/`: tested building blocks for later steps, which `main.js` doesn't use yet.
   `rng.ts` is seeded random numbers, `dmath.ts` exact math, `hash.ts` state hashing and `time.ts` the
   fixed time step.
 - `scripts/check-math-random.mjs`: the Math.random check.
-- `tests/js/` tests `core/`; `tests/Feature/PlayPageTest.php` tests the play page.
+- `tests/js/` tests `core/` and `options.ts`; `tests/Feature/PlayPageTest.php` tests the play page.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
 
@@ -97,6 +107,14 @@ The app is the Livewire starter kit, plus:
 - **Everything is generated in code:** no model files and no image files.
 - **American spelling** in code, comments, UI text and docs. Leave the demo's own code as it is until
   it is tidied.
+
+## Graphics options never change the run
+
+Every choice must give the same seed the same run. Posing people uses the same random numbers as the
+crowd's decisions, so how often someone is posed matters. In `main.js`, `a.lod` and the shaken camera are
+the demo's own and decide that; the options only change `a.drawn`, the level someone is drawn at, and
+steady the camera inside `draw()`. Nothing in `stepCrowd`, `collide` or the posing
+code may read `look`.
 
 ## Determinism rules
 

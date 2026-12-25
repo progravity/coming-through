@@ -47,3 +47,33 @@ footer>*{pointer-events:auto}
 
 /* The game shows only what the player needs. The demo's title, tabs and bottom bar stay in the page, because its script looks them up, and show at /play?demo. */
 [data-game] header,[data-game] footer{display:none}
+
+/* The Graphics Options menu, resources/js/game/options-menu.ts. It borrows the demo's panel, buttons and colors. */
+#options-open{position:fixed;left:24px;top:18px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--paper);z-index:5}
+#options-open[aria-expanded=true]{background:var(--ink);color:#fff}
+#options-open:focus-visible{box-shadow:0 0 0 2px var(--paper);outline-offset:2px}
+#frame-rate{position:fixed;left:82px;top:24px;padding:8px 14px;border-radius:99px;background:var(--paper);font-size:14px;font-weight:700;line-height:20px;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#frame-rate:empty{display:none}
+#options{position:fixed;left:24px;top:78px;width:412px;max-height:calc(100dvh - 98px);display:flex;flex-direction:column;overflow:hidden;background:var(--paper);border-radius:20px;outline:0;z-index:5}
+#options-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 12px 20px;border-bottom:1px solid var(--line)}
+#options h2{margin:0;font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+#options button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;background:#eef1ea}
+#options-list{overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 18px;display:flex;flex-direction:column;gap:8px}
+#options fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;padding:0;border:0}
+#options legend{float:left;flex:1 0 auto;padding:0;font-size:14px;font-weight:700}
+#options fieldset>div{display:flex;gap:4px}
+#options label{position:relative;display:block;cursor:pointer}
+#options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#options span{display:grid;place-items:center;min-width:44px;min-height:40px;padding:0 11px;border-radius:9px;background:#eef1ea;font-size:14px;font-weight:700;white-space:nowrap}
+#options input:checked+span{background:var(--ink);color:#fff}
+#options input:focus-visible+span{outline:3px solid var(--hot);outline-offset:1px}
+#options [data-option=preset]{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+#options [data-option=preset] legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#options [data-option=preset]>div{flex:1}
+#options [data-option=preset] label{flex:1 1 auto}
+#options [data-option=preset] span{min-height:46px;font-size:15px;font-weight:700;border-radius:12px;padding:0 6px}
+#options-reset{flex:none;margin-top:8px}
+#options-status{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){#options-open{left:14px;top:12px}#frame-rate{left:72px;top:18px}
+#options{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(460px,52dvh);border-radius:20px 20px 0 0}#options span{min-height:44px}}
+@media(max-height:500px) and (min-width:560px){#options{left:auto;right:12px;top:12px;bottom:12px;width:min(412px,56vw);max-height:none;border-radius:20px}}
