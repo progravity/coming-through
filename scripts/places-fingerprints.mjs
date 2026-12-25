@@ -1,0 +1,56 @@
+// Checks in a real browser that the park still comes out exactly the same: every object, the painted tiles at both sizes, and
+// the whole park as the crowd walks through it. tests/js/places.test.ts checks what it can without a browser.
+//
+//   node scripts/places-fingerprints.mjs             compare with scripts/places-fingerprints.json
+//   node scripts/places-fingerprints.mjs --record    write that file from the code as it is now
+//
+// Add an address to check a site other than this one. The tiles are painted by Chrome, and its sin and others can differ in the
+// last bit, so another machine or Chrome version may give other fingerprints for the same code. To compare two versions of the
+// code there, record from the older one first.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { digest } from '../tests/js/people/fingerprint.ts';
+import { materialPrint, objectPrints, parkPrints, scenePrint, shapePrint, tilePrints } from '../tests/js/places/record.ts';
+import { differences, openChrome, SITE } from './chrome.mjs';
+
+const FILE = new URL('./places-fingerprints.json', import.meta.url);
+const record = process.argv.includes('--record');
+const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
+
+/** Run in the page, where main.js gives us the park's code as D.parkCode. */
+async function objectsInPage() {
+    const { parkCode, rng } = window.D;
+    const prints = {};
+    for (const { key } of parkCode.objects) { prints[key] = await objectPrints(parkCode, key, rng); }
+    return prints;
+}
+async function parkInPage() {
+    const { parkCode } = window.D;
+    const park = await parkPrints(parkCode);
+    return { park, 'tiles at 256': await tilePrints(parkCode, 256), 'tiles at 512': await tilePrints(parkCode, 512) };
+}
+const helpers = [digest, shapePrint, materialPrint, scenePrint, objectPrints, parkPrints, tilePrints, objectsInPage, parkInPage];
+
+const chrome = await openChrome();
+try {
+    const tabs = await Promise.all([chrome.openDemo(site, helpers), chrome.openDemo(site, helpers)]);
+    const [objects, park] = await Promise.all([tabs[0]('objectsInPage()'), tabs[1]('parkInPage()')]);
+    const prints = { ...objects, ...park };
+    const madeWith = await chrome.describe(tabs[0]);
+
+    if (record) {
+        writeFileSync(FILE, `${JSON.stringify({ madeWith, prints }, null, 1)}\n`);
+        console.log(`Recorded the park and ${Object.keys(objects).length} objects with ${madeWith}.`);
+    } else {
+        const was = JSON.parse(readFileSync(FILE, 'utf8'));
+        const changed = differences(was.prints, prints);
+        for (const name of changed) { console.error(`${name}: ${differences(was.prints[name], prints[name]).slice(0, 8).join(', ')}`); }
+        if (changed.length) {
+            if (was.madeWith !== madeWith) { console.error(`They were recorded with ${was.madeWith} and this is ${madeWith}, which may be why.`); }
+            process.exitCode = 1;
+        } else {
+            console.log(`ok: the park, its tiles and all ${Object.keys(objects).length} objects are exactly the same`);
+        }
+    }
+} finally {
+    await chrome.close();
+}

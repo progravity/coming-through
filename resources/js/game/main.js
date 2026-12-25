@@ -344,8 +344,20 @@ function solidsNear(x, z, reach, hit) { for (const o of PARK.solids) { const dz 
 function open(x, z) { if (abs(x) <= 5.84) return true; if (abs(x) > 7.9) return false; const s = sign(x); return PARK.patios.some((p) => p.s === s && abs(wrapL(p.z - z)) <= p.w - .24); }
 const showcase = (k, seed) => { kit(); const F = FIX[k] || BLD[k] || FAR[k], m = new Make(); m.solo = true; F.make(m, rng(seed)); const geo = m.geo(), g = place(geo, { shade: matShadeStudio }), mv = moving(F, { shade: matShadeStudio }); mv.forEach((q) => q.list.forEach((l) => g.add(l))); if (F.spin) { const w = new Make(); F.spin.make(w); const q = new THREE.Mesh(w.geo(), matNear); q.position.set(0, F.spin.y, F.spin.z); g.add(q); mv.push({ tick: (t) => (q.rotation.z = -t * F.spin.rate) }); } const b = new THREE.Box3().copy(geo.boundingBox); if (k === 'ferris') b.max.y = 30; if (k === 'swings') { b.min.x = b.min.z = -7; b.max.x = b.max.z = 7; b.max.y = 12; } return { g, box: b, tris: geo.index.count / 3 + mv.reduce((s, q) => s + (q.p ? q.list[0].geometry.index.count / 3 * q.p.n : 0), 0), tick: (t) => mv.forEach((q) => q.tick(t)) }; };
 const LISTS = [['On the path', FIX, Object.keys(FIX)], ['Beside the path', BLD, Object.keys(BLD)], ['In the background', FAR, ['carousel', 'ferris', 'coaster', 'swings', 'drop', 'tent', 'balloon', 'oak', 'pine', 'blossom', 'bush', 'bed']]];
-return { setScenery, setShade, setTiles, open, PARK, buildPark, tickPark, solidsNear, showcase, LISTS, wrapL };
+return { setScenery, setShade, setTiles, open, PARK, buildPark, tickPark, solidsNear, showcase, LISTS, wrapL, inside: { Make, FIX, BLD, FAR, TILES, TILE, tileM, TX, lean, moving, size: () => PX } };
 
+})();
+// The park's code on its own, for tests/js/places/record.ts to record.
+const parkCode = (() => {
+  const { Make, FIX, BLD, FAR, TILES, TILE, tileM, TX, lean, moving, size } = Places.inside, { PARK } = Places, find = (key) => FIX[key] || BLD[key] || FAR[key];
+  return {
+    objects: Places.LISTS.flatMap(([list, , keys]) => keys.map((key) => ({ list, key, name: find(key).name }))), tiles: Object.keys(TILE).map((name, i) => ({ name, meters: tileM[i], paint: TILES[i] })),
+    shape(key, random, simple) { const make = () => { const m = new Make(); m.solo = true; find(key).make(m, random); return m.geo(); }; return simple ? lean(make) : make(); },
+    moving: (key, simple) => moving(find(key), { far: simple }).map(({ list: [mesh], tick }) => ({ geometry: mesh.geometry, colors: mesh.instanceColor.array, at(time) { tick(time); return mesh.instanceMatrix.array.slice(); } })),
+    showcase(key, seed) { const { g: group, box, tris: triangles, tick } = Places.showcase(key, seed); return { group, box, triangles, tick }; },
+    build(tell) { PARK.log = []; return Places.buildPark(tell); }, group: PARK.group, placed: () => PARK.log.map(({ name, m, x, z, ry }) => ({ name, x, z, turn: ry, geometry: m.geo() })), solids: () => PARK.solids, patios: () => PARK.patios,
+    open: Places.open, solidsNear: Places.solidsNear, tick: Places.tickPark, setScenery: Places.setScenery, setShade: Places.setShade, setTiles: Places.setTiles, tilePixels: () => ({ size: size(), data: TX.value.image.data }),
+  };
 })();
 /* ---------- 20. Stage ---------- */
 const stage = document.getElementById('stage'), $ = (id) => document.getElementById(id);
@@ -653,7 +665,7 @@ const moves = {
   make: (recipe, r) => makeActor(buildPerson(recipe, false), r), pose: posePerson, runUp, catchUp, habit: rollHabit, doing, pickPause,
   lastSeen: ({ motion: m }) => (m ? { x: m.seenX, z: m.seenZ } : null), feet: ({ motion: m }) => [m.x, m.z, m.facing, ...footNow(m.feet.L), ...footNow(m.feet.R)],
 };
-if (test) window.D = { moves, rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, Places, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GESTURES, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
+if (test) window.D = { moves, parkCode, rng, rollOutfit, buildPerson, makeActor, addLevels, FEEL, Places, exhibit, state, show, step, draw, get actors() { return actors; }, camera, controls, wear, set me(v) { me = v; }, get me() { return me; }, rollPerson, THREE, BI, posePerson, scene, get pool() { return pool; }, runBench, GESTURES, doing, get groups() { return groups; }, get hero() { return hero; }, get centre() { return centre; }, view_, bubbles, join, quit, input, follow, options, hold, tallyUp, beginPause, fill, tally, renderer, choose, stepCrowd };
 // The game opens in the crowd, already walking. Nothing on its page uses the bubbles' font weight, so it is asked for here.
 if (game) document.fonts.load('800 54px Figtree').catch(() => {});
 const ready = game ? show('crowd').then(join) : show('types'); if (game) ready.then(() => { addOptionsMenu(options, hold); meter = addFrameRate(options); }); if (test) ready.then(() => (window.done = 1)); else loop();

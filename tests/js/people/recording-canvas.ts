@@ -48,6 +48,10 @@ export function recordingCanvas(): Recording {
             state.frame.push(`clip ${path.join(' ')}`);
         } else if (name === 'beginPath') {
             path = [];
+        } else if (name === 'createLinearGradient') {
+            const stops: unknown[] = [];
+            // written out with the styles of whatever is filled with it
+            return { gradient: args, stops, addColorStop: (...stop: unknown[]) => stops.push(stop) };
         } else if (name in DRAWINGS) {
             const shape = name === 'fill' || name === 'stroke' ? path : [];
             const styles = DRAWINGS[name].map((style) => state.styles[style]);
@@ -55,6 +59,7 @@ export function recordingCanvas(): Recording {
         } else {
             path.push(text);
         }
+        return undefined;
     };
 
     const context = new Proxy({}, {
