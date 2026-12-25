@@ -1,5 +1,6 @@
 // Fails if Math.random appears anywhere under resources/js/game/ except core/rng.ts. See CLAUDE.md, "Determinism rules".
-// main.js, the Crowd Cast demo in one file, is a temporary exception: take it off the list when its code is tidied.
+// main.js is a temporary exception: it's where the game still gets its random numbers from. Take it off the list when runs
+// start from a seed.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 

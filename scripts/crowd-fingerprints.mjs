@@ -1,4 +1,4 @@
-// Checks in a real browser that the crowd and the player still do exactly the same, using the same runs as tests/js/crowd-*.test.ts.
+// Checks in a real browser that the crowd and the player still do exactly the same, using the same runs as tests/js/crowd-run-*.test.ts.
 //
 //   node scripts/crowd-fingerprints.mjs             compare with scripts/crowd-fingerprints.json
 //   node scripts/crowd-fingerprints.mjs --record    write that file from the code as it is now
