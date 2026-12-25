@@ -11,8 +11,9 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 in folders under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage/`. `main.js` has
 the start-up code and what only `/play?demo` shows, which is still untidied.
 
-- **The game must keep looking and playing exactly like the demo until that plan is finished.** Don't
-  tidy, convert or improve `main.js` unless the step you were given says to.
+- **The game must keep looking and feeling exactly like the demo until that plan is finished**: speeds, group sizes,
+  pauses, bumps, handling and the camera. Who appears and what each of them does no longer matches the demo, because
+  runs now come from a seed. Don't tidy, convert or improve `main.js` unless the step you were given says to.
 - **The demo wins** wherever it and a spec disagree, until the game matches it. After that the specs do.
 - `docs/reference/crowd-cast/` is the reference: `index.html` is the finished demo in one file, `src/`
   its source, and `README.md` says what each source file does. Nothing there ships. Don't edit it.
@@ -27,16 +28,28 @@ the start-up code and what only `/play?demo` shows, which is still untidied.
 - `/play?demo` is the whole demo, with its Body types, Wardrobe, Places and Crowd views, its controls
   and its benchmark. Use it to compare the game with the demo and to look at one person or object. It
   has no options menu, and Esc stops playing there.
+- `/play?seed=<number or word>` repeats a run, and every other visit gets a new seed. `&people=<1 to 300>` sets how many
+  people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
+  The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this. `/play?demo`
+  ignores both: it has a fixed seed of its own, which "New cast" changes.
 - `?test=1` (`/play?test=1`, `/play?demo&test=1`) stops the animation loop and exposes `window.D`, for
-  scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step` doesn't
-  move the camera behind the player; `D.follow(1 / 60)` does. The reference `index.html` takes it too.
+  scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step(seconds)` lets that much
+  time go by on screen, camera included. `D.promenade.step()` does one step of the run without drawing, and
+  `D.promenade.beforeStep` is called before each step, for scripted input. The reference `index.html` takes `?test=1` too.
 - **`?demo` and `?test=1` ignore saved graphics options** and never save any, so comparisons always start
   on Automatic. With `?test=1` a script can set them, for example `D.options.usePreset('low')` or
   `D.options.set('shadows', 'off')`.
 
-To compare the two exactly, open both with `?test=1`, replace `Math.random` with the same seeded
-function before their scripts load, and give both the same steps and input. The script keeps its own
-reference to `Math.random` from when it loads, so reseed that function rather than replacing it again.
+## Comparing versions
+
+- **Two versions of the game:** if a change shouldn't alter what anyone does, `npm test` proves it with the recorded runs. To
+  look at both, open the same `?seed=` in each: the runs are identical, person for person.
+- **A change that does alter what people do:** the runs can't be compared one by one, so compare how the crowd behaves. Run
+  `node scripts/measure-crowd.mjs`, about a minute. It measures speeds, party sizes, stops, passing, bumps and handling over 48 runs and
+  compares them with `scripts/crowd-measurements.json`, taken from the demo's own rules. `<- differs` can be chance: run
+  it again with `--first-seed=1001`, for the older code too, before believing it. Don't `--record` unless asked to retune.
+- **The game and the reference demo:** compare looks, measurements and feel, not people. The demo's crowd uses `Math.random`,
+  so no seed gives both the same one.
 
 ## Running it
 
@@ -55,7 +68,7 @@ reference to `Math.random` from when it loads, so reseed that function rather th
 
 ## Checks
 
-- **`npm test`** type-checks the TypeScript in `resources/js/game/` and its tests, runs the Math.random
+- **`npm test`** type-checks the TypeScript in `resources/js/game/` and its tests, runs the determinism
   check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. `main.js`
   is plain JavaScript, so it is not type-checked, and no automated test covers it, the options menu,
   `stage/controls.ts` or how anything looks: check changes to them in a browser.
@@ -73,21 +86,23 @@ reference to `Math.random` from when it loads, so reseed that function rather th
   people through every way of walking, body type and gesture, with turns, stops, shoves and time out of
   view, led like the crowd, the player and the Body types view. What was recorded from the demo's own code
   is where every bone and both feet are, and how many random numbers had been used. The same rule applies:
-  find out why, don't record again. They cover moving a person. What the crowd and the player do is next.
+  find out why, don't record again. They cover moving a person. What the crowd and the player do is next in this list.
   - `npm test` checks them against `tests/js/people/movement.arm64.json` or `movement.x64.json`.
   - `node scripts/movement-fingerprints.mjs` checks them in headless Chrome, in about 10 seconds, against
     `scripts/movement-fingerprints.json`. Run it, with the site running, after any change to
     `people/movement/` or `shared/`. `--record` works as above.
+- **Runs must be repeatable.** The same seed and the same input at every step must give exactly the same run.
+  `tests/js/repeatable-*.test.ts` play one run at 30, 60, 120 and 144 frames a second, with uneven and far too long frames, a pause and a
+  hidden tab, on every graphics option, at several sizes and without the savings, and compare hashes of everything
+  that decides what happens next. `figure.test.ts` checks that what's drawn between steps is smooth.
 - **The crowd and the player must keep doing exactly the same** too. Seven runs, in `tests/js/crowd/runs.ts`, have
   60 to 300 people on their own, and a player who walks everywhere, along the edges and into people from every
-  side. What was recorded from the demo's own code is everything about everyone, twice a second, with the camera,
-  the bubbles and how many random numbers had been used. The same rule applies: find out why, don't record again,
-  unless the step you were given is to change what they do.
-  - `npm test` checks them, a file for each run, against `tests/js/crowd/recordings.arm64.json` or
-    `recordings.x64.json`. `tests/js/crowd/scene.ts` is the whole game in Node, without the page or paint.
-  - `node scripts/crowd-fingerprints.mjs` checks them in headless Chrome, in about 75 seconds, against
-    `scripts/crowd-fingerprints.json`. Run it, with the site running, after any change to `crowd/`, `player/`,
-    `stage/`, `promenade.ts` or `people/movement/`. `--record` works as above.
+  side. What was recorded, from the code when runs became repeatable, is a hash of everything about everyone every five seconds.
+  The same rule applies: find out why, don't record again, unless the step you were given is to change what they do.
+  - There is **one recording for everything**, `tests/js/crowd/recordings.json`. Apple, Intel and every browser must match it.
+  - `npm test` checks them, a file for each run. `tests/js/crowd/scene.ts` is the whole game in Node, without the page or paint.
+  - `node scripts/crowd-fingerprints.mjs` checks them in headless Chrome. Run it, with the site running, after any change to
+    `crowd/`, `player/`, `stage/`, `promenade.ts` or `core/`. `--record` writes the recording.
   - `crowd-rules.test.ts` and `player-rules.test.ts` say what the rules are, such as party sizes and bump strengths.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
   object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
@@ -123,10 +138,11 @@ The app is the Livewire starter kit, plus:
 - `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
   options menu's styles.
 - `resources/js/game/main.js`: puts everything together and starts it, with the demo's Body types, Wardrobe,
-  Places and Crowd views, their buttons and the benchmark, much as they were in the demo's source. It is the only
-  file that names `Math.random`. With `?test=1` it exposes `window.D`.
-- `resources/js/game/promenade.ts`: the game: has the crowd, the player, the park and the stage take turns, in an
-  order that must stay. Its `step` moves everything but the camera, and `follow` the camera.
+  Places and Crowd views, their buttons and the benchmark, much as they were in the demo's source. With `?test=1`
+  it exposes `window.D`.
+- `resources/js/game/run.ts`: which run to show: the seed, the number of people and the link to it.
+- `resources/js/game/promenade.ts`: the game. `move(seconds)` does whatever steps are due and then shows everyone part of the way through
+  the latest one. `step` is one step of the run, and nothing in it may depend on drawing.
 - `resources/js/game/crowd/`: what the crowd does. Nothing in `crowd/` or `player/` may use three.js, the page or the
   graphics options, not even through an import; `tests/js/boundaries.test.ts` checks.
   - `tuning.ts` has all the numbers: speeds, distances, chances and times.
@@ -142,8 +158,10 @@ The app is the Livewire starter kit, plus:
     `steering.ts` how the path bends, `obstacles.ts` what's in the way, `bumps.ts` bumping into people, `lines.ts` what
     people say, and `view.ts` which way the camera faces, which decides what "forward" means.
 - `resources/js/game/stage/`: how it's shown, and the page.
+  - `figure.ts` shows someone from `crowd/` or `player/` on an actor, between their last two steps. Things only go one way: from
+    the person to the actor, never back.
   - `stage.ts` is the scene, light and camera, `screen.ts` draws it and lowers sharpness when the game is slow,
-    `frame-loop.ts` is the main loop's timing, and `player-camera.ts` puts the camera behind the player.
+    `frame-loop.ts` measures how long frames take, and `player-camera.ts` puts the camera behind the player.
   - `cast.ts` is everyone on stage and how often their bodies move, `actor.ts` one of them, and `detail.ts` who is seen
     and at which detail level. `blob-shadows.ts`, `phones.ts` and `bubbles.ts` draw what goes with them. Keep the order
     they're made in, as with `places/materials.ts`.
@@ -160,8 +178,8 @@ The app is the Livewire starter kit, plus:
     `lower.ts`, `shoes.ts`, `hats.ts`, `glasses.ts`, `bags.ts`, and `parts.ts` for shapes they share.
   - Painting: `atlas.ts` (where everything is on the texture), `garment-areas.ts`, `paint-cloth.ts`,
     `paint-face.ts`, `paint-hair.ts`, `paint-upper.ts`, `paint-lower.ts`, `material.ts`.
-- `resources/js/game/people/movement/`: moving one person. `main.js` passes in the random function, and the
-  order numbers are drawn in must stay: the crowd's decisions draw from the same ones. This runs for
+- `resources/js/game/people/movement/`: moving one person. Each body has random numbers of its own, for blinks,
+  glances and stray steps, passed in by whoever moves it. The order they're drawn in is part of the recordings. This runs for
   everyone in view on every frame, so change what's there rather than making new objects.
   - `walker.ts` is someone who walks: `makeWalker(body, ink, random)`, and the fields the crowd and player
     tell them what to do through. `motion.ts` is what their body remembers between frames.
@@ -193,15 +211,14 @@ The app is the Livewire starter kit, plus:
     how it's drawn. Keep the order in `materials.ts`: three.js draws in that order.
 - `resources/js/game/shared/`: what the other folders share: `math.ts`, `vectors.ts`, `colors.ts`,
   `canvas.ts`, `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
-  `seeded-random.ts`, the demo's own seeded random function. Changing that
+  `seeded-random.ts`, the demo's own seeded random function, which people and the park are rolled with. Changing that
   to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
   saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
 - `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
-- `resources/js/game/core/`: tested building blocks for later steps, which the game doesn't use yet.
-  `rng.ts` is seeded random numbers, `dmath.ts` exact math, `hash.ts` state hashing and `time.ts` the
-  fixed time step.
-- `scripts/check-math-random.mjs`: the Math.random check. `scripts/record-places.mjs` records the
+- `resources/js/game/core/`: what makes runs repeatable. `rng.ts` is seeded random numbers, `dmath.ts` math that
+  gives the same bits everywhere, `time.ts` the fixed steps and the clock that hands them out, and `hash.ts` hashes for checks.
+- `scripts/check-determinism.mjs`: the determinism check. `scripts/measure-crowd.mjs` measures how the crowd behaves. `scripts/record-places.mjs` records the
   park for `npm test`. `scripts/chrome.mjs` runs headless Chrome for the
   three fingerprint scripts.
 - `tests/js/` tests `core/`, `options.ts`, building and moving people (`tests/js/people/` has the
@@ -240,32 +257,28 @@ The app is the Livewire starter kit, plus:
 
 ## Graphics options never change the run
 
-Every choice must give the same seed the same run. Posing people uses the same random numbers as the
-crowd's decisions, so how often someone is posed matters. In `stage/detail.ts`, `lod`, `seen` and the shaken
-camera are the demo's own and decide that; the options only change `drawn`, the level someone is drawn at, and
-steady the camera inside `Promenade.draw()`. Nothing in `crowd/`, `player/` or `people/movement/` may know about the
-options, and nothing in `places/` that the options change may alter `walkable`.
+Every choice must give the same seed the same run. Nothing in `crowd/`, `player/` or `people/movement/` may know about the
+options, and nothing in `places/` that the options change may alter `walkable`. In `stage/detail.ts`, `lod` and `seen` decide how
+often a body moves and are the demo's own; the options only change `drawn`, the level someone is drawn at.
 
 ## Determinism rules
 
-The aim, from `docs/specs/crowd.md`, is that the same seed gives the same crowd doing the same things,
-whatever the device, frame rate or graphics options. **The game doesn't do this yet:** the
-crowd and the player use `Math.random`, passed in by `main.js`, and steps as long as the last frame. What they do also
-depends on drawing: bodies share the crowd's random numbers, and move only as often as `stage/detail.ts` says, which
-goes by the camera and the size of the screen. And where eyes turn goes by the body as last drawn (`takeBackFacing` in
-`promenade.ts`). Everything uses the demo's own random function where it has a seed, and the built-in math, which can
-differ in the last bit between devices.
-Other new code should follow these rules:
+The same seed, number of people and input at each step give the same crowd doing the same things, whatever the device, frame rate,
+screen or graphics options (`docs/specs/crowd.md`, "Repeatable runs"). The camera's direction counts as input, because it
+decides what "forward" means. Only blinks, glances, stray steps and the exact words in a bubble may vary. To keep it so:
 
 - **No `Math.random`** under `resources/js/game/`. Use a named stream from `makeStreams` in
   `core/rng.ts`: `spawn` for where and when people appear, `recipe` for who they are, `behavior` for
   what they do, and `cosmetic` for visual details that nothing else may depend on. `npm run lint`
-  enforces this; `core/rng.ts` is exempt, and so is `main.js` until runs start from a seed.
-- **Give each person a fork** of a stream, named after them (`stream.fork('agent:12')`). A fork depends
+  enforces this; only `core/rng.ts` is exempt. People's looks and the park still use the demo's own function, from a seed.
+- **Give each person and party a fork** of a stream, named after them (`stream.fork('agent:12')`, `'party:3'`). A fork depends
   only on the seed and its name, so one person's rolls never shift another's.
-- **Simulation runs in fixed steps** of `SIM_DT` (`core/time.ts`) and never reads the clock.
-- **Simulation math uses `core/dmath.ts`** for `sin`, `cos`, `atan2`, `asin` and `hypot`. The built-in
-  versions, and others such as `exp` and `pow`, can differ in the last bit between devices.
+- **Simulation runs in fixed steps** of `SIM_DT` (`core/time.ts`) and never reads the clock. A slow device does up to
+  five steps a frame and then runs slower; no step is ever skipped or stretched.
+- **Rules never read what's drawn**: no actor, bone, camera position, detail level or window size.
+- **Simulation math uses `core/dmath.ts`** for `sin`, `cos`, `atan2`, `asin`, `exp` and `hypot`. The built-in
+  versions, and others such as `pow` and `**`, can differ in the last bit between devices. `npm run lint` refuses them in
+  `crowd/` and `player/`. Anything they take from a person, such as pace or size, must be plain arithmetic too.
 
 ===
 
