@@ -1,4 +1,4 @@
-// What the player is asking for right now, whatever they're asking with. controls.ts fills it in from the page.
+// What the player is asking for right now, whatever they're asking with. stage/controls.ts fills it in from the page.
 
 /** The keys that do something, and what they do. */
 const KEYS = {

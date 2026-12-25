@@ -15,7 +15,7 @@ export const LEVEL_TRIANGLES = [6500, 2300, 850];
 export interface Levels {
     /** The full version, then the simpler ones. */
     lods: BufferGeometry[];
-    /** The simpler ones again, for casting shadows: main.js empties their draw range on screen, so they need geometries of their own. */
+    /** The simpler ones again, for casting shadows: stage/actor.ts empties their draw range on screen, so they need geometries of their own. */
     shades: BufferGeometry[];
     /** How many triangles each of `lods` has. */
     lodTris: number[];

@@ -1,5 +1,5 @@
 // The Graphics Options menu: the button in the corner, the panel it opens, and the frame rate display. It only shows and
-// changes a GameOptions (options.ts). main.js pauses the game while the panel is open, and draws from the options.
+// changes a GameOptions (options.ts). The game stands still while the panel is open.
 import { CHOICES, PRESETS, fitSharpness, sharpnessChoices } from './options.ts';
 import type { GameOptions, OptionKey, Picks, Preset } from './options.ts';
 

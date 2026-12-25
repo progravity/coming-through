@@ -1,8 +1,8 @@
 // Playing with keys, a mouse or fingers: fills in an Input from what happens on the page. A mouse drags the camera. The first
 // finger walks, wherever it goes down, and a second one drags the camera.
 import { clamp, wrapAngle } from '../shared/math.ts';
-import { type Input, isKnownKey } from './input.ts';
-import type { PlayerView } from './view.ts';
+import { type Input, isKnownKey } from '../player/input.ts';
+import type { PlayerView } from '../player/view.ts';
 
 const { hypot, min } = Math;
 

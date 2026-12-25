@@ -19,7 +19,7 @@ export interface Studio {
     seeThrough: SeeThrough;
 }
 
-/** Someone built and ready to draw. main.js still reads these by their short names. */
+/** Someone built and ready to draw. Everything that moves or draws people reads these by their short names. */
 export interface Person {
     /** The recipe they were built from. */
     o: Recipe;

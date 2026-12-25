@@ -8,6 +8,8 @@ export const SURROUNDINGS = {
     restingCenter: -15,
     /** Parties this far from its middle don't begin a stop, since they're about to be moved. */
     noStopsBeyond: 26,
+    /** How fast it can keep up with the player, in meters a second. */
+    fastest: 26,
 };
 
 /** How far from the middle of the path things may be, to either side. */

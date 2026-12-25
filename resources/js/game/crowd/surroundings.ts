@@ -4,10 +4,7 @@ import { clamp } from '../shared/math.ts';
 import { SURROUNDINGS } from './tuning.ts';
 
 const { round } = Math;
-const { length, restingCenter } = SURROUNDINGS;
-
-/** How fast its middle may move, in meters a second. */
-const FASTEST = 26;
+const { length, restingCenter, fastest } = SURROUNDINGS;
 
 export class Surroundings {
     /** Its middle, along z. */
@@ -27,7 +24,7 @@ export class Surroundings {
 
     /** Goes along with the player. */
     follow(z: number, dt: number): void {
-        this.center += clamp(z - this.center, -dt * FASTEST, dt * FASTEST);
+        this.center += clamp(z - this.center, -dt * fastest, dt * fastest);
     }
 
     rest(): void {

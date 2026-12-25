@@ -36,7 +36,7 @@ export function stepPlayer(player: Player, dt: number, time: number, tools: Play
     player.vx = sin(path) * player.speed;
     player.vz = cos(path) * player.speed;
     slide(player, dt, ground);
-    player.v = player.speed < 0.03 && !going ? 0 : player.speed;
+    player.v = player.speed < SPEED.still && !going ? 0 : player.speed;
     player.pv = max(player.v, hypot(player.kx, player.kz));
     player.meters += player.speed * dt;
 

@@ -1,5 +1,5 @@
 // Someone who walks: a built person on bones, with a way of walking of their own. The crowd and the player tell them where
-// to go through the fields below; what else they keep about someone is their own business, and stays in main.js.
+// to go through the fields below; what else they keep about someone is their own business, and stays in crowd/, player/ and stage/.
 import type { Material } from 'three';
 import type { Random } from '../../shared/seeded-random.ts';
 import type { Person } from '../person.ts';
@@ -37,7 +37,7 @@ export interface Gaze {
     nod?: number;
 }
 
-/** What the crowd, the player or a view tells someone. main.js reads and writes these on every step, so they keep its short names. */
+/** What the crowd, the player or a view tells someone. They're read and written on every step, and the movement recordings use them, so they keep their short names. */
 interface Orders {
     /** The speed they're walking at, in meters a second. */
     v: number;

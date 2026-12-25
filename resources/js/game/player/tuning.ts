@@ -12,6 +12,8 @@ export const SPEED = {
     staggering: 0.4,
     speedUp: 7,
     slowDown: 8,
+    /** Slower than this with nothing pressed, they stand. */
+    still: 0.03,
     /** Stopping for something in the way. */
     stopShort: 16,
 };

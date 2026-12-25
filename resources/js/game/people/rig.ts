@@ -64,7 +64,7 @@ function skinnedMesh(geometry: BufferGeometry, material: Material, skeleton: Ske
     const mesh = new SkinnedMesh(geometry, material);
     mesh.bindMode = 'detached';
     mesh.bind(skeleton, new Matrix4());
-    mesh.frustumCulled = false; // main.js decides who is in view
+    mesh.frustumCulled = false; // stage/detail.ts decides who is in view
     return mesh;
 }
 

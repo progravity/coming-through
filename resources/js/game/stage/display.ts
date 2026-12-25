@@ -1,5 +1,5 @@
 // What the page shows while someone plays: how far they've walked, their bumps, and how to play for the first few seconds.
-import type { Player } from './player.ts';
+import type { Player } from '../player/player.ts';
 
 /** Milliseconds the hint stays for, unless they start walking first. */
 const HINT_FOR = 9000;

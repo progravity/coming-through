@@ -1,6 +1,6 @@
 // The graphics options, from docs/specs/graphics-options.md: the choices, the presets, and reading and saving what the
 // player picked. Nothing here touches the page, so tests/js/options.test.ts can run it all. options-menu.ts is the menu,
-// and main.js draws from `look`. The options only ever change what is drawn, never what the crowd or the player does.
+// and stage/graphics.ts draws from `look`. The options only ever change what is drawn, never what the crowd or the player does.
 
 export const PRESETS = ['automatic', 'low', 'medium', 'high'] as const;
 
