@@ -1,16 +1,37 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CAST, castName, castRecipe } from './people/cast.ts';
-import { digest, recipePrint } from './people/fingerprint.ts';
+import { cast, expected } from './people/expected.ts';
+import { digest, geometryPrint, recipePrint } from './people/fingerprint.ts';
 import { recordingCanvas } from './people/recording-canvas.ts';
+import { BODY_TYPES } from '../../resources/js/game/people/body-types.ts';
+import { LEVEL_TRIANGLES } from '../../resources/js/game/people/detail-levels.ts';
 import { paintPerson } from '../../resources/js/game/people/paint-person.ts';
-import { rollOutfit, rollPerson } from '../../resources/js/game/people/recipe.ts';
-import { rng } from '../../resources/js/game/shared/seeded-random.ts';
+import { HAIR_F, HAIR_M, type BeardName, type Pattern } from '../../resources/js/game/people/recipe.ts';
+import { buildShape } from '../../resources/js/game/people/shape.ts';
+import { simplify } from '../../resources/js/game/people/simplify.ts';
+import { BAGS, BOTTOMS, GLASSES, HATS, OUTERS, SHOES, TOPS } from '../../resources/js/game/people/wardrobe.ts';
 
-// Node's sin, cos and others can differ in the last bit between processors, so each kind has its own fingerprints.
-const expected = JSON.parse(readFileSync(new URL(`./people/fingerprints.${process.arch}.json`, import.meta.url), 'utf8'));
-const cast = CAST.map((member, i) => ({ name: castName(member, i), recipe: castRecipe(member, { rng, rollPerson, rollOutfit }) }));
+test('the cast wears everything there is', () => {
+    const beards: BeardName[] = ['full', 'big', 'goatee', 'tash'];
+    const patterns: Pattern[] = ['', 'stripes', 'wide', 'block', 'graphic', 'raglan', 'plaid', 'dots', 'floral', 'pin'];
+    const recipes = cast.map(({ recipe }) => recipe);
+    const choices: [string, string[], (string | null)[]][] = [
+        ['body type', Object.keys(BODY_TYPES), recipes.map(({ type }) => type)],
+        ['hairstyle', [...HAIR_M, ...HAIR_F], recipes.map(({ hair }) => hair)],
+        ['beard', beards, recipes.map(({ beard }) => beard)],
+        ['top', Object.keys(TOPS), recipes.map(({ top }) => top)],
+        ['layer', Object.keys(OUTERS), recipes.map(({ outer }) => outer)],
+        ['bottom', Object.keys(BOTTOMS), recipes.map(({ bottom }) => bottom)],
+        ['shoes', Object.keys(SHOES), recipes.map(({ shoes }) => shoes)],
+        ['hat', Object.keys(HATS), recipes.map(({ hat }) => hat)],
+        ['glasses', Object.keys(GLASSES), recipes.map(({ glasses }) => glasses)],
+        ['bag', Object.keys(BAGS), recipes.map(({ bag }) => bag)],
+        ['pattern', patterns, recipes.map(({ colors }) => colors.top.pat)],
+    ];
+    for (const [kind, all, worn] of choices) {
+        assert.deepEqual(all.filter((choice) => !worn.includes(choice)), [], `${kind} nobody in the cast has`);
+    }
+});
 
 test('everyone is still rolled the same', async () => {
     for (const { name, recipe } of cast) {
@@ -23,5 +44,14 @@ test('everyone is still painted the same', async () => {
         const { context, drawn } = recordingCanvas();
         paintPerson(context, recipe);
         assert.equal(await digest(drawn), expected[name].paint, name);
+    }
+});
+
+// Without a graphics chip to say which triangles can be seen, the levels here keep the hidden ones too.
+test('everyone still has the same shape in the crowd, at every detail level', async () => {
+    for (const { name, recipe } of cast) {
+        const { geometry } = buildShape(recipe, false);
+        assert.equal(await geometryPrint(geometry), expected[name].crowd, name);
+        assert.equal(await digest(simplify(geometry, null, LEVEL_TRIANGLES)), expected[name].levels, name);
     }
 });

@@ -36,7 +36,7 @@ export const BONES = ['root', ...Object.keys(PARENT)] as BoneName[];
 export const BONE_INDEX = Object.fromEntries(BONES.map((name, i) => [name, i])) as Record<BoneName, number>;
 
 /** One weight for every bone, in the order of BONES, adding up to 1. */
-export type Weights = Float32Array;
+export type Weights = ArrayLike<number> & Iterable<number>;
 
 /** Weights from an amount for each bone that pulls. The amounts needn't add up to 1, and any below 0 count as 0. */
 export function weigh(amounts: Partial<Record<BoneName, number>>): Weights {
