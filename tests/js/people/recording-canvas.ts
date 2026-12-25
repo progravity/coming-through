@@ -1,8 +1,24 @@
-// Node has no canvas, so this stands in for one: it writes down everything drawn, with the colors, line styles and clips
-// in force at the time. Two paintings with the same list come out the same.
+// Node has no canvas, so this stands in for one: it writes down everything drawn, with the path, the styles that count
+// for it, and the clips and moves in force. Two paintings with the same list come out the same.
 
-const STYLES = ['fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'lineCap', 'lineJoin', 'font', 'textAlign', 'textBaseline', 'dash'];
-const DRAWS = new Set(['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'drawImage']);
+const FILL = ['fillStyle', 'globalAlpha'];
+const STROKE = ['strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'dash', 'globalAlpha'];
+
+/** The styles that change how each kind of drawing looks. */
+const DRAWINGS: Record<string, string[]> = {
+    fill: FILL,
+    stroke: STROKE,
+    fillRect: FILL,
+    strokeRect: STROKE,
+    fillText: [...FILL, 'font', 'textAlign', 'textBaseline'],
+    drawImage: ['globalAlpha'],
+};
+
+interface State {
+    styles: Record<string, unknown>;
+    /** Clips, translations and transforms so far. */
+    frame: string[];
+}
 
 export interface Recording {
     context: CanvasRenderingContext2D;
@@ -11,22 +27,40 @@ export interface Recording {
 
 export function recordingCanvas(): Recording {
     const drawn: string[] = [];
-    const saved: Record<string, unknown>[] = [];
-    let state: Record<string, unknown> = {};
+    const saved: State[] = [];
+    let state: State = { styles: {}, frame: [] };
+    let path: string[] = [];
     const canvas = { width: 1024, height: 1024 };
 
     const call = (name: string, args: unknown[]) => {
-        if (name === 'save') { saved.push({ ...state }); }
-        if (name === 'restore') { state = saved.pop() ?? {}; }
-        if (name === 'setLineDash') { state.dash = args[0]; }
-        const styles = DRAWS.has(name) ? JSON.stringify(STYLES.map((style) => state[style])) : '';
-        drawn.push(`${name}(${args.map((arg) => (arg === canvas ? 'canvas' : String(arg))).join()})${styles}`);
+        const text = `${name}(${args.map((arg) => (arg === canvas ? 'canvas' : String(arg))).join()})`;
+        if (name === 'save') {
+            saved.push({ styles: { ...state.styles }, frame: [...state.frame] });
+        } else if (name === 'restore') {
+            state = saved.pop()!;
+        } else if (name === 'setLineDash') {
+            state.styles.dash = args[0];
+        } else if (name === 'setTransform') {
+            state.frame = [text];
+        } else if (name === 'translate') {
+            state.frame.push(text);
+        } else if (name === 'clip') {
+            state.frame.push(`clip ${path.join(' ')}`);
+        } else if (name === 'beginPath') {
+            path = [];
+        } else if (name in DRAWINGS) {
+            const shape = name === 'fill' || name === 'stroke' ? path : [];
+            const styles = DRAWINGS[name].map((style) => state.styles[style]);
+            drawn.push([text, ...shape, JSON.stringify(styles), ...state.frame].join(' '));
+        } else {
+            path.push(text);
+        }
     };
 
     const context = new Proxy({}, {
         get: (_target, name: string) => (name === 'canvas' ? canvas : (...args: unknown[]) => call(name, args)),
         set: (_target, name: string, value: unknown) => {
-            state[name] = value;
+            state.styles[name] = value;
             return true;
         },
     });
