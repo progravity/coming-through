@@ -7,8 +7,8 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 ## Where things stand
 
 **The game is the Crowd Cast demo**. It replaced an earlier game, which is kept in history at the tag
-`before-crowd-cast`. The demo is being turned into the game in planned steps. The code that builds people
-is now tidy TypeScript in `resources/js/game/people/`; the rest is still one untidied file,
+`before-crowd-cast`. The demo is being turned into the game in planned steps. The code that builds and
+moves people is now tidy TypeScript in `resources/js/game/people/`; the rest is still one untidied file,
 `resources/js/game/main.js`.
 
 - **The game must keep looking and playing exactly like the demo until that plan is finished.** Don't
@@ -62,13 +62,23 @@ reference to `Math.random` from when it loads, so reseed that function rather th
 - **People must keep coming out exactly the same.** Fingerprints of 80 people, who between them have every
   body type, hairstyle, garment, accessory and pattern, were recorded from the demo's own code: who they
   are, their shape, skeleton, detail levels and painting. If one changes, find out why; don't record new
-  ones to make a check pass. They don't cover movement, so also compare in a browser.
+  ones to make a check pass.
   - `npm test` checks what works without a browser, against `tests/js/people/fingerprints.arm64.json` or
     `fingerprints.x64.json`, because Node's `sin` and others differ in the last bit between processors.
   - `node scripts/people-fingerprints.mjs` checks the real textures and detail levels in headless Chrome,
     in about 20 seconds, with the site running. Run it after any change to `people/` or `shared/`. It
     compares with `scripts/people-fingerprints.json`, recorded on James's Mac. Another machine or Chrome
     version may differ for the same code: there, record from the older code first with `--record`.
+- **People must keep moving exactly the same** too. 40 routines, in `tests/js/people/routines.ts`, put
+  people through every way of walking, body type and gesture, with turns, stops, shoves and time out of
+  view, led like the crowd, the player and the Body types view. What was recorded from the demo's own code
+  is where every bone and both feet are, and how many random numbers had been used. The same rule applies:
+  find out why, don't record again. They cover moving a person, not the crowd's or player's decisions, so
+  compare those in a browser.
+  - `npm test` checks them against `tests/js/people/movement.arm64.json` or `movement.x64.json`.
+  - `node scripts/movement-fingerprints.mjs` checks them in headless Chrome, in about 10 seconds, against
+    `scripts/movement-fingerprints.json`. Run it, with the site running, after any change to
+    `people/movement/` or `shared/`. `--record` works as above.
 - **`composer test`** is the Laravel side: Pint, PHPStan and Pest, against SQLite in memory. PHPStan's
   memory limit is in the composer script.
 - **`npm run build`** runs `npm run lint`, then builds into `public/build/`.
@@ -89,11 +99,12 @@ The app is the Livewire starter kit, plus:
 - `resources/views/layouts/game.blade.php`: the standalone page around it.
 - `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
   options menu's styles.
-- `resources/js/game/main.js`: the rest of the demo: walking styles, movement, gestures, Places, the
-  stage, the crowd and the controls. It began as the demo's source files joined the way its `build.py`
-  joins them. The only other changes are the imports, `game` and the two places that read it, and small
-  hooks for the graphics options, which read `look` (what to draw) or `held` (the menu is open).
-- `resources/js/game/people/`: building one person. Nothing here touches the page or `Math.random`;
+- `resources/js/game/main.js`: the rest of the demo: Places, the stage, the crowd, the player's
+  steering, collisions and the controls. It began as the demo's source files joined the way its `build.py`
+  joins them. The only other changes are the imports, `game` and the two places that read it, `makeActor`
+  (a walker, plus what the crowd keeps about them), `moves` for the movement recordings, and small hooks
+  for the graphics options, which read `look` (what to draw) or `held` (the menu is open).
+- `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
   `main.js` passes in what it needs. Each file starts with a comment saying what it does.
   - `person.ts` is the way in: `buildPerson(recipe, studio, close)`. `shape.ts` builds the shape and
     `paint-person.ts` paints the texture. `rig.ts` hangs them on bones, and `detail-levels.ts` adds the
@@ -104,6 +115,20 @@ The app is the Livewire starter kit, plus:
     `lower.ts`, `shoes.ts`, `hats.ts`, `glasses.ts`, `bags.ts`, and `parts.ts` for shapes they share.
   - Painting: `atlas.ts` (where everything is on the texture), `garment-areas.ts`, `paint-cloth.ts`,
     `paint-face.ts`, `paint-hair.ts`, `paint-upper.ts`, `paint-lower.ts`, `material.ts`.
+- `resources/js/game/people/movement/`: moving one person. `main.js` passes in the random function, and the
+  order numbers are drawn in must stay: the crowd's decisions draw from the same ones. This runs for
+  everyone in view on every frame, so change what's there rather than making new objects.
+  - `walker.ts` is someone who walks: `makeWalker(body, ink, random)`, and the fields the crowd and player
+    tell them what to do through. `motion.ts` is what their body remembers between frames.
+  - `pose.ts` is the way in: `posePerson(walker, dt, time, random)` moves someone on by one moment, through
+    `travel.ts` (speed, sidesteps, shoves), `turning.ts`, `rhythm.ts` (step length and rate), `stepping.ts`
+    (where feet land), `weight.ts` (balance and hips), `leg-pose.ts`, `trunk.ts`, `arms.ts` and
+    `head-pose.ts`. `run-up.ts` makes up for time out of view.
+  - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
+    clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
+    their habits.
+  - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
+    `angles.ts` and `wobble.ts` are small parts the others share.
 - `resources/js/game/shared/`: what people and `main.js` both use: `math.ts`, `vectors.ts`, `colors.ts`,
   `canvas.ts`, `cel-ramp.ts`, and `seeded-random.ts`, the demo's own seeded random function. Changing that
   to `core/rng.ts` would change everyone.
@@ -113,9 +138,10 @@ The app is the Livewire starter kit, plus:
 - `resources/js/game/core/`: tested building blocks for later steps, which `main.js` doesn't use yet.
   `rng.ts` is seeded random numbers, `dmath.ts` exact math, `hash.ts` state hashing and `time.ts` the
   fixed time step.
-- `scripts/check-math-random.mjs`: the Math.random check.
-- `tests/js/` tests `core/`, `options.ts` and building people (`tests/js/people/` has the fingerprints and
-  the cast); `tests/Feature/PlayPageTest.php` tests the play page.
+- `scripts/check-math-random.mjs`: the Math.random check. `scripts/chrome.mjs` runs headless Chrome for the
+  two fingerprint scripts.
+- `tests/js/` tests `core/`, `options.ts`, and building and moving people (`tests/js/people/` has the
+  recordings, the cast and the routines); `tests/Feature/PlayPageTest.php` tests the play page.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
 
@@ -140,15 +166,15 @@ The app is the Livewire starter kit, plus:
 Every choice must give the same seed the same run. Posing people uses the same random numbers as the
 crowd's decisions, so how often someone is posed matters. In `main.js`, `a.lod` and the shaken camera are
 the demo's own and decide that; the options only change `a.drawn`, the level someone is drawn at, and
-steady the camera inside `draw()`. Nothing in `stepCrowd`, `collide` or the posing
-code may read `look`.
+steady the camera inside `draw()`. Nothing in `stepCrowd`, `collide` or
+`people/movement/` may read `look`.
 
 ## Determinism rules
 
 The aim, from `docs/specs/crowd.md`, is that the same seed gives the same crowd doing the same things,
 whatever the device, frame rate or graphics options. **`main.js` doesn't do this yet:** it uses
-`Math.random` and the frame time. Building people doesn't either: the same seed gives the same person, but
-with the demo's own random function and the built-in math, which can differ in the last bit between devices.
+`Math.random` and the frame time. Building and moving people doesn't either: the same numbers in give the
+same person and movement, but with the demo's own random function and the built-in math, which can differ in the last bit between devices.
 Other new code should follow these rules:
 
 - **No `Math.random`** under `resources/js/game/`. Use a named stream from `makeStreams` in
