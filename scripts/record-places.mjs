@@ -2,7 +2,7 @@
 //
 //   node scripts/record-places.mjs
 //
-// CI runs on Intel, so both files are needed. On an Apple Mac, run it a second time with Node's darwin-x64 download, starting the
+// CI runs on Intel and on Apple, so both files are needed. On an Apple Mac, run it a second time with Node's darwin-x64 download, starting the
 // command with `arch -x86_64`. scripts/places-fingerprints.mjs has a recording of its own.
 import { writeFileSync } from 'node:fs';
 import { rng } from '../resources/js/game/shared/seeded-random.ts';

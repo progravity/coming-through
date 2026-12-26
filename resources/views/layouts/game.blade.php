@@ -1,4 +1,4 @@
-{{-- The shell the game and the labs are mounted on: one standalone page, with its markup in the slot. Like Dimidium's game pages: no Livewire, Flux or Tailwind. `css` is the page's stylesheet and `entry` its script, if it has one. `font` is the alias of a font from vite.config.js, and other attributes go on <body>. --}}
+{{-- The shell the game and the labs are mounted on: one standalone page, with its markup in the slot. No Livewire, Flux or Tailwind. `css` is the page's stylesheet and `entry` its script, if it has one. `font` is the alias of a font from vite.config.js, and other attributes go on <body>. --}}
 @props(['css', 'entry' => null, 'title' => null, 'font' => null])
 
 <!DOCTYPE html>

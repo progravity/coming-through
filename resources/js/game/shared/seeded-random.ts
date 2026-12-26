@@ -1,5 +1,5 @@
-// The demo's own seeded random numbers. The same seed gives the same person, so this has to stay as it is: people
-// and the park are rolled with it. A run's own random numbers are in core/rng.ts.
+// The seeded random numbers that people and the park are rolled with. The same seed gives the same person, so this has to
+// stay as it is. A run's own random numbers are in core/rng.ts.
 import type { Rng } from '../core/rng.ts';
 
 /** Gives the next number, from 0 up to but not including 1. */

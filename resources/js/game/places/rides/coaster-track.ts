@@ -4,7 +4,7 @@ import { clamp, lerp } from '../../shared/math.ts';
 
 const { floor, max, min, sqrt } = Math;
 
-export const UP = new Vector3(0, 1, 0);
+const UP = new Vector3(0, 1, 0);
 
 export const TRACK = new CatmullRomCurve3([
     [-17, 2.2, 8], [-8, 2.0, 10], [2, 2.4, 9.5], [9, 6.5, 8.4], [14.5, 13.5, 4.5], [16.5, 16, -2], [13, 11.5, -7.5], [6.5, 3.4, -8.6],

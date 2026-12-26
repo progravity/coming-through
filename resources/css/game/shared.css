@@ -1,4 +1,4 @@
-/* What the game and the labs share: colors, font, and the stage they are drawn on. It began as the styles of the Crowd Cast demo, docs/reference/crowd-cast/src/page.html. */
+/* What the game and the labs share: colors, font, and the stage they are drawn on. */
 :root{color-scheme:light;--ink:#1d2f3d;--soft:#52646f;--paper:#fffdf7;--hot:#e8503a;--line:#dfe3dc}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;height:100dvh;overflow:hidden;background:#79c7c1;color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif}

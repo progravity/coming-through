@@ -35,7 +35,7 @@ export function weigh(who: Mover): number {
     return (sex === 'f' ? WEIGHT.female : WEIGHT.male) * (1 + heavy * WEIGHT.heavy) * who.size;
 }
 
-export const girth = (who: Mover): number => GIRTH.least + GIRTH.byWidth * who.body.B.wide * (1 + max(0, bodyType(who).heavy) * GIRTH.heavy);
+const girth = (who: Mover): number => GIRTH.least + GIRTH.byWidth * who.body.B.wide * (1 + max(0, bodyType(who).heavy) * GIRTH.heavy);
 
 export function strengthOf(closing: number): Strength {
     if (closing < CLOSING.bump) { return 'brush'; }

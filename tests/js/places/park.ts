@@ -1,4 +1,4 @@
-// The park for the tests, and the fingerprints it had when it was moved into modules.
+// The park for the tests, and the fingerprints recorded from it.
 import { readFileSync } from 'node:fs';
 import { Vector4 } from 'three';
 import { COLLECTIONS } from '../../../resources/js/game/places/catalog.ts';

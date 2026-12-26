@@ -87,7 +87,7 @@ export async function measure(round: Round, { renderer, next, draw }: Subject): 
     };
 }
 
-export const describeRound = ({ people, savings }: Round): string => `${people}${savings ? '' : ' (savings off)'}`;
+const describeRound = ({ people, savings }: Round): string => `${people}${savings ? '' : ' (savings off)'}`;
 
 export function verdict(results: Result[]): string {
     const best = results.findLast(({ savings, work, slowest }) => savings && work < SMOOTH.work && slowest > SMOOTH.slowest);

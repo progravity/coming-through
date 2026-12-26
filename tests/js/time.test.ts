@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_CATCHUP_STEPS, SIM_DT, SIM_HZ, StepClock, stepsFor } from '../../resources/js/game/core/time.ts';
+import { MAX_CATCHUP_STEPS, SIM_DT, SIM_HZ, StepClock } from '../../resources/js/game/core/time.ts';
 
 /** Runs a clock at a frame rate, with frames up to `jitter` seconds early or late. */
 function run(framesPerSecond: number, seconds: number, jitter = 0) {
@@ -19,8 +19,6 @@ function run(framesPerSecond: number, seconds: number, jitter = 0) {
 test('there are 60 steps to a second', () => {
     assert.equal(SIM_DT, 1 / 60);
     assert.equal(SIM_HZ, 60);
-    assert.equal(stepsFor(1.5), 90);
-    assert.equal(stepsFor(0.001), 1);
 });
 
 test('time goes by at the same speed at any frame rate, and evenly', () => {

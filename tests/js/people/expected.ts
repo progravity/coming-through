@@ -1,4 +1,4 @@
-// The cast with their recipes, and the fingerprints they had when the demo was moved into modules.
+// The cast with their recipes, and the fingerprints recorded from them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MeshBasicMaterial, MeshToonMaterial } from 'three';
