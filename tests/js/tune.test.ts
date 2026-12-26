@@ -50,4 +50,7 @@ test('the values are copied as text that names each one, and says which were cha
     assert.ok(lines.includes('SPEED.top = 6  // Top speed, 6.0 m/s  (was 6.5 m/s)'));
     assert.ok(lines.includes('CLOSE_CALL.gap = 0.25  // Widest gap, 0.25 m  (was 0.40 m)'));
     assert.equal(describeValue(named('CLOSE_CALL.gap'), 0.4), '0.40 m');
+    assert.ok(lines.includes('LOOK_AFTER.on = 1  // They look round, on'));
+    adjust(named('LOOK_AFTER.on'), 0);
+    assert.match(valuesAsText(''), /LOOK_AFTER\.on = 0 .*off {2}\(was on\)/);
 });

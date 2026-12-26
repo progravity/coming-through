@@ -1,6 +1,7 @@
-// What the panel at /play?tune=1 can adjust: which numbers in player/tuning.ts, how far each may go, and how it's written. The game
+// What the panel at /play?tune=1 can adjust: which numbers in player/tuning.ts and crowd/tuning.ts, how far each may go, and how it's written. The game
 // reads those numbers at every step, so a change counts at once.
-import { CLOSE_CALL, FOLLOW, MOMENTUM, SPEED, TURN } from '../player/tuning.ts';
+import { ASIDE, LOOK_AFTER } from '../crowd/tuning.ts';
+import { CLOSE_CALL, FOLLOW, MOMENTUM, PLAYER_BUMPED, SHOUT, SPEED, TURN } from '../player/tuning.ts';
 
 export interface TunedValue {
     /** As it's called in the tuning file. */
@@ -15,6 +16,9 @@ export interface TunedValue {
     get(): number;
     set(value: number): void;
 }
+
+/** In place of a unit, for something that's only on or off: 1 or 0. */
+export const ON_OR_OFF = 'on or off';
 
 /** A name, what it's for, and the lowest and highest it goes, in steps of. */
 type Entry<Numbers> = [key: keyof Numbers & string, label: string, unit: string, least: number, most: number, step: number];
@@ -51,8 +55,26 @@ export const GROUPS: { title: string; values: TunedValue[] }[] = [
         ],
     },
     {
+        title: 'Shout',
+        values: [
+            ...valuesIn('SHOUT', SHOUT, [['reach', 'Reaches', 'm', 2, 16, 0.5], ['recharge', 'Recharges in', 's', 0.5, 10, 0.5]]),
+            ...valuesIn('ASIDE', ASIDE, [['fastest', 'People move aside at', 'm/s', 1, 4, 0.1]]),
+        ],
+    },
+    {
+        title: 'Momentum kept',
+        values: [
+            ...valuesIn('PLAYER_BUMPED.brush', PLAYER_BUMPED.brush, [['keeps', 'After a brush', '', 0, 1, 0.05]]),
+            ...valuesIn('PLAYER_BUMPED.bump', PLAYER_BUMPED.bump, [['keeps', 'After a bump', '', 0, 1, 0.05]]),
+            ...valuesIn('PLAYER_BUMPED.hard', PLAYER_BUMPED.hard, [['keeps', 'After a hard bump', '', 0, 1, 0.05]]),
+        ],
+    },
+    {
         title: 'Close calls',
-        values: valuesIn('CLOSE_CALL', CLOSE_CALL, [['gap', 'Widest gap', 'm', 0.05, 1, 0.05], ['adds', 'Adds', 'm/s', 0, 1, 0.05]]),
+        values: [
+            ...valuesIn('CLOSE_CALL', CLOSE_CALL, [['gap', 'Widest gap', 'm', 0.05, 1, 0.05], ['adds', 'Adds', 'm/s', 0, 1, 0.05]]),
+            ...valuesIn('LOOK_AFTER', LOOK_AFTER, [['on', 'They look round', ON_OR_OFF, 0, 1, 1]]),
+        ],
     },
     {
         title: 'Camera',
@@ -67,8 +89,9 @@ const tidy = (value: number): number => Number(value.toFixed(3));
 
 /** With as many decimals as its steps have, so that it doesn't change width while it's dragged. */
 export function describeValue({ step, unit }: TunedValue, value: number): string {
+    if (unit === ON_OR_OFF) { return value ? 'on' : 'off'; }
     const decimals = (String(step).split('.')[1] ?? '').length;
-    return `${value.toFixed(decimals)} ${unit}`;
+    return `${value.toFixed(decimals)} ${unit}`.trimEnd();
 }
 
 /** Sets a value to somewhere within its limits. */

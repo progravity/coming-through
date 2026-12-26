@@ -6,7 +6,7 @@ import { isKnownKey } from '../player/input.ts';
 import { stageAt } from '../player/stages.ts';
 import { SPEED } from '../player/tuning.ts';
 import { element } from '../shared/element.ts';
-import { adjust, describeValue, GROUPS, resetAll, type TunedValue, valuesAsText } from './values.ts';
+import { adjust, describeValue, GROUPS, ON_OR_OFF, resetAll, type TunedValue, valuesAsText } from './values.ts';
 
 /** On a screen no wider than this it starts folded away, since it would cover half of the game. */
 const SMALL = '(max-width: 760px), (max-height: 500px)';
@@ -16,6 +16,16 @@ const SAYS_FOR = 1600;
 export interface TunePanel {
     /** Call this on every frame. */
     update(): void;
+}
+
+/** A value that's only on or off gets a box to tick. */
+function toggle(value: TunedValue): { root: HTMLElement; show: () => void } {
+    const input = element('input', { type: 'checkbox' });
+    const show = () => { input.checked = Boolean(value.get()); };
+    input.addEventListener('change', () => adjust(value, Number(input.checked)));
+    // Space should shout again after it's been clicked
+    input.addEventListener('pointerup', () => setTimeout(() => input.blur()));
+    return { root: element('label', {}, element('span', { textContent: value.label }), input), show };
 }
 
 /** One value: what it's called, what it is, and a slider. `show` brings it up to date. */
@@ -40,7 +50,7 @@ function slider(value: TunedValue): { root: HTMLElement; show: () => void } {
 }
 
 export function addTunePanel({ announcer, player }: Pick<Promenade, 'announcer'> & { player: () => Promenade['player'] }, run: string): TunePanel {
-    const sliders = GROUPS.map(({ title, values }) => ({ title, sliders: values.map(slider) }));
+    const sliders = GROUPS.map(({ title, values }) => ({ title, sliders: values.map((value) => (value.unit === ON_OR_OFF ? toggle(value) : slider(value))) }));
     const showAll = () => { for (const group of sliders) { for (const { show } of group.sliders) { show(); } } };
 
     const speed = element('b');
