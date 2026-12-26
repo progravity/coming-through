@@ -195,3 +195,30 @@ test('wherever they walk into things, they can always walk away again', () => {
         assert.ok(hypot(away.player.x - x, away.player.z - z) > 1, `they were stuck at ${x}, ${z}`);
     }
 });
+
+/** Two things against a wall, with a gap between them that's only just as wide as the player, and a pocket behind it. */
+const pocket: Ground = {
+    open: (x) => x < 5.9,
+    solidsNear(x, z, reach, hit) {
+        for (const [atX, atZ, r] of [[5.45, -0.6, 0.34], [5.4, 0.61, 0.36]]) {
+            if (abs(atZ - z) < reach + r) { hit(atX - x, atZ - z, r); }
+        }
+    },
+};
+
+test('someone caught in a gap hardly wider than they are can squeeze out again, and not through anything', () => {
+    for (const x of [5.5, 5.6, 5.7, 5.8]) {
+        for (const z of [-0.05, 0, 0.05]) {
+            for (const way of [-PI / 2 - 0.5, -PI / 2, -PI / 2 + 0.5]) {
+                const walk = new Walk(pocket).at(0, x, z);
+                // to the right is out of the pocket
+                walk.lean(way);
+                for (let i = 0; i < 90; i++) {
+                    walk.step();
+                    pocket.solidsNear(walk.player.x, walk.player.z, 1, (dx, dz, r) => assert.ok(hypot(dx, dz) > r + 0.15));
+                }
+                assert.ok(hypot(walk.player.x - x, walk.player.z - z) > 1, `stuck at ${walk.player.x}, ${walk.player.z}, going ${degrees(way)}`);
+            }
+        }
+    }
+});

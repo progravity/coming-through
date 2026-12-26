@@ -79,6 +79,8 @@ export const STEER = {
 /** The player and solid things. */
 export const OBSTACLES = {
     radius: 0.25,
+    /** The room they need turned sideways, in between two things. */
+    sideways: 0.2,
     /** They feel for walls this far ahead, and for solid things this close. */
     wall: 0.3,
     wallExtra: 0.02,
@@ -91,7 +93,7 @@ export const OBSTACLES = {
     stopAway: { solid: 0.12, wall: 0.28 },
     /** Overlapping by more than this counts as stuck, and the step is taken back. */
     stuck: 0.02,
-    /** How much at a time someone stuck is moved toward the middle of the path. */
+    /** How much at a time someone stuck is moved free. */
     unstick: 0.012,
 };
 

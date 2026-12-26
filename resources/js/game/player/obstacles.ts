@@ -12,12 +12,37 @@ export type Ground = Pick<Walkable, 'open' | 'solidsNear'>;
 const LOOK = 1;
 const REACH = 0.6;
 
+/** Whether someone is in between two solid things close by, rather than beside one or in front of a row of them. */
+function isBetween(x: number, z: number, ground: Ground): boolean {
+    const { radius, touch } = OBSTACLES;
+    let between = false;
+    let seen = 0;
+    let firstX = 0;
+    let firstZ = 0;
+    ground.solidsNear(x, z, LOOK, (dx, dz, r) => {
+        const distance = hypot(dx, dz) || 1;
+        if (distance - r - radius > touch) { return; }
+        if (seen === 0) {
+            firstX = dx;
+            firstZ = dz;
+        } else if (firstX * dx + firstZ * dz < 0) {
+            between = true;
+        }
+        seen++;
+    });
+    return between;
+}
+
 /**
  * Given where someone wants to go, the direction they really can: along a wall, or around a bench. Its length is how much of
  * the way is open, and close to 0 means they're going straight into it.
  */
 export function wayFrom(x: number, z: number, toX: number, toZ: number, ground: Ground): [x: number, z: number, open: number] {
-    const { radius, touch, wall, wallExtra } = OBSTACLES;
+    const { sideways, wall, wallExtra } = OBSTACLES;
+    // in between two things, keeping well away from both would leave nowhere to go: they turn sideways, and only mind what they touch
+    const between = isBetween(x, z, ground);
+    const radius = between ? sideways : OBSTACLES.radius;
+    const touch = between ? OBSTACLES.stuck : OBSTACLES.touch;
     let goX = toX;
     let goZ = toZ;
     if (goX && !ground.open(x + goX * wall + sign(goX) * wallExtra, z)) { goX = 0; }
@@ -77,18 +102,37 @@ export function roomAhead(x: number, z: number, toX: number, toZ: number, far: n
 }
 
 /** How far someone standing here would overlap the nearest thing. */
-function overlap(x: number, z: number, ground: Ground): number {
+function overlap(x: number, z: number, radius: number, ground: Ground): number {
     let most = 0;
     ground.solidsNear(x, z, REACH, (dx, dz, r) => {
-        most = max(most, r + OBSTACLES.radius - hypot(dx, dz));
+        most = max(most, r + radius - hypot(dx, dz));
     });
     return most;
+}
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/** Moves someone wedged against something a little, to whichever side they overlap it least. Never further in. */
+function workFree(who: { x: number; z: number }, before: number, radius: number, ground: Ground): void {
+    const { x, z } = who;
+    let least = before;
+    for (const [toX, toZ] of SIDES) {
+        const nextX = x + toX * OBSTACLES.unstick;
+        const nextZ = z + toZ * OBSTACLES.unstick;
+        const over = overlap(nextX, nextZ, radius, ground);
+        if (over < least && ground.open(nextX, nextZ)) {
+            least = over;
+            who.x = nextX;
+            who.z = nextZ;
+        }
+    }
 }
 
 /** Moves someone, but never through anything. */
 export function advance(who: { x: number; z: number }, dx: number, dz: number, ground: Ground): void {
     const { x: fromX, z: fromZ } = who;
-    const before = overlap(fromX, fromZ, ground);
+    const radius = isBetween(fromX, fromZ, ground) ? OBSTACLES.sideways : OBSTACLES.radius;
+    const before = overlap(fromX, fromZ, radius, ground);
     const x = fromX + dx;
     const z = fromZ + dz;
     if (ground.open(x, z)) {
@@ -101,7 +145,7 @@ export function advance(who: { x: number; z: number }, dx: number, dz: number, g
     }
     ground.solidsNear(who.x, who.z, REACH, (sx, sz, r) => {
         const distance = hypot(sx, sz);
-        const over = r + OBSTACLES.radius - distance;
+        const over = r + radius - distance;
         if (over <= 0 || distance <= 1e-4) { return; }
         const outX = who.x - sx / distance * over;
         const outZ = who.z - sz / distance * over;
@@ -110,13 +154,13 @@ export function advance(who: { x: number; z: number }, dx: number, dz: number, g
             who.z = outZ;
         }
     });
-    const now = overlap(who.x, who.z, ground);
+    const now = overlap(who.x, who.z, radius, ground);
     if (now > OBSTACLES.stuck && now >= before - 1e-4) {
         // no room to squeeze past
         who.x = fromX;
         who.z = fromZ;
         if (before > OBSTACLES.stuck) {
-            who.x -= sign(who.x) * OBSTACLES.unstick;
+            workFree(who, before, radius, ground);
         }
     }
 }
