@@ -4,7 +4,7 @@ Last updated: 2026-12-26
 
 You power through a crowd to get things done before time runs out. This spec covers what the player does, how a run is won and scored, and what has to be in place so later ideas fit without rebuilding the game.
 
-The tone is Crazy Taxi: fast, hectic and a bit ridiculous. It isn't a crowd simulator, and it isn't an endless runner: the player goes where they like, and can stop or turn back. Anything added has to make the game more fun or more challenging.
+The tone is Crazy Taxi: fast, hectic and a bit ridiculous. The comedy comes from the situation and how the crowd reacts, never from the way anyone walks or runs. It isn't a crowd simulator, and it isn't an endless runner: the player goes where they like, and can stop or turn back. Anything added has to make the game more fun or more challenging.
 
 Values marked *starting target* are guesses that only playing can settle. Everything else is decided.
 
@@ -42,7 +42,7 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 ## Movement and momentum
 
 - **It answers at once.** Starting, stopping and turning feel immediate, even where that's less realistic.
-- **The player goes at a power walk,** not a run: running isn't allowed in a theme park. The faster they go, the more exaggerated it gets. This has to look funny rather than broken, so it's tried first.
+- **The player walks, then runs.** They set off at a brisk walk, break into a jog as momentum builds, and run flat out at top speed. It looks natural at every speed, with nothing exaggerated for laughs.
 - **Momentum builds by itself** while the player keeps moving without bumping anyone.
 - **Close calls add more.** Passing someone closely at speed, without touching, gives a small push.
 - **Gentle turns are free.** Turning right round, stopping and bumping lose momentum.
@@ -53,6 +53,7 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 | Speed when starting out | 2.5 m/s |
 | Top speed | 5.5 m/s |
 | Time to reach it with no close calls | 6 s |
+| Walking becomes running at | About 3 m/s |
 | Close call | Within 0.4 m, at more than half of top speed |
 | Close call adds | 0.3 m/s |
 
@@ -187,7 +188,7 @@ All four run in the game's fixed steps, use the run's named random streams, and 
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | The feel: movement, momentum, power walk, shout, bumps, the three slapstick levels and basic sound, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
+| 1 | The feel: movement, momentum, walking and running, shout, bumps, the three slapstick levels and basic sound, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
 | 2 | A run: checklist, clock, markers, a plain finish, score and difficulty | People want another go |
 | 3 | The first set map: the loop, map boards and the opening map | The order of stops is a real choice |
 | 4 | The theme park's finish: the coaster, its line and the photo | |
@@ -215,6 +216,5 @@ Also later: choosing a character, voices and music, accounts, and online leaderb
 | Question | Settled by |
 | --- | --- |
 | How ridiculous the reactions are | Comparing the three levels while playing |
-| Whether the power walk is funny | Step 1 |
 | The oldest phone the game supports | Trying the thickest crowd on an older phone |
 | Whether players get lost without a minimap | Step 3. If they do, the next thing to try is a small ring with dots on it |
