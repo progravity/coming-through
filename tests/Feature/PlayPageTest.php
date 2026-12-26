@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Vite;
 
 test('the game page is public and carries what the player sees', function () {
@@ -43,4 +44,24 @@ test('the built game is served in place of the dev server when only the build sh
 
     expect(Vite::hotFile())->not->toBe(public_path('hot'))
         ->and(Vite::isRunningHot())->toBeFalse();
+});
+
+test('phone testing serves its own build, not the one players get', function () {
+    $directory = public_path('phone-build-test');
+    File::ensureDirectoryExists($directory);
+    File::put($directory.'/manifest.json', json_encode([
+        'resources/js/game/main.ts' => ['file' => 'assets/main-phone.js', 'src' => 'resources/js/game/main.ts', 'isEntry' => true],
+        'resources/css/game.css' => ['file' => 'assets/game-phone.css', 'src' => 'resources/css/game.css', 'isEntry' => true],
+    ]));
+    File::put($directory.'/fonts-manifest.json', json_encode(['version' => 1, 'families' => ['figtree' => ['family' => 'Figtree', 'variants' => []]], 'preloads' => []]));
+    config(['app.use_build' => true, 'app.build_directory' => 'phone-build-test']);
+    (new AppServiceProvider(app()))->boot();
+
+    try {
+        $response = $this->get(route('play'));
+    } finally {
+        File::deleteDirectory($directory);
+    }
+
+    $response->assertOk()->assertSee('phone-build-test/assets/main-phone.js', false);
 });

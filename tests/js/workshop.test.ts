@@ -55,7 +55,7 @@ function open(tools: Partial<WorkshopTools> = {}) {
         workers.push(worker);
         return worker as unknown as Worker;
     };
-    const workshop = new Workshop({ startWorker, workers: 2, newCanvas, takePictures: everyTriangle, ...tools });
+    const workshop = new Workshop({ startWorker, workers: 2, newCanvas, photographer: { take: everyTriangle }, ...tools });
     const make = (more: { simpler?: boolean; wanted?(): boolean } = {}) => workshop.make({ recipe: RECIPE, close: false, simpler: false, ...more });
     return { workshop, workers, make };
 }
@@ -89,7 +89,7 @@ test('several workers build at once, and everyone gets the person they asked for
 });
 
 test('a worker begins the next person while the first has their pictures taken, but never holds more than two', async () => {
-    const { workers, make } = open({ workers: 1, takePictures: () => new Promise(() => {}) });
+    const { workers, make } = open({ workers: 1, photographer: { take: () => new Promise(() => {}) } });
     for (let i = 0; i < 3; i++) { void make({ simpler: true }); }
     const [worker] = workers;
     const loose = loosen(SHAPE);

@@ -61,11 +61,14 @@ return [
     |
     | When this is on, pages always use the assets from `npm run build`, even
     | while a Vite dev server is running or has left public/hot behind. It is
-    | how `composer run phone` serves the built game to a phone.
+    | how `composer run phone` serves the built game to a phone. The folder is
+    | the one in public/ to take them from then: that command has its own.
     |
     */
 
     'use_build' => (bool) env('VITE_USE_BUILD', false),
+
+    'build_directory' => env('VITE_BUILD_DIRECTORY', 'build'),
 
     /*
     |--------------------------------------------------------------------------

@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.use_build')) {
             // A file that is never there, in place of public/hot.
             Vite::useHotFile(storage_path('framework/no-dev-server.hot'));
+            Vite::useBuildDirectory(config('app.build_directory'));
         }
     }
 

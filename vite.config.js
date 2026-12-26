@@ -38,6 +38,8 @@ export default defineConfig({
                 'resources/js/game/labs/places.ts',
                 'resources/js/game/labs/crowd.ts',
             ],
+            // `composer run phone` builds into a folder of its own.
+            buildDirectory: process.env.VITE_BUILD_DIRECTORY || 'build',
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

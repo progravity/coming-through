@@ -4,7 +4,7 @@ import { type Material, Vector4 } from 'three';
 import type { Device, GameOptions } from './options.ts';
 import { makeInkMaterial } from './people/material.ts';
 import { assemble, type Light } from './people/person.ts';
-import type { LooseTriangles, PersonParts, Pictures } from './people/person-parts.ts';
+import type { PersonParts } from './people/person-parts.ts';
 import type { Recipe } from './people/recipe.ts';
 import { Photographer } from './people/pictures.ts';
 import { type Order, workersFor, Workshop } from './people/workshop.ts';
@@ -31,8 +31,8 @@ export interface World {
     park: Park;
     /** Where people are built. */
     workshop: Workshop;
-    /** Takes pictures of someone that show which of their triangles can be seen. */
-    takePictures(loose: LooseTriangles): Promise<Pictures>;
+    /** Finds out which of someone's triangles can be seen. */
+    photographer: Photographer;
     inkMaterial: Material;
     /** What people and the park are built with. */
     studio: Light & ParkStudio;
@@ -69,8 +69,7 @@ export function makeWorld(viewport: HTMLElement, { device, look }: GameOptions):
     const screen = new Screen(viewport);
     const photographer = new Photographer(screen.renderer);
     const { hardwareConcurrency: cores, deviceMemory: memory } = navigator as Navigator & { deviceMemory?: number };
-    const takePictures = (loose: LooseTriangles) => photographer.take(loose);
-    const workshop = new Workshop({ startWorker: startPersonWorker, workers: workersFor({ cores, memory, phone: device.phone }), newCanvas, takePictures });
+    const workshop = new Workshop({ startWorker: startPersonWorker, workers: workersFor({ cores, memory, phone: device.phone }), newCanvas, photographer });
     const stage = new Stage(viewport, screen.renderer.domElement);
     stage.plaza.add(park.group);
     const cast = new Cast(stage, { inkMaterial, newCanvas, look });
@@ -82,7 +81,7 @@ export function makeWorld(viewport: HTMLElement, { device, look }: GameOptions):
         cast,
         park,
         workshop,
-        takePictures,
+        photographer,
         inkMaterial,
         studio,
         seeThrough,

@@ -52,7 +52,7 @@ const footNow = ({ planted, plant, yaw, base, pitch, toe, air, airHeight, airYaw
 const TILE_SIZE = 512;
 
 /** The code itself, for the scripts that take fingerprints. */
-function code({ assemble, buildPersonNow, takePictures, inkMaterial, screen, studio, workshop }: World) {
+function code({ assemble, buildPersonNow, photographer, inkMaterial, screen, studio, workshop }: World) {
     const makeTestActor = (body: ActorBody, own: Random) => makeActor(body, inkMaterial, own, own);
     return {
         renderer: screen.renderer,
@@ -63,7 +63,7 @@ function code({ assemble, buildPersonNow, takePictures, inkMaterial, screen, stu
         assemble,
         workshop,
         /** Builds people as they're built where there are no workers. */
-        workshopHere: new Workshop({ startWorker() { throw new Error('No workers.'); }, workers: 1, newCanvas: studio.newCanvas, takePictures }),
+        workshopHere: new Workshop({ startWorker() { throw new Error('No workers.'); }, workers: 1, newCanvas: studio.newCanvas, photographer }),
         doing,
         makeActor: makeTestActor,
         moves: {

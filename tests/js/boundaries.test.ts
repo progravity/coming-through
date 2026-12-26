@@ -44,6 +44,12 @@ test('nothing in the game uses the labs', () => {
     }
 });
 
+test('only the start-up code uses the code that measures the game', () => {
+    const users = (readdirSync(GAME, { recursive: true }) as string[]).filter((name) => name.endsWith('.ts') && !name.startsWith('measuring/')
+        && /['"][^'"]*\bmeasuring\//.test(withoutComments(readFileSync(new URL(name, GAME), 'utf8'))));
+    assert.deepEqual(users, ['main.ts']);
+});
+
 test('the game is all TypeScript', () => {
     const others = (readdirSync(GAME, { recursive: true }) as string[]).filter((name) => /\.[cm]?jsx?$/.test(name));
     assert.deepEqual(others, []);

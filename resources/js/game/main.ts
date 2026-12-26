@@ -2,6 +2,7 @@
 // is in promenade.ts and the folders beside it.
 import { makeStreams } from './core/rng.ts';
 import { prepareRun, rollPlayer } from './dress-crowd.ts';
+import { Measuring } from './measuring/measuring.ts';
 import { addFrameRate, addOptionsMenu } from './options-menu.ts';
 import { browserStorage, GameOptions } from './options.ts';
 import { Promenade } from './promenade.ts';
@@ -12,7 +13,7 @@ import { rng } from './shared/seeded-random.ts';
 import type { ActorBody } from './stage/actor.ts';
 import { addControls } from './stage/controls.ts';
 import { PlayDisplay } from './stage/display.ts';
-import { FrameLoop } from './stage/frame-loop.ts';
+import { type FrameCalls, FrameLoop } from './stage/frame-loop.ts';
 import { Graphics } from './stage/graphics.ts';
 import { makeWorld, readDevice } from './world.ts';
 
@@ -31,6 +32,9 @@ const { cast, park, screen, stage } = world;
 const promenade = new Promenade(world);
 const graphics = new Graphics(options, { park, stage, screen, cast, paintsAtOnce: test });
 const display = new PlayDisplay(findElement('hud'), findElement('hint'));
+
+/** Only in the build that `composer run phone` makes: it measures itself. Every other build leaves the code for that out. */
+const measuring = import.meta.env.VITE_MEASURE_TO ? new Measuring(import.meta.env.VITE_MEASURE_TO, world, { promenade, options, run }) : null;
 
 /** The people the crowd is made up of. */
 const bodies: ActorBody[] = [];
@@ -70,7 +74,7 @@ function step(seconds: number): void {
 
 const draw = () => screen.draw(stage);
 
-const loop = new FrameLoop({
+const frames: FrameCalls = {
     frame(_dt, real) {
         meter?.(real);
         promenade.shakes = graphics.look.shake;
@@ -86,7 +90,8 @@ const loop = new FrameLoop({
         return true;
     },
     rate: (rate) => screen.adapt(rate, graphics.look.sharpness === null),
-});
+};
+const loop = new FrameLoop(measuring ? measuring.watch(frames) : frames);
 
 async function open(): Promise<void> {
     stage.show('park');
@@ -96,14 +101,19 @@ async function open(): Promise<void> {
     const streams = makeStreams(run.seed);
     const recipe = rollPlayer();
     const player = world.workshop.make({ recipe, close: false, simpler: false });
-    await prepareRun(world, streams, bodies, { tell: (share) => busy.show('Getting the park ready', share) });
+    await prepareRun(world, streams, bodies, {
+        tell: (share) => busy.show('Getting the park ready', share),
+        said: (message) => measuring?.reach(message || 'The park was there'),
+    });
     const parts = await player;
+    measuring?.reach('Everyone and the park were there');
     world.workshop.close();
     promenade.fill(bodies, run.people, streams);
     join(world.assemble(recipe, parts!));
     busy.hide();
     addOptionsMenu(options, hold, run);
     meter = addFrameRate(options);
+    measuring?.ready();
 }
 
 addControls({

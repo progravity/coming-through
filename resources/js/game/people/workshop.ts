@@ -42,9 +42,7 @@ export interface WorkshopTools {
     workers: number;
     newCanvas(size: number): HTMLCanvasElement;
     /** Takes pictures from all around that show which triangles can be seen. */
-    takePictures(loose: LooseTriangles): Promise<Pictures>;
-    /** Told how long each person took. */
-    timed?(took: Took): void;
+    photographer: { take(loose: LooseTriangles): Promise<Pictures> };
 }
 
 interface Job extends Order {
@@ -82,7 +80,7 @@ export function workersFor({ cores = 2, memory = 8, phone }: { cores?: number; m
 
 export class Workshop {
     private readonly tools: WorkshopTools;
-    private readonly painter: Painter<HTMLCanvasElement>;
+    readonly painter: Painter<HTMLCanvasElement>;
     private hands: Hand[] = [];
     /** Not begun yet, in the order they were asked for. */
     private queue: Job[] = [];
@@ -93,10 +91,17 @@ export class Workshop {
     private closing: ReturnType<typeof setTimeout> | undefined;
     /** How many people had to be built on the page after all. */
     madeHere = 0;
+    /** Told how long each person took a worker, by a build that measures itself. */
+    timed: ((took: Took) => void) | null = null;
 
     constructor(tools: WorkshopTools) {
         this.tools = tools;
         this.painter = new Painter(tools.newCanvas);
+    }
+
+    /** How many workers it uses. */
+    get size(): number {
+        return this.alone ? 0 : this.tools.workers;
     }
 
     /** Builds someone. They may be finished in any order. null if they were no longer wanted. */
@@ -194,7 +199,7 @@ export class Workshop {
                 break;
             case 'done':
                 hand.jobs.delete(job.id);
-                this.tools.timed?.(message.took);
+                this.timed?.(message.took);
                 this.finish(job, message.parts);
                 break;
             case 'failed':
@@ -206,7 +211,7 @@ export class Workshop {
 
     private async look(hand: Hand, job: Job, loose: LooseTriangles): Promise<void> {
         try {
-            const pictures = await this.tools.takePictures(loose);
+            const pictures = await this.tools.photographer.take(loose);
             if (hand.jobs.has(job.id)) { this.ask(hand, { kind: 'pictures', id: job.id, pictures }, [pictures.buffer]); }
         } catch (reason) {
             hand.jobs.delete(job.id);
@@ -259,7 +264,7 @@ export class Workshop {
             await new Promise<void>((next) => { setTimeout(next, 0); });
             const parts = this.makeHere(recipe, close);
             if (simpler) {
-                const pictures = await this.tools.takePictures(loosen(parts.shape));
+                const pictures = await this.tools.photographer.take(loosen(parts.shape));
                 parts.simpler = simplify(parts.shape, markSeen(pictures, parts.shape), LEVEL_TRIANGLES);
             }
             resolve(parts);

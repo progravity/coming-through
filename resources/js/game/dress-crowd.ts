@@ -19,8 +19,8 @@ export interface Preparing {
     tell(share: number): void;
     /** Whether to go on. */
     wanted?(): boolean;
-    /** Told what's being built in the park. */
-    say?(message: string): void;
+    /** Told what's being built in the park, and an empty message at the end. */
+    said?(message: string): void;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface Preparing {
  * however many are there. It stops, and says false, as soon as they're no longer `wanted`.
  */
 export async function prepareRun(
-    { assemble, park, workshop }: World, { recipe }: Streams, bodies: ActorBody[], { tell, wanted = () => true, say = () => {} }: Preparing,
+    { assemble, park, workshop }: World, { recipe }: Streams, bodies: ActorBody[], { tell, wanted = () => true, said = () => {} }: Preparing,
 ): Promise<boolean> {
     let dressed = bodies.length;
     let built = 0;
@@ -46,7 +46,7 @@ export async function prepareRun(
     });
     // three.js draws materials in the order they were made: the park's first, then each person's in turn, whoever was finished first
     await Promise.all([
-        park.build(say, { progress: (share) => { built = share; report(); } }),
+        park.build(said, { progress: (share) => { built = share; report(); } }),
         ...orders.map(({ parts }) => parts),
     ]);
     for (const { who, parts } of orders) {

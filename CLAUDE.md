@@ -65,8 +65,13 @@ Outlines and Savings aren't in the address.
   running it for this site. Without a dev server the page uses the last `npm run build`.
 - **On a phone:** run `composer run phone` and open the address it prints on a phone on the same network. It builds the game and serves
   the built files, without Vite, so it's also the fair way to judge speed. It can run beside a dev server, ignores `public/hot`, and
-  leaves nothing behind when stopped with Ctrl+C. Run it again to see a change. macOS may ask to allow incoming connections for `php`
-  the first time. Set `VITE_LAN_HOST` when the Mac has more than one address.
+  leaves nothing behind when stopped with Ctrl+C but the measurements. Run it again to see a change. macOS may ask to allow incoming
+  connections for `php` and `node` the first time. Set `VITE_LAN_HOST` when the Mac has more than one address.
+- **How it runs on that phone:** the game that `composer run phone` serves measures itself: the device, how long each part of loading
+  took, and for every 10 seconds of play the frame rate, the slowest frames, what each frame's time went on, triangles, sharpness and
+  options. It's printed in that terminal and added to `storage/phone-measurements.jsonl`, which git ignores. Only that build has the
+  code, in `measuring/`: `VITE_MEASURE_TO` puts it in, and `tests/js/measurements.test.ts` checks that no other build has any of it.
+  It's built into `public/phone-build-<port>` (`VITE_BUILD_DIRECTORY`), never `public/build`. Never set `VITE_MEASURE_TO` for a deployment.
 - **On a phone, with changes showing at once:** `composer run dev:lan`, then `http://<this Mac's LAN IP>:8000/play`. Stop any other dev
   server for the site first, including one Herd started, because two of them fight over `public/hot`. It opens the dev server to
   everyone on the network, so use it only on a network you trust. It refuses to start with a Vite+ older than 1.5.1, which let anyone
@@ -94,7 +99,7 @@ Outlines and Savings aren't in the address.
     macOS and Linux too, so shapes at every detail level, and movement, are only checked on a Mac
     (`tests/js/people/recorded-on-a-mac.ts`).
   - `node scripts/people-fingerprints.mjs` checks the real textures and detail levels in headless Chrome,
-    in about 20 seconds, with the site running. Run it after any change to `people/` or `shared/`. It
+    in about 10 seconds, with the site running. It builds everyone twice, in background workers and on the page, and both must match. Run it after any change to `people/` or `shared/`. It
     compares with `scripts/people-fingerprints.json`, recorded on James's Mac. Another machine or Chrome
     version may differ for the same code: there, record from the older code first with `--record`.
 - **People must keep moving exactly the same** too. 40 routines, in `tests/js/people/routines.ts`, put
@@ -156,8 +161,12 @@ The app is the Livewire starter kit, plus:
   start with `resources/css/game/shared.css`: colors, font, the view and the message while something is built.
 - `resources/js/game/main.ts`: the start-up code that puts the game together.
 - `resources/js/game/world.ts`: what the game and the labs both start with: the stage, the cast, the park and what people are built
-  with. Keep the order they're made in. `dress-crowd.ts` builds the people a crowd is made up of, and the player.
+  with. Keep the order they're made in. `dress-crowd.ts` says who is in a crowd and who the player is, and builds the park and the
+  people side by side.
+- `resources/js/game/start-worker.ts`: starts a background worker that builds people. A dev server has another address than the page,
+  which needs a detour.
 - `resources/js/game/test-hooks.ts`: `window.D`, for `?test=1`.
+- `resources/js/game/measuring/`: measures loading and play, for `composer run phone` only. Only `main.ts` may import from it.
 - `resources/js/game/labs/`: the labs. Nothing outside it may import from it, so players never download it;
   `tests/js/boundaries.test.ts` checks.
   - `people.ts`, `places.ts` and `crowd.ts` are the entries, one for each lab. `benchmark.ts` is the Crowd lab's.
@@ -194,13 +203,16 @@ The app is the Livewire starter kit, plus:
     graphics options.
 - `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
   `world.ts` passes in what it needs. Each file starts with a comment saying what it does.
-  - `person.ts` is the way in: `buildPerson(recipe, studio, close)`. `shape.ts` builds the shape and
-    `paint-person.ts` paints the texture. `rig.ts` hangs them on bones, and `detail-levels.ts` adds the
-    simpler versions for the crowd, using `simplify.ts`.
+  - `workshop.ts` is the way in: `new Workshop(…).make({ recipe, close, simpler })` builds someone's parts in one of several background
+    workers, and `assemble` in `person.ts` puts them together on the page. See "Building people in the background" below.
+  - `shape.ts` builds the shape and `paint-person.ts` paints the texture. `pictures.ts` has the graphics chip show which triangles can
+    be seen, and `simplify.ts` makes the simpler versions for the crowd from that. `person-geometry.ts` and `detail-levels.ts` turn
+    them into what three.js draws, and `rig.ts` hangs that on bones.
+  - `person-parts.ts` is what the page and the workers share, and `person-worker.ts` is what a worker runs.
   - Choosing: `recipe.ts` (rolling who someone is and what they wear), `body-types.ts`, `wardrobe.ts`.
   - Shape: `cage.ts` and `person-mesh.ts` (coarse cages, smoothed into one mesh), `skeleton.ts`,
     `body.ts`, `body-cage.ts`, `hand.ts`, `bare-skin.ts`, `head.ts`, `hair.ts`, `beard.ts`, `upper.ts`,
-    `lower.ts`, `shoes.ts`, `hats.ts`, `glasses.ts`, `bags.ts`, and `parts.ts` for shapes they share.
+    `lower.ts`, `shoes.ts`, `hats.ts`, `glasses.ts`, `bags.ts` (with `cloth-surface.ts`, for laying straps), and `parts.ts` for shapes they share.
   - Painting: `atlas.ts` (where everything is on the texture), `garment-areas.ts`, `paint-cloth.ts`,
     `paint-face.ts`, `paint-hair.ts`, `paint-upper.ts`, `paint-lower.ts`, `material.ts`.
 - `resources/js/game/people/movement/`: moving one person. Each body has random numbers of its own, for blinks,
@@ -235,7 +247,7 @@ The app is the Livewire starter kit, plus:
   - `materials.ts`, `material.ts`, `ground-shadow.ts`, `levels.ts`, `moving-copies.ts` and `showcase.ts` are
     how it's drawn; the Places lab uses `showcase.ts`, and `spinner.ts` is a cart's spinning part. Keep the order in `materials.ts`: three.js draws in that order.
 - `resources/js/game/shared/`: what the other folders share: `math.ts`, `vectors.ts`, `colors.ts`,
-  `canvas.ts`, `element.ts` (making and finding elements on the page), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
+  `canvas.ts`, `element.ts` (making and finding elements on the page), `busy.ts` (the message and bar while something is built), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
   `seeded-random.ts`, the seeded random function that people and the park are rolled with. Changing that
   to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
@@ -243,7 +255,7 @@ The app is the Livewire starter kit, plus:
 - `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
 - `resources/js/game/core/`: what makes runs repeatable. `rng.ts` is seeded random numbers, `dmath.ts` math that
   gives the same bits everywhere, `time.ts` the fixed steps and the clock that hands them out, and `hash.ts` hashes for checks.
-- `scripts/phone.mjs` is `composer run phone`, and `scripts/lan.ts` finds this Mac's address and refuses an unsafe Vite+. `app.use_build`
+- `scripts/phone.mjs` is `composer run phone`, `scripts/measurements.ts` receives what phones measure, and `scripts/lan.ts` finds this Mac's address and refuses an unsafe Vite+. `app.use_build`
   (`VITE_USE_BUILD`) makes Laravel ignore a dev server; `AppServiceProvider` does it.
 - `scripts/check-determinism.mjs`: the determinism check. `scripts/measure-crowd.mjs` measures how the crowd behaves. `scripts/record-places.mjs` records the
   park for `npm test`. `scripts/chrome.mjs` runs headless Chrome for the
@@ -253,6 +265,21 @@ The app is the Livewire starter kit, plus:
   check); `tests/Feature/PlayPageTest.php` tests the play page and `LabPagesTest.php` the labs.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
+
+## Building people in the background
+
+Loading should take at most 10 seconds on a phone and 3 on a computer. Most of it is building people, so that's shared out:
+
+- **Nothing a worker runs may use the page or import three.js's drawing code.** Only `Color` comes from three.js there. `shape.ts`,
+  `simplify.ts` and everything under them work on plain arrays, which are moved between threads, never copied.
+- **The order people are put together in is fixed**, whoever is finished first: the park's materials, then each person in turn, then
+  the player. three.js draws in the order materials were made.
+- **Workers only paint if it comes out the same.** Chrome paints clips with hard edges in a worker, which shows around the eyes, so
+  there the page paints. Safari paints the same in both. `person-worker.ts` finds out by painting one edge.
+- **There's always a way without workers.** If they can't be started, or one breaks or goes silent, the page builds whoever is left.
+  `tests/js/workshop.test.ts` checks all of that.
+- `workersFor` decides how many there are: one core is left for the page, and at most 4 on a phone, 6 on a computer, or 2 with little memory.
+- Keep the built-in `Math.hypot` where it's used: browsers round it differently, so replacing it changes people on some of them.
 
 ## Adding an object to the park
 
