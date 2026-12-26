@@ -4,7 +4,7 @@ Last updated: 2026-12-26
 
 You power through a crowd to get things done before time runs out. This spec covers what the player does, how a run is won and scored, and what has to be in place so later ideas fit without rebuilding the game.
 
-The tone is Crazy Taxi: fast, hectic and a bit ridiculous. The comedy comes from the situation and how the crowd reacts, never from the way anyone walks or runs. It isn't a crowd simulator, and it isn't an endless runner: the player goes where they like, and can stop or turn back. Anything added has to make the game more fun or more challenging.
+The tone is Crazy Taxi: fast and hectic. **Natural first, funny second:** the comedy comes from the situation, someone rushing through a packed park, and from what people say and how they look at it. Nobody moves in an exaggerated way. It isn't a crowd simulator, and it isn't an endless runner: the player goes where they like, and can stop or turn back. Anything added has to make the game more fun or more challenging.
 
 Values marked *starting target* are guesses that only playing can settle. Everything else is decided.
 
@@ -42,18 +42,26 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 ## Movement and momentum
 
 - **It answers at once.** Starting, stopping and turning feel immediate, even where that's less realistic.
-- **The player walks, then runs.** Pushing the thumb only a little gives a walk. Otherwise they set off at a jog and run flat out at top speed. It looks natural at every speed, with nothing exaggerated for laughs.
+- **The player goes through five stages,** from a normal walk to a sprint, in one smooth build. Each looks like an ordinary person moving at that speed.
+- **The walking stages pass in about a second,** so setting off never feels slow. Pushing the thumb only part of the way keeps to a slower stage.
+- **The stages show momentum,** so there's no meter on the screen. Losing momentum drops the player back a stage or more.
 - **Momentum builds by itself** while the player keeps moving without bumping anyone.
 - **Close calls add more.** Passing someone closely at speed, without touching, gives a small push.
 - **Gentle turns are free.** Turning right round, stopping and bumping lose momentum.
 - **The camera pulls back a little** as speed builds, by the same amount on every device.
 
+| Stage (*starting targets*) | Speed | Reached after |
+| --- | --- | --- |
+| Normal walk | 1.4 m/s | At once |
+| Brisk walk | 2 m/s | 0.5 s |
+| Slow jog | 2.5 m/s | 1 s |
+| Run | 4 m/s | 3 s |
+| Sprint | 6.5 m/s | 7 s |
+
+Walking becomes running at about 2.2 m/s.
+
 | Value | Starting target |
 | --- | --- |
-| Speed when starting out | 2.5 m/s |
-| Top speed | 5.5 m/s |
-| Time to reach it with no close calls | 6 s |
-| Walking becomes running at | About 2.2 m/s |
 | Close call | Within 0.4 m, at more than half of top speed |
 | Close call adds | 0.3 m/s |
 
@@ -70,22 +78,13 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 | Reach | 8 m ahead, in a widening wedge |
 | Recharge | 4 s |
 
-## Bumps and slapstick
+## Bumps and reactions
 
 - A bump costs momentum and never ends a run. It has to hurt enough that charging straight through is a bad way to play.
 - Brushes slow the player slightly, and don't count as bumps.
 - The strengths of a bump in the [Crowd Spec](crowd.md) were set for walking pace, and get tuned again for these speeds.
 - **Nobody is hurt.** Once children and older people are in the crowd, they always get out of the way in time.
-
-How far people's reactions go has three levels, so they can be compared while playing. **Light is the default until that's been done.**
-
-| Level | What people do |
-| --- | --- |
-| Calm | What they do today: stagger, gesture, complain |
-| Light | Hop aside from someone charging at them, spin half round when bumped, flail to keep their balance |
-| Big | Leap clear, spin right round, drop what they're carrying |
-
-The level only changes how a reaction looks, never where anyone ends up or how a run plays.
+- **Reactions start from what people do today:** they stagger, gesture and complain. Anything more is small, such as a quick step aside or a startled look, and is added one at a time, so each can be judged by itself. Nobody leaps, spins round or falls over.
 
 ## A run
 
@@ -188,7 +187,7 @@ All four run in the game's fixed steps, use the run's named random streams, and 
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | The feel: movement, momentum, walking and running, shout, bumps, the three slapstick levels and basic sound, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
+| 1 | The feel: movement, momentum, the five stages, shout, bumps, reactions and basic sound, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
 | 2 | A run: checklist, clock, markers, a plain finish, score and difficulty | People want another go |
 | 3 | The first set map: the loop, map boards and the opening map | The order of stops is a real choice |
 | 4 | The theme park's finish: the coaster, its line and the photo | |
@@ -215,6 +214,7 @@ Also later: choosing a character, voices and music, accounts, and online leaderb
 
 | Question | Settled by |
 | --- | --- |
-| How ridiculous the reactions are | Comparing the three levels while playing |
+| Which reactions to add | Trying them one at a time |
+| Whether 6.5 m/s is too fast to weave through a crowd | Step 1 |
 | The oldest phone the game supports | Trying the thickest crowd on an older phone |
 | Whether players get lost without a minimap | Step 3. If they do, the next thing to try is a small ring with dots on it |
