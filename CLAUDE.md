@@ -24,7 +24,7 @@ puts the game together and starts it.
 - `/play?seed=<number or word>` repeats a run, and every other visit gets a new seed. `&people=<1 to 300>` sets how many
   people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
   The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this.
-- `/play?tune=1` adds a panel of sliders that adjust the numbers in `player/tuning.ts` while playing: speed, handling, close calls,
+- `/play?tune=1` adds a panel of sliders that adjust numbers while playing: speed, handling, the shout, momentum kept, close calls,
   and the camera. It shows the speed now and the name of its stage. "Copy values" copies them as text. Nothing is saved: reloading
   puts them back. Only that address downloads it.
 - `?test=1`, on `/play` and the labs, stops the animation loop and exposes `window.D`, for
@@ -126,7 +126,7 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   that decides what happens next. `figure.test.ts` checks that what's drawn between steps is smooth.
 - **The crowd and the player must keep doing exactly the same** too. Seven runs, in `tests/js/crowd/runs.ts`, have
   60 to 300 people on their own, and a player who walks everywhere, along the edges and into people from every
-  side. What was recorded is a hash of everything about everyone every five seconds.
+  side, and who shouts. What was recorded is a hash of everything about everyone every five seconds.
   The same rule applies: find out why, don't record again, unless changing what they do is what was asked for.
   - There is **one recording for everything**, `tests/js/crowd/recordings.json`. Apple, Intel and every browser must match it.
   - `npm test` checks them, a file for each run. `tests/js/crowd/scene.ts` is the whole game in Node, without the page or paint.
@@ -143,6 +143,10 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   moments of a stride they check that nothing jumps, legs don't cross, planted feet don't slide or twist, and hips don't sink.
   `tests/js/people/watch.ts` does the measuring, `played.ts` is the player with their body on open ground, and `plans.ts` has them do
   something planned.
+- **The shout and getting past people have their rules** in `shout.test.ts` (who hears it, what they do, recharging), `getting-past.test.ts`
+  (bumps, tight groups of every shape, following someone slower), `close-call-look.test.ts` and `effects.test.ts`.
+  `sprint-*.test.ts` sprint straight ahead over 20 seeds with 100 and 200 people: people may never hold the player below a walk for more than
+  0.3 seconds. `tests/js/crowd/gathering.ts` puts people just where a test wants them, and `sprint.ts` does and measures the sprints.
 - **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
   never pass through anything at top speed. `stages.test.ts` has the curve that speed builds along, wherever the sliders are, and the
   thumb's limits. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
@@ -208,6 +212,9 @@ The app is the Livewire starter kit, plus:
     people they walk with. `stops.ts` decides when a party stops and what it does there, `party-walk.ts` moves the party
     and `person-walk.ts` the people in it. `attention.ts` is where they look and what their hands do, and `reactions.ts`
     what they do about a bump.
+  - `tasks.ts` is the one thing each person is doing: walking, pausing or stepping aside. Something new for people to do is another task
+    there, and `person-walk.ts` moves them by it. `step-aside.ts` is making way for the shout, and `room.ts` how much room there is beside someone.
+    Someone who steps aside or is shoved has a `stopsAt`, so that their feet end up under them.
   - `surroundings.ts` keeps the crowd around the player, `neighbors.ts` finds who is near whom, and `solids.ts` keeps
     people out of solid things.
 - `resources/js/game/player/`: what the player does.
@@ -216,8 +223,13 @@ The app is the Livewire starter kit, plus:
   - `stages.ts` has the five stages, from a normal walk to a sprint, and the smooth curve through them that speed builds along. Stages
     are only names for points on it: nothing may change in steps from one to the next. `thumbLimit` is how fast a thumb pushed partway
     lets them go.
-  - `momentum.ts` builds speed along that curve, from wherever on it they are, and has close calls. `announcements.ts` lists what the player announces: bumps
-    and close calls.
+  - `momentum.ts` builds speed along that curve, from wherever on it they are, and has close calls. `announcements.ts` lists what the player announces: bumps,
+    close calls and shouts.
+  - `effects.ts` is the one way to affect the player for a while: a named effect on speed and turning that wears off, and never adds up. Stumbling is
+    the only one so far.
+  - `shout.ts` is "Coming through!": who hears it, and recharging. What people do about it is in `crowd/step-aside.ts`.
+  - `squeeze.ts` gets the player past people: whoever is in the way gives way, a little at a time, and moves others along. Nobody may hold the
+    player up, be passed through, or be pushed into anything solid. `sides.ts` says which side someone gives way to.
   - `player.ts` says what is kept about them, and `player-step.ts` moves them on. `input.ts` is what's asked for,
     `steering.ts` how the path bends, `obstacles.ts` what's in the way, `bumps.ts` bumping into people, `lines.ts` what
     people say, and `view.ts` which way the camera faces, which decides what "forward" means.
@@ -227,9 +239,10 @@ The app is the Livewire starter kit, plus:
   - `stage.ts` is the scene, light and camera, `screen.ts` draws it and lowers sharpness when the game is slow,
     `frame-loop.ts` measures how long frames take, and `player-camera.ts` puts the camera behind the player.
   - `cast.ts` is everyone on stage and how often their bodies move, `actor.ts` one of them, and `detail.ts` who is seen
-    and at which detail level. `blob-shadows.ts`, `phones.ts` and `bubbles.ts` draw what goes with them. Keep the order
+    and at which detail level. `blob-shadows.ts`, `phones.ts` and `bubbles.ts` draw what goes with them, and `shout-ring.ts` the ring that shows the shout recharging. Keep the order
     they're made in, as with `places/materials.ts`.
-  - `controls.ts` is keys, mouse and touch, `display.ts` the distance, bumps and hint, and `graphics.ts` applies the
+  - `controls.ts` is keys, mouse and touch: Space shouts, and so does a second finger the moment it goes down, or a quick tap. Only a
+    mouse or trackpad drags the camera. `display.ts` is the distance, bumps and hint, and `graphics.ts` applies the
     graphics options.
 - `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
   `engine.ts` passes in what it needs. Each file starts with a comment saying what it does.
@@ -369,7 +382,7 @@ decides what "forward" means. Only blinks, glances, stray steps and the exact wo
   only on the seed and its name, so one person's rolls never shift another's.
 - **Simulation runs in fixed steps** of `SIM_DT` (`core/time.ts`) and never reads the clock. A slow device does up to
   five steps a frame and then runs slower; no step is ever skipped or stretched.
-- **Listeners can't change the run.** `promenade.announcer` tells them about bumps and close calls once a step is over, with plain
+- **Listeners can't change the run.** `promenade.announcer` tells them about bumps, close calls and shouts once a step is over, with plain
   values only. `player/` and `crowd/` never know who listens.
 - **Rules never read what's drawn**: no actor, bone, camera position, detail level or window size.
 - **Simulation math uses `core/dmath.ts`** for `sin`, `cos`, `atan2`, `asin`, `exp` and `hypot`. The built-in
