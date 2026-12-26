@@ -325,30 +325,37 @@ export class ShapeKit extends MeshBuilder {
         const around = this.simple ? max(5, round((look.around || 16) * fewer)) : look.around || 16;
         const up = this.simple ? max(3, round((look.up || 10) * fewer)) : look.up || 10;
         const meters = tileMeters(look.tile ?? 'plain') || 1;
-        const surface = (u: number, v: number): Vec3 => {
-            const angle = u * TAU;
+        // Every point is worked out along with four around it, for the way it faces. The park has a great many of them, so what a
+        // whole column or row shares is only worked out once.
+        const nearby = 0.012;
+        const column = (u: number) => ({ sideways: sin(u * TAU), forward: cos(u * TAU) });
+        const row = (v: number) => {
             const height = -PI / 2 + v * PI;
-            const x = cos(height) * sin(angle);
             const y = sin(height);
-            const z = cos(height) * cos(angle);
-            const lumps = sin(x * 5 + seed) * sin(y * 4.3 + seed * 2) + sin(z * 5.2 + seed * 3) * 0.8 + 0.6 * sin(x * 9 + y * 8 + seed);
+            return { width: cos(height), y, lumps: sin(y * 4.3 + seed * 2) };
+        };
+        const surface = ({ sideways, forward }: ReturnType<typeof column>, { width, y, lumps: across }: ReturnType<typeof row>): Vec3 => {
+            const x = width * sideways;
+            const z = width * forward;
+            const lumps = sin(x * 5 + seed) * across + sin(z * 5.2 + seed * 3) * 0.8 + 0.6 * sin(x * 9 + y * 8 + seed);
             const size = 1 + lump * lumps;
             return [x * radiusX * size, y * radiusY * size, z * radiusZ * size];
         };
-        const normalAt = (u: number, v: number, row: number): Vec3 => {
-            // every point meets at the poles
-            if (row === 0) { return [0, -1, 0]; }
-            if (row === up) { return [0, 1, 0]; }
-            const nearby = 0.012;
-            return facing(surface(u + nearby, v), surface(u - nearby, v), surface(u, min(1, v + nearby)), surface(u, max(0, v - nearby)));
-        };
+        const columns = Array.from({ length: around + 1 }, (_, i) => {
+            const u = i / around;
+            return { u, here: column(u), right: column(u + nearby), left: column(u - nearby) };
+        });
         const mesh = noTriangles();
         for (let j = 0; j <= up; j++) {
-            for (let i = 0; i <= around; i++) {
-                const u = i / around;
-                const v = j / up;
-                mesh.points.push(surface(u, v));
-                mesh.normals.push(normalAt(u, v, j));
+            const v = j / up;
+            const here = row(v);
+            const above = row(min(1, v + nearby));
+            const below = row(max(0, v - nearby));
+            for (const { u, here: middle, right, left } of columns) {
+                mesh.points.push(surface(middle, here));
+                // every point meets at the poles
+                mesh.normals.push(j === 0 ? [0, -1, 0] : j === up ? [0, 1, 0]
+                    : facing(surface(right, here), surface(left, here), surface(middle, above), surface(middle, below)));
                 mesh.onTile.push([u * max(1, round(TAU * radiusX / meters)), v * PI * radiusY / meters]);
             }
         }
