@@ -58,7 +58,8 @@ Movement is calculated, not played back from clips. That's what lets people stop
 | 3 | 2,300 | 95–210 pixels | About 32 times a second |
 | 4 | 850 | Under 95 pixels | About 21 times a second |
 
-- One 1024×1024 texture per design, and one draw per person.
+- One texture per design: 512×512 in the game, the player included, and 1024×1024 for close-ups in the labs. One draw per person.
+- **Loading:** the game should be ready to play within 3 seconds on a computer and 10 on a phone.
 - 36 designs are generated for each run, from its seed, and reused through the crowd.
 - People off screen aren't posed or drawn, but they keep moving through the park.
 
