@@ -13,7 +13,7 @@ import { makeGround, makeHills, makeSky } from './backdrop.ts';
 import { FAR_RIDES, LOTS, NEAR_RIDES, type RideSpot } from './layout.ts';
 import { setOutPark, type SpinnerSpot } from './set-out.ts';
 import { type PlacedObject, type SectionShapes, Site } from './site.ts';
-import { facingPath, FAR_STRETCH, SECTION, STRETCH } from './stretch.ts';
+import { facingPath, FAR_STRETCH, SECTION, SECTIONS, STRETCH } from './stretch.ts';
 import { Walkable } from './walkable.ts';
 
 const { abs, max, round, sin } = Math;
@@ -77,7 +77,7 @@ export interface BuildCalls {
 }
 
 /** Building the park is this many steps, with a moment for the page after each. */
-const STEPS = LOTS.length + NEAR_RIDES.length + FAR_RIDES.length + 5;
+const STEPS = LOTS.length + SECTIONS * 2 + NEAR_RIDES.length + FAR_RIDES.length + 4;
 
 const nextMoment = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
@@ -145,8 +145,10 @@ export class Park {
         const site = new Site(this.walkable, onPlaced);
         const spinners = await setOutPark(site, { say, pause });
         for (const spot of spinners) { this.addSpinner(spot, materials); }
-        for (const shapes of site.sections) { this.addSection(shapes, materials); }
-        await pause();
+        for (const shapes of site.sections) {
+            this.addSection(shapes, materials);
+            await pause();
+        }
         await say('Starting the rides');
         const shapeOf = rideShapes();
         for (const spot of NEAR_RIDES) {

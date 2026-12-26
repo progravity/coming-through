@@ -63,8 +63,8 @@ interface Hand {
     alarm?: ReturnType<typeof setTimeout>;
 }
 
-/** Someone may wait for their pictures while their worker begins the next person, but no more than that, as each takes up memory. */
-const MOST_BEGUN = 2;
+/** A worker goes on with others while someone waits for their pictures, since the page may be busy. But each takes up memory. */
+const MOST_BEGUN = 3;
 /** A worker that hasn't answered for this long, in milliseconds, is given up on. Building someone takes far less, even on a slow phone. */
 const SILENT_FOR = 20_000;
 /** After a phone has been locked, answers may only just be coming in. So a silent worker gets this much longer. */

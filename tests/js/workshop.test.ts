@@ -88,17 +88,17 @@ test('several workers build at once, and everyone gets the person they asked for
     assert.deepEqual((await Promise.all(orders)).map((parts) => parts!.armNeed), [1, 2, 3]);
 });
 
-test('a worker begins the next person while the first has their pictures taken, but never holds more than two', async () => {
+test('a worker goes on with others while someone has their pictures taken, but never holds more than three', async () => {
     const { workers, make } = open({ workers: 1, photographer: { take: () => new Promise(() => {}) } });
-    for (let i = 0; i < 3; i++) { void make({ simpler: true }); }
+    for (let i = 0; i < 4; i++) { void make({ simpler: true }); }
     const [worker] = workers;
     const loose = loosen(SHAPE);
-    for (const id of [1, 2]) {
+    for (const id of [1, 2, 3]) {
         worker.say({ kind: 'look', id, loose, paints: true });
         worker.say({ kind: 'waiting', id });
     }
 
-    assert.deepEqual(worker.asked.map(({ kind, id }) => `${kind} ${id}`), ['begin 1', 'begin 2']);
+    assert.deepEqual(worker.asked.map(({ kind, id }) => `${kind} ${id}`), ['begin 1', 'begin 2', 'begin 3']);
 });
 
 test('someone the worker cannot paint is painted on the page', async () => {
