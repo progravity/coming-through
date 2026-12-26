@@ -60,9 +60,16 @@ jobs:
         run: composer ci:check
 
   # The game's own suite: type check, the Math.random check, and node --test over tests/js/. Needs
-  # Node only, on the version local development pins in .nvmrc.
+  # Node only, on the version local development pins in .nvmrc. It runs on Linux and on a Mac: the
+  # crowd has to come out the same on both, and people's shapes and movement can only be compared
+  # on a Mac, where they were recorded (tests/js/people/recorded-on-a-mac.ts).
   game:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26]
+
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout code

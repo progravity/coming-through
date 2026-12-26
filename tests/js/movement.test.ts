@@ -4,6 +4,7 @@ import test from 'node:test';
 import { CAST, castName, castRecipe } from './people/cast.ts';
 import { digest } from './people/fingerprint.ts';
 import { moves } from './people/moves.ts';
+import { RECORDED_ON_A_MAC } from './people/recorded-on-a-mac.ts';
 import { chooseActivities, perform, ROUTINES } from './people/routines.ts';
 import { rollOutfit, rollPerson } from '../../resources/js/game/people/recipe.ts';
 import { rng } from '../../resources/js/game/shared/seeded-random.ts';
@@ -18,7 +19,7 @@ interface Recording {
 const file = new URL(`./people/movement.${process.arch}.json`, import.meta.url);
 const recorded: Recording = JSON.parse(readFileSync(file, 'utf8'));
 
-test('everyone still moves exactly the same', async (t) => {
+test('everyone still moves exactly the same', RECORDED_ON_A_MAC, async (t) => {
     assert.deepEqual(ROUTINES.map(({ name }) => name), Object.keys(recorded.routines));
     for (const routine of ROUTINES) {
         await t.test(routine.name, async () => {

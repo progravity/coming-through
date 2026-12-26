@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cast, expected } from './people/expected.ts';
 import { digest, geometryPrint, recipePrint } from './people/fingerprint.ts';
+import { RECORDED_ON_A_MAC } from './people/recorded-on-a-mac.ts';
 import { recordingCanvas } from './people/recording-canvas.ts';
 import { BODY_TYPES } from '../../resources/js/game/people/body-types.ts';
 import { LEVEL_TRIANGLES } from '../../resources/js/game/people/detail-levels.ts';
@@ -48,7 +49,7 @@ test('everyone is still painted the same', async () => {
 });
 
 // Without a graphics chip to say which triangles can be seen, the levels here keep the hidden ones too.
-test('everyone still has the same shape in the crowd, at every detail level', async () => {
+test('everyone still has the same shape in the crowd, at every detail level', RECORDED_ON_A_MAC, async () => {
     for (const { name, recipe } of cast) {
         const { geometry } = buildShape(recipe, false);
         assert.equal(await geometryPrint(geometry), expected[name].crowd, name);
