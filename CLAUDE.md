@@ -8,12 +8,12 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 
 **The game is the Crowd Cast demo**. It replaced an earlier game, which is kept in history at the tag
 `before-crowd-cast`. The demo is being turned into the game in planned steps. The game is now tidy TypeScript
-in folders under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage/`. `main.js` has
-the start-up code and what only `/play?demo` shows, which is still untidied.
+in folders under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage/`. The demo's other
+views are now the labs, at `/lab`, in `labs/`. `main.ts` only puts the game together and starts it.
 
 - **The game must keep looking and feeling exactly like the demo until that plan is finished**: speeds, group sizes,
   pauses, bumps, handling and the camera. Who appears and what each of them does no longer matches the demo, because
-  runs now come from a seed. Don't tidy, convert or improve `main.js` unless the step you were given says to.
+  runs now come from a seed.
 - **The demo wins** wherever it and a spec disagree, until the game matches it. After that the specs do.
 - `docs/reference/crowd-cast/` is the reference: `index.html` is the finished demo in one file, `src/`
   its source, and `README.md` says what each source file does. Nothing there ships. Don't edit it.
@@ -25,20 +25,31 @@ the start-up code and what only `/play?demo` shows, which is still untidied.
 - `/play` is the game: it opens straight into walking through the crowd and shows only what the player
   needs. Esc, or the button in the top left corner, opens and closes the Graphics Options menu, which
   pauses the game.
-- `/play?demo` is the whole demo, with its Body types, Wardrobe, Places and Crowd views, its controls
-  and its benchmark. Use it to compare the game with the demo and to look at one person or object. It
-  has no options menu, and Esc stops playing there.
 - `/play?seed=<number or word>` repeats a run, and every other visit gets a new seed. `&people=<1 to 300>` sets how many
   people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
-  The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this. `/play?demo`
-  ignores both: it has a fixed seed of its own, which "New cast" changes.
-- `?test=1` (`/play?test=1`, `/play?demo&test=1`) stops the animation loop and exposes `window.D`, for
+  The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this.
+- `?test=1`, on `/play` and the labs, stops the animation loop and exposes `window.D`, for
   scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step(seconds)` lets that much
   time go by on screen, camera included. `D.promenade.step()` does one step of the run without drawing, and
-  `D.promenade.beforeStep` is called before each step, for scripted input. The reference `index.html` takes `?test=1` too.
-- **`?demo` and `?test=1` ignore saved graphics options** and never save any, so comparisons always start
+  `D.promenade.beforeStep` is called before each step, for scripted input. The hooks are in `test-hooks.ts`, which is only
+  downloaded with `?test=1`. The reference `index.html` takes `?test=1` too.
+- **`?test=1` and the labs ignore saved graphics options** and never save any, so comparisons always start
   on Automatic. With `?test=1` a script can set them, for example `D.options.usePreset('low')` or
   `D.options.set('shadows', 'off')`.
+
+## The labs
+
+Pages for looking closely at what the game builds, through the game's own modules, never copies. They need a login, but
+not a verified email address. What's shown is in the address, so it can be reloaded or shared, and back and
+forward work. Anything wrong in an address becomes something sensible, and `labs/*-address.ts` says what. Walk, Slow, Turn,
+Outlines and Savings aren't in the address.
+
+- `/lab` lists them. The app's sidebar links to them all.
+- `/lab/people?cast=2` shows one of each body type. `/lab/people?view=wardrobe` is the Wardrobe, starting with the player.
+  `&person=<number>` is someone else, `&outfit=f77` another outfit (from the `f` or `m` clothes), and each choice made by hand
+  has its own name, such as `&hat=cap`.
+- `/lab/places?object=cart-popcorn&colors=4` shows one object, with a person beside it.
+- `/lab/crowd?seed=pier&people=200&from=above` shows the crowd of `/play?seed=pier&people=200`, without the player. It has the benchmark.
 
 ## Comparing versions
 
@@ -69,9 +80,12 @@ the start-up code and what only `/play?demo` shows, which is still untidied.
 ## Checks
 
 - **`npm test`** type-checks the TypeScript in `resources/js/game/` and its tests, runs the determinism
-  check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. `main.js`
-  is plain JavaScript, so it is not type-checked, and no automated test covers it, the options menu,
-  `stage/controls.ts` or how anything looks: check changes to them in a browser.
+  check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. No automated test
+  covers `main.ts`, the options menu, `stage/controls.ts`, the labs' pages or how anything looks: check changes to them in a
+  browser, the labs at computer and phone sizes. The labs' addresses and the Wardrobe's choices are tested.
+- **How the Chrome scripts get in:** the fingerprint scripts open `/play?test=1&seed=1`, which is public, and use the code
+  that `test-hooks.ts` gives them. They never sign in, so there's no way around the login to look after. Don't add one. `scripts/chrome.mjs`
+  also stops Chrome slowing down pages that aren't in front, which otherwise makes checks in several tabs time out.
 - **People must keep coming out exactly the same.** Fingerprints of 80 people, who between them have every
   body type, hairstyle, garment, accessory and pattern, were recorded from the demo's own code: who they
   are, their shape, skeleton, detail levels and painting. If one changes, find out why; don't record new
@@ -84,7 +98,7 @@ the start-up code and what only `/play?demo` shows, which is still untidied.
     version may differ for the same code: there, record from the older code first with `--record`.
 - **People must keep moving exactly the same** too. 40 routines, in `tests/js/people/routines.ts`, put
   people through every way of walking, body type and gesture, with turns, stops, shoves and time out of
-  view, led like the crowd, the player and the Body types view. What was recorded from the demo's own code
+  view, led like the crowd, the player and the People lab. What was recorded from the demo's own code
   is where every bone and both feet are, and how many random numbers had been used. The same rule applies:
   find out why, don't record again. They cover moving a person. What the crowd and the player do is next in this list.
   - `npm test` checks them against `tests/js/people/movement.arm64.json` or `movement.x64.json`.
@@ -131,15 +145,24 @@ the start-up code and what only `/play?demo` shows, which is still untidied.
 
 The app is the Livewire starter kit, plus:
 
-- `routes/web.php`: `/play` (route `play`), public, served from `resources/views/game.blade.php`.
-- `resources/views/game.blade.php`: the demo's markup, which the script finds by id. On `<body>`,
-  `data-game` marks the game rather than the full demo, and `data-view` is the current view.
-- `resources/views/layouts/game.blade.php`: the standalone page around it.
-- `resources/css/game.css`: the demo's styles, the rule that hides its controls in the game, and the
-  options menu's styles.
-- `resources/js/game/main.js`: puts everything together and starts it, with the demo's Body types, Wardrobe,
-  Places and Crowd views, their buttons and the benchmark, much as they were in the demo's source. With `?test=1`
-  it exposes `window.D`.
+- `routes/web.php`: `/play` (route `play`), public, and `/lab`, `/lab/people`, `/lab/places` and `/lab/crowd` (routes
+  `lab.index` and so on), behind `auth`.
+- `resources/views/game.blade.php`: the game's markup, which the script finds by id. `resources/views/lab/` has
+  the labs' pages, and `resources/views/layouts/lab.blade.php` what they share.
+- `resources/views/layouts/game.blade.php`: the standalone page around the game and the labs.
+- `resources/css/game.css`: the game's styles, with the options menu's. `resources/css/labs.css` is the labs'. Both
+  start with `resources/css/game/shared.css`: colors, font, the view and the message while something is built.
+- `resources/js/game/main.ts`: the start-up code that puts the game together.
+- `resources/js/game/world.ts`: what the game and the labs both start with: the stage, the cast, the park and what people are built
+  with. Keep the order they're made in. `dress-crowd.ts` builds the people a crowd is made up of, and the player.
+- `resources/js/game/test-hooks.ts`: `window.D`, for `?test=1`.
+- `resources/js/game/labs/`: the labs. Nothing outside it may import from it, so players never download it;
+  `tests/js/boundaries.test.ts` checks.
+  - `people.ts`, `places.ts` and `crowd.ts` are the entries, one for each lab. `benchmark.ts` is the Crowd lab's.
+  - `lab.ts` is what they share: the loop, messages, buttons and rows of choices. `camera.ts` fits what's shown into `#room`,
+    the part of the page that no control covers, and turns it with the arrow keys.
+  - `address.ts` keeps what's shown in the address, and `people-address.ts`, `places-address.ts` and `crowd-address.ts` say how
+    each is written. `someone.ts` is the person in the Wardrobe: every row, its choices, and what goes with what.
 - `resources/js/game/run.ts`: which run to show: the seed, the number of people and the link to it.
 - `resources/js/game/promenade.ts`: the game. `move(seconds)` does whatever steps are due and then shows everyone part of the way through
   the latest one. `step` is one step of the run, and nothing in it may depend on drawing.
@@ -168,7 +191,7 @@ The app is the Livewire starter kit, plus:
   - `controls.ts` is keys, mouse and touch, `display.ts` the distance, bumps and hint, and `graphics.ts` applies the
     graphics options.
 - `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
-  `main.js` passes in what it needs. Each file starts with a comment saying what it does.
+  `world.ts` passes in what it needs. Each file starts with a comment saying what it does.
   - `person.ts` is the way in: `buildPerson(recipe, studio, close)`. `shape.ts` builds the shape and
     `paint-person.ts` paints the texture. `rig.ts` hangs them on bones, and `detail-levels.ts` adds the
     simpler versions for the crowd, using `simplify.ts`.
@@ -192,10 +215,10 @@ The app is the Livewire starter kit, plus:
     their habits.
   - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
     `angles.ts` and `wobble.ts` are small parts the others share.
-- `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `main.js` passes in
+- `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `world.ts` passes in
   what it needs.
   - `park/park.ts` is the way in: `new Park(studio, tileSize)`, then `build`, `move` on every frame,
-    `walkable` for where people can go, `showcase` for the Places view, and `setScenery`, `setShadows` and
+    `walkable` for where people can go, `prepare` for its materials, and `setScenery`, `setShadows` and
     `setTiles` for the graphics options.
   - `park/layout.ts` says what stands where, as data. `park/set-out.ts` puts it there, with `edge.ts` (finding
     room along the edge of the path), `site.ts` (gathering objects into sections), `walkable.ts`,
@@ -208,9 +231,9 @@ The app is the Livewire starter kit, plus:
     `drink-cup.ts` and `palette.ts` are the parts under and beside it.
   - `tiles/` paints the surfaces: `tiles.ts` lists them, and `tile-texture.ts` paints them all.
   - `materials.ts`, `material.ts`, `ground-shadow.ts`, `levels.ts`, `moving-copies.ts` and `showcase.ts` are
-    how it's drawn. Keep the order in `materials.ts`: three.js draws in that order.
+    how it's drawn; the Places lab uses `showcase.ts`, and `spinner.ts` is a cart's spinning part. Keep the order in `materials.ts`: three.js draws in that order.
 - `resources/js/game/shared/`: what the other folders share: `math.ts`, `vectors.ts`, `colors.ts`,
-  `canvas.ts`, `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
+  `canvas.ts`, `element.ts` (making and finding elements on the page), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
   `seeded-random.ts`, the demo's own seeded random function, which people and the park are rolled with. Changing that
   to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
@@ -221,9 +244,9 @@ The app is the Livewire starter kit, plus:
 - `scripts/check-determinism.mjs`: the determinism check. `scripts/measure-crowd.mjs` measures how the crowd behaves. `scripts/record-places.mjs` records the
   park for `npm test`. `scripts/chrome.mjs` runs headless Chrome for the
   three fingerprint scripts.
-- `tests/js/` tests `core/`, `options.ts`, building and moving people (`tests/js/people/` has the
+- `tests/js/` tests `core/`, `options.ts`, the labs' addresses and Wardrobe, building and moving people (`tests/js/people/` has the
   recordings, the cast and the routines), and the park (`tests/js/places/` has its recordings and the overlap
-  check); `tests/Feature/PlayPageTest.php` tests the play page.
+  check); `tests/Feature/PlayPageTest.php` tests the play page and `LabPagesTest.php` the labs.
 - `vite.config.js`: the entries, the fonts, and the switch for phone testing. The game's font, Figtree,
   is listed there and loaded by the page with `@fonts`.
 
@@ -231,7 +254,7 @@ The app is the Livewire starter kit, plus:
 
 1. Write its file in the right folder of `places/`, like the ones beside it. It faces +z, stands on y = 0 and
    is measured in meters. Draw anything that varies from the `random` it's given.
-2. List it in `places/catalog.ts`. The Places view (`/play?demo`) then shows it, and "New colors" rolls it again.
+2. List it in `places/catalog.ts`. The Places lab (`/lab/places`) then shows it, and "New colors" rolls it again.
 3. To put it in the park, add it to `places/park/layout.ts`. Something along the edge of the path also says how
    much room it needs and what's solid, as an `EdgeFixture`. Adding to `PLANTING`, or before other things
    in a list, can move whatever is placed after it.
@@ -250,10 +273,9 @@ The app is the Livewire starter kit, plus:
   nothing may seed them outside `APP_ENV=local`, or under CI. The `environments` list in
   `config/jamesgifford/auth-dev.php` is the one place that decides it, and
   `tests/Feature/DevUsersTest.php` checks it.
-- **The game page is standalone:** no Livewire, Flux, Tailwind or UI framework.
+- **The game's page and the labs are standalone:** no Livewire, Flux, Tailwind or UI framework.
 - **Everything is generated in code:** no model files and no image files.
-- **American spelling** in code, comments, UI text and docs. Leave the demo's own code as it is until
-  it is tidied.
+- **American spelling** in code, comments, UI text and docs.
 
 ## Graphics options never change the run
 
