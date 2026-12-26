@@ -32,8 +32,8 @@ const share = (list, test) => 100 * list.filter(test).length / (list.length || 1
 const middle = (list, at) => list.toSorted((a, b) => a - b)[Math.floor(list.length * at)] ?? 0;
 const spread = (list) => Math.sqrt(mean(list.map((value) => (value - mean(list)) ** 2)));
 
-function watchCrowd(world, seed, count) {
-    world.start(seed, count, false);
+function watchCrowd(game, seed, count) {
+    game.start(seed, count, false);
     const speeds = [];
     const doing = {};
     const stops = { alone: [], together: [] };
@@ -52,8 +52,8 @@ function watchCrowd(world, seed, count) {
     let longest = 0;
     const insideSince = new Map();
     for (let step = 1; step <= WATCH * RATE; step++) {
-        world.step();
-        const { people, parties, walkable } = world;
+        game.step();
+        const { people, parties, walkable } = game;
         for (const party of parties) {
             const began = since.get(party);
             if (party.mode === 'stop' && began === undefined) {
@@ -96,7 +96,7 @@ function watchCrowd(world, seed, count) {
         const rows = Array(12).fill(0);
         for (const person of people) {
             looks++;
-            rows[Math.min(11, Math.max(0, Math.floor((person.z - world.center + 30) / 5)))]++;
+            rows[Math.min(11, Math.max(0, Math.floor((person.z - game.center + 30) / 5)))]++;
             across[Math.min(5, Math.floor((person.x + 6) / 2))]++;
             if (person.party.mode === 'stop') {
                 stoodDoing++;
@@ -111,10 +111,10 @@ function watchCrowd(world, seed, count) {
         along.push(spread(rows) / mean(rows));
     }
     const minutes = WATCH / 60;
-    const partyCount = world.parties.length;
+    const partyCount = game.parties.length;
     const stopCount = Object.values(kinds).reduce((sum, value) => sum + value, 0);
     const together = (kinds.chat ?? 0) + (kinds.sight ?? 0) + (kinds.apart ?? 0);
-    const sizes = [1, 2, 3, 4].map((size) => share(world.parties, ({ people }) => people.length === size));
+    const sizes = [1, 2, 3, 4].map((size) => share(game.parties, ({ people }) => people.length === size));
     return {
         'walking speed, average (m/s)': mean(speeds),
         'walking speed, slowest tenth': middle(speeds, 0.1),
@@ -147,22 +147,22 @@ function watchCrowd(world, seed, count) {
 }
 
 /** Walks along the path and counts who is met, by how long they take to get over it. */
-function walkThrough(world, seed, count, name, keysAt) {
-    world.start(seed, count, true);
+function walkThrough(game, seed, count, name, keysAt) {
+    game.start(seed, count, true);
     const met = { brush: 0, bump: 0, hard: 0 };
     const last = new Map();
     for (let step = 0; step < WALK * RATE; step++) {
-        world.press(keysAt(step / RATE));
-        world.face(Math.PI);
-        world.step();
-        for (const person of world.people) {
+        game.press(keysAt(step / RATE));
+        game.face(Math.PI);
+        game.step();
+        for (const person of game.people) {
             if (person.lastBump === undefined || last.get(person) === person.lastBump) { continue; }
             last.set(person, person.lastBump);
             const { lasts } = person.reaction;
             met[lasts <= 1 ? 'brush' : lasts < 3 ? 'bump' : 'hard']++;
         }
     }
-    const { meters } = world.player;
+    const { meters } = game.player;
     return {
         [`${name}: brushes per 100 m`]: 100 * met.brush / meters,
         [`${name}: bumps per 100 m`]: 100 * met.bump / meters,
@@ -172,20 +172,20 @@ function walkThrough(world, seed, count, name, keysAt) {
 }
 
 /** How the player handles with nobody about. There's no chance in this. */
-function handling(world) {
+function handling(game) {
     const { PI } = Math;
     const turned = (from, to) => Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
     const begin = (keys, seconds) => {
-        world.start(1, 0, true);
-        world.face(PI);
-        world.press(keys);
+        game.start(1, 0, true);
+        game.face(PI);
+        game.press(keys);
         go(seconds);
     };
-    const go = (seconds) => { for (let i = 0; i < Math.round(seconds * RATE); i++) { world.step(); } };
+    const go = (seconds) => { for (let i = 0; i < Math.round(seconds * RATE); i++) { game.step(); } };
     const until = (done) => {
         let steps = 0;
         while (!done() && steps < 600) {
-            world.step();
+            game.step();
             steps++;
         }
         return steps / RATE;
@@ -193,39 +193,39 @@ function handling(world) {
     const result = {};
     for (const [name, keys] of [['walking', ['KeyW']], ['hurrying', ['KeyW', 'ShiftLeft']]]) {
         begin(keys, 3);
-        const { speed, z } = world.player;
+        const { speed, z } = game.player;
         go(1);
-        result[`${name}: speed (m/s)`] = Math.abs(world.player.z - z);
-        const from = { x: world.player.x, z: world.player.z };
-        world.press([]);
-        result[`${name}: time to stop (s)`] = until(() => world.player.v === 0);
-        result[`${name}: distance to stop (m)`] = Math.hypot(world.player.x - from.x, world.player.z - from.z);
+        result[`${name}: speed (m/s)`] = Math.abs(game.player.z - z);
+        const from = { x: game.player.x, z: game.player.z };
+        game.press([]);
+        result[`${name}: time to stop (s)`] = until(() => game.player.v === 0);
+        result[`${name}: distance to stop (m)`] = Math.hypot(game.player.x - from.x, game.player.z - from.z);
         begin([], 0.5);
-        world.press(keys);
-        result[`${name}: time to 90% of full speed (s)`] = until(() => world.player.speed > speed * 0.9);
+        game.press(keys);
+        result[`${name}: time to 90% of full speed (s)`] = until(() => game.player.speed > speed * 0.9);
         begin(keys, 2);
-        const { head, x } = world.player;
-        const turnZ = world.player.z;
-        world.press(keys.map((key) => (key === 'KeyW' ? 'KeyD' : key)));
-        result[`${name}: time to turn 80 degrees (s)`] = until(() => turned(head, world.player.head) > 80 * PI / 180);
-        result[`${name}: ground covered in that turn (m)`] = Math.hypot(world.player.x - x, world.player.z - turnZ);
+        const { head, x } = game.player;
+        const turnZ = game.player.z;
+        game.press(keys.map((key) => (key === 'KeyW' ? 'KeyD' : key)));
+        result[`${name}: time to turn 80 degrees (s)`] = until(() => turned(head, game.player.head) > 80 * PI / 180);
+        result[`${name}: ground covered in that turn (m)`] = Math.hypot(game.player.x - x, game.player.z - turnZ);
         begin(keys, 2);
-        world.press(keys.map((key) => (key === 'KeyW' ? 'KeyS' : key)));
-        const before = world.player.head;
-        result[`${name}: time to turn right round (s)`] = until(() => turned(before, world.player.head) > 170 * PI / 180);
+        game.press(keys.map((key) => (key === 'KeyW' ? 'KeyS' : key)));
+        const before = game.player.head;
+        result[`${name}: time to turn right round (s)`] = until(() => turned(before, game.player.head) > 170 * PI / 180);
     }
     begin([], 0.5);
-    world.press(['KeyS']);
-    const { head } = world.player;
-    result['standing: time to turn right round (s)'] = until(() => turned(head, world.player.head) > 170 * PI / 180);
+    game.press(['KeyS']);
+    const { head } = game.player;
+    result['standing: time to turn right round (s)'] = until(() => turned(head, game.player.head) > 170 * PI / 180);
     begin(['KeyW'], 3);
-    world.press(['KeyW', 'KeyD']);
+    game.press(['KeyW', 'KeyD']);
     go(3);
-    result['camera: lag behind the player (m)'] = Math.hypot(world.player.x - world.view.x, world.player.z - world.view.z);
+    result['camera: lag behind the player (m)'] = Math.hypot(game.player.x - game.view.x, game.player.z - game.view.z);
     begin(['KeyW'], 2);
-    world.press(['KeyD']);
+    game.press(['KeyD']);
     go(1.5);
-    result['camera: swing after 1.5 s of turning aside (radians)'] = turned(PI, world.view.yaw);
+    result['camera: swing after 1.5 s of turning aside (radians)'] = turned(PI, game.view.yaw);
     return result;
 }
 
@@ -282,21 +282,21 @@ async function main() {
 if (isMainThread || !workerData?.measuring) {
     await main();
 } else {
-    const { makeWorld } = await import('../tests/js/crowd/world.ts');
-    const world = await makeWorld();
+    const { makeMeasuredGame } = await import('../tests/js/crowd/measured-game.ts');
+    const game = await makeMeasuredGame();
     parentPort.on('message', (job) => {
         if (!job) {
             parentPort.close();
         } else if (job.handling) {
-            parentPort.postMessage({ handling: handling(world) });
+            parentPort.postMessage({ handling: handling(game) });
         } else {
             const { count, seed } = job;
             parentPort.postMessage({
                 ...job,
                 result: {
-                    ...watchCrowd(world, seed, count),
-                    ...walkThrough(world, seed, count, 'strolling straight on', () => ['KeyW']),
-                    ...walkThrough(world, seed, count, 'hurrying from side to side', weave),
+                    ...watchCrowd(game, seed, count),
+                    ...walkThrough(game, seed, count, 'strolling straight on', () => ['KeyW']),
+                    ...walkThrough(game, seed, count, 'hurrying from side to side', weave),
                 },
             });
         }

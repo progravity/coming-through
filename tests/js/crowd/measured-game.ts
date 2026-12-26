@@ -7,7 +7,7 @@ import type { Player } from '../../../resources/js/game/player/player.ts';
 import type { PlayerView } from '../../../resources/js/game/player/view.ts';
 import { dress, makeScene } from './scene.ts';
 
-export interface World {
+export interface MeasuredGame {
     start(seed: number, count: number, playing: boolean): void;
     step(): void;
     press(codes: string[]): void;
@@ -22,7 +22,7 @@ export interface World {
     readonly walkable: Walkable;
 }
 
-export async function makeWorld(): Promise<World> {
+export async function makeMeasuredGame(): Promise<MeasuredGame> {
     const { promenade, park, join, quit } = await makeScene();
     let dressed = -1;
     let bodies: ReturnType<typeof dress> = [];

@@ -24,7 +24,7 @@ const PHONE = 700;
 /** Pixels across each of the park's tiles, to begin with. */
 const TILES = { phone: 256, other: 512 };
 
-export interface World {
+export interface Engine {
     screen: Screen;
     stage: Stage;
     cast: Cast;
@@ -59,7 +59,7 @@ function newCanvas(width: number, height = width): HTMLCanvasElement {
     return canvas;
 }
 
-export function makeWorld(viewport: HTMLElement, { device, look }: GameOptions): World {
+export function makeEngine(viewport: HTMLElement, { device, look }: GameOptions): Engine {
     const seeThrough: SeeThrough = { value: new Vector4(0, 0, 0, 0) };
     const studio = { newCanvas, ramp: makeCelRamp(), seeThrough };
 

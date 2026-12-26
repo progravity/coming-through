@@ -7,7 +7,7 @@ import { element, findElement } from '../shared/element.ts';
 import { type Random, rollsOf } from '../shared/seeded-random.ts';
 import type { Actor, ActorBody } from '../stage/actor.ts';
 import { FrameLoop } from '../stage/frame-loop.ts';
-import { makeWorld, readDevice, type World } from '../world.ts';
+import { type Engine, makeEngine, readDevice } from '../engine.ts';
 import { LabCamera, type Room } from './camera.ts';
 
 /** With Slow on, time goes by at this rate. */
@@ -37,7 +37,7 @@ export interface Choice {
 }
 
 export class Lab {
-    readonly world: World;
+    readonly engine: Engine;
     readonly camera: LabCamera;
     slow = false;
     /** Something else is drawing. */
@@ -53,8 +53,8 @@ export class Lab {
     constructor(parts: LabParts) {
         this.parts = parts;
         // the labs have no graphics options: they show everything as well as the game can
-        this.world = makeWorld(this.page, new GameOptions(readDevice(), null));
-        this.camera = new LabCamera(this.world.stage);
+        this.engine = makeEngine(this.page, new GameOptions(readDevice(), null));
+        this.camera = new LabCamera(this.engine.stage);
         this.camera.listenToKeys(this.page);
     }
 
@@ -80,14 +80,14 @@ export class Lab {
 
     /** Puts someone on the plain floor, on the spot. `own` rolls what they are like. */
     add(body: ActorBody, own: Random): Actor {
-        const { cast } = this.world;
+        const { cast } = this.engine;
         return cast.add(body, own, rollsOf(makeStreams(COSMETIC_SEED).cosmetic.fork(`shown:${cast.actors.length}`)));
     }
 
     /** Fits the view to the page and the room, if they've changed. `anyway` puts the camera back in any case. */
     fit(anyway = false): void {
         const { x, y, width, height } = this.free.getBoundingClientRect();
-        const { room, page: { clientWidth, clientHeight }, world: { screen, stage } } = this;
+        const { room, page: { clientWidth, clientHeight }, engine: { screen, stage } } = this;
         const canvas = screen.renderer.domElement;
         const same = x === room.x && y === room.y && width === room.width && height === room.height;
         if (!clientWidth || !clientHeight || !width || !height) { return; }
@@ -104,7 +104,7 @@ export class Lab {
     }
 
     draw(): void {
-        this.world.screen.draw(this.world.stage);
+        this.engine.screen.draw(this.engine.stage);
         this.parts.drawn?.();
     }
 
@@ -120,7 +120,7 @@ export class Lab {
             return;
         }
         const [{ expose }] = await Promise.all([import('../test-hooks.ts'), show()]);
-        expose(this.world, { lab: this, step: (seconds: number) => this.step(seconds), draw: () => this.draw(), ...hooks });
+        expose(this.engine, { lab: this, step: (seconds: number) => this.step(seconds), draw: () => this.draw(), ...hooks });
     }
 
     private move(dt: number, real: number): void {
@@ -133,7 +133,7 @@ export class Lab {
             frame: (dt, real) => {
                 if (this.held) { return false; }
                 this.move(dt, real);
-                this.world.stage.controls.update();
+                this.engine.stage.controls.update();
                 this.draw();
                 return true;
             },
@@ -188,7 +188,7 @@ function choiceButton({ key, name, chosen, color, choose }: Choice): HTMLButtonE
 export const shortNumber = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : `${Math.round(n / 1000)}k`);
 
 /** What drawing all this takes, in words. */
-export function describeFigures({ cast, screen }: World, framesPerSecond: number): string {
+export function describeFigures({ cast, screen }: Engine, framesPerSecond: number): string {
     const people = cast.actors.length;
     if (!people) { return ''; }
     const lowered = screen.sharpness < screen.full ? `, sharpness ${Math.round(screen.sharpness / screen.full * 100)}%` : '';

@@ -160,7 +160,7 @@ The app is the Livewire starter kit, plus:
 - `resources/css/game.css`: the game's styles, with the options menu's. `resources/css/labs.css` is the labs'. Both
   start with `resources/css/game/shared.css`: colors, font, the view and the message while something is built.
 - `resources/js/game/main.ts`: the start-up code that puts the game together.
-- `resources/js/game/world.ts`: what the game and the labs both start with: the stage, the cast, the park and what people are built
+- `resources/js/game/engine.ts`: what the game and the labs both start with: the stage, the cast, the park and what people are built
   with. Keep the order they're made in. `dress-crowd.ts` says who is in a crowd and who the player is, and builds the park and the
   people side by side.
 - `resources/js/game/start-worker.ts`: starts a background worker that builds people. A dev server has another address than the page,
@@ -202,7 +202,7 @@ The app is the Livewire starter kit, plus:
   - `controls.ts` is keys, mouse and touch, `display.ts` the distance, bumps and hint, and `graphics.ts` applies the
     graphics options.
 - `resources/js/game/people/`: building and moving one person. Nothing here touches the page or `Math.random`;
-  `world.ts` passes in what it needs. Each file starts with a comment saying what it does.
+  `engine.ts` passes in what it needs. Each file starts with a comment saying what it does.
   - `workshop.ts` is the way in: `new Workshop(…).make({ recipe, close, simpler })` builds someone's parts in one of several background
     workers, and `assemble` in `person.ts` puts them together on the page. See "Building people in the background" below.
   - `shape.ts` builds the shape and `paint-person.ts` paints the texture. `pictures.ts` has the graphics chip show which triangles can
@@ -229,7 +229,7 @@ The app is the Livewire starter kit, plus:
     their habits.
   - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
     `angles.ts` and `wobble.ts` are small parts the others share.
-- `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `world.ts` passes in
+- `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `engine.ts` passes in
   what it needs.
   - `park/park.ts` is the way in: `new Park(studio, tileSize)`, then `build`, `move` on every frame,
     `walkable` for where people can go, `prepare` for its materials, and `setScenery`, `setShadows` and

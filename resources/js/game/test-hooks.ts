@@ -20,7 +20,7 @@ import type { Promenade } from './promenade.ts';
 import type { Run } from './run.ts';
 import { type Random, rng } from './shared/seeded-random.ts';
 import { type Actor, type ActorBody, makeActor } from './stage/actor.ts';
-import type { World } from './world.ts';
+import type { Engine } from './engine.ts';
 
 declare global {
     interface Window {
@@ -52,7 +52,7 @@ const footNow = ({ planted, plant, yaw, base, pitch, toe, air, airHeight, airYaw
 const TILE_SIZE = 512;
 
 /** The code itself, for the scripts that take fingerprints. */
-function code({ assemble, buildPersonNow, photographer, inkMaterial, screen, studio, workshop }: World) {
+function code({ assemble, buildPersonNow, photographer, inkMaterial, screen, studio, workshop }: Engine) {
     const makeTestActor = (body: ActorBody, own: Random) => makeActor(body, inkMaterial, own, own);
     return {
         renderer: screen.renderer,
@@ -86,20 +86,20 @@ function code({ assemble, buildPersonNow, photographer, inkMaterial, screen, stu
 }
 
 /** `own` is what only this page has. */
-export function expose(world: World, own: object): void {
-    const { cast, park, stage } = world;
-    window.D = { cast, park, stage, ...code(world), ...own };
+export function expose(engine: Engine, own: object): void {
+    const { cast, park, stage } = engine;
+    window.D = { cast, park, stage, ...code(engine), ...own };
     window.done = 1;
 }
 
-export function exposeGame(world: World, { fit, join, ...own }: GameHooks): void {
+export function exposeGame(engine: Engine, { fit, join, ...own }: GameHooks): void {
     const { promenade } = own;
     const quit = () => {
         if (!promenade.player) { return; }
         promenade.quit();
         fit();
     };
-    expose(world, {
+    expose(engine, {
         ...own,
         quit,
         join() {

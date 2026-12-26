@@ -35,7 +35,7 @@ const PERSON = rollPlayer();
 let body: Promise<ActorBody | null> | null = null;
 
 const lab = new Lab({ move, aim });
-const { buildPerson, cast, park, stage } = lab.world;
+const { buildPerson, cast, park, stage } = lab.engine;
 const address = new Address<PlaceShown>(PLACES_ADDRESS, () => void show());
 
 function move(dt: number): void {

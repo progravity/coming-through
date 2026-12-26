@@ -2,7 +2,7 @@
 import type { Streams } from './core/rng.ts';
 import { type Recipe, rollPerson } from './people/recipe.ts';
 import type { ActorBody } from './stage/actor.ts';
-import type { World } from './world.ts';
+import type { Engine } from './engine.ts';
 
 /** How many different people a crowd is made up of. */
 const CROWD_BODIES = 36;
@@ -28,7 +28,7 @@ export interface Preparing {
  * however many are there. It stops, and says false, as soon as they're no longer `wanted`.
  */
 export async function prepareRun(
-    { assemble, park, workshop }: World, { recipe }: Streams, bodies: ActorBody[], { tell, wanted = () => true, said = () => {} }: Preparing,
+    { assemble, park, workshop }: Engine, { recipe }: Streams, bodies: ActorBody[], { tell, wanted = () => true, said = () => {} }: Preparing,
 ): Promise<boolean> {
     let dressed = bodies.length;
     let built = 0;

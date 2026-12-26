@@ -15,7 +15,7 @@ import { addControls } from './stage/controls.ts';
 import { PlayDisplay } from './stage/display.ts';
 import { type FrameCalls, FrameLoop } from './stage/frame-loop.ts';
 import { Graphics } from './stage/graphics.ts';
-import { makeWorld, readDevice } from './world.ts';
+import { makeEngine, readDevice } from './engine.ts';
 
 const search = new URLSearchParams(location.search);
 /** For scripted checks: nothing moves by itself, and test-hooks.ts gives scripts a way in. */
@@ -27,14 +27,14 @@ const options = new GameOptions(device, test ? null : browserStorage());
 
 const viewport = findElement('stage');
 const stick = findElement('stick');
-const world = makeWorld(viewport, options);
-const { cast, park, screen, stage } = world;
-const promenade = new Promenade(world);
+const engine = makeEngine(viewport, options);
+const { cast, park, screen, stage } = engine;
+const promenade = new Promenade(engine);
 const graphics = new Graphics(options, { park, stage, screen, cast, paintsAtOnce: test });
 const display = new PlayDisplay(findElement('hud'), findElement('hint'));
 
 /** Only in the build that `composer run phone` makes: it measures itself. Every other build leaves the code for that out. */
-const measuring = import.meta.env.VITE_MEASURE_TO ? new Measuring(import.meta.env.VITE_MEASURE_TO, world, { promenade, options, run }) : null;
+const measuring = import.meta.env.VITE_MEASURE_TO ? new Measuring(import.meta.env.VITE_MEASURE_TO, engine, { promenade, options, run }) : null;
 
 /** The people the crowd is made up of. */
 const bodies: ActorBody[] = [];
@@ -100,16 +100,16 @@ async function open(): Promise<void> {
     const busy = new Busy();
     const streams = makeStreams(run.seed);
     const recipe = rollPlayer();
-    const player = world.workshop.make({ recipe, close: false, simpler: false });
-    await prepareRun(world, streams, bodies, {
+    const player = engine.workshop.make({ recipe, close: false, simpler: false });
+    await prepareRun(engine, streams, bodies, {
         tell: (share) => busy.show('Getting the park ready', share),
         said: (message) => measuring?.reach(message || 'The park was there'),
     });
     const parts = await player;
     measuring?.reach('Everyone and the park were there');
-    world.workshop.close();
+    engine.workshop.close();
     promenade.fill(bodies, run.people, streams);
-    join(world.assemble(recipe, parts!));
+    join(engine.assemble(recipe, parts!));
     busy.hide();
     addOptionsMenu(options, hold, run);
     meter = addFrameRate(options);
@@ -132,7 +132,7 @@ document.fonts.load('800 54px Figtree').catch(() => {});
 /** Waiting for the hooks at the top level would never end once built: they need this file's own code. */
 async function openForChecks(): Promise<void> {
     const [{ exposeGame }] = await Promise.all([import('./test-hooks.ts'), open()]);
-    exposeGame(world, { promenade, options, run, pool: bodies, join: () => join(world.buildPersonNow(rollPlayer(), false)), hold, fit, step, draw });
+    exposeGame(engine, { promenade, options, run, pool: bodies, join: () => join(engine.buildPersonNow(rollPlayer(), false)), hold, fit, step, draw });
 }
 
 if (test) {

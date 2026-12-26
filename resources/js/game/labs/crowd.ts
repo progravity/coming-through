@@ -37,8 +37,8 @@ let measuring = false;
 let seenFrom: SeenFrom | null = null;
 
 const lab = new Lab({ move, aim, rated });
-const { cast, screen, stage } = lab.world;
-const promenade = new Promenade(lab.world);
+const { cast, screen, stage } = lab.engine;
+const promenade = new Promenade(lab.engine);
 const address = new Address<CrowdShown>(CROWD_ADDRESS, () => void show());
 
 function move(_dt: number, real: number): void {
@@ -58,7 +58,7 @@ function rated(framesPerSecond: number): void {
     } else {
         screen.restoreSharpness();
     }
-    findElement('figures').textContent = describeFigures(lab.world, framesPerSecond);
+    findElement('figures').textContent = describeFigures(lab.engine, framesPerSecond);
 }
 
 /** Shows what the address says. */
@@ -78,7 +78,7 @@ async function show(): Promise<void> {
         bodies = [];
         dressedFor = run.seed;
         filled = null;
-        dressed = prepareRun(lab.world, makeStreams(run.seed), bodies, {
+        dressed = prepareRun(lab.engine, makeStreams(run.seed), bodies, {
             tell: (share) => lab.tell('Getting the park ready', share),
             wanted: () => dressedFor === run.seed,
         });

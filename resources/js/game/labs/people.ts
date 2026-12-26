@@ -50,7 +50,7 @@ const labels: { actor: Actor; label: HTMLElement }[] = [];
 const spot = new Vector3();
 
 const lab = new Lab({ move, aim, drawn: placeLabels, rated: showFigures });
-const { stage, cast: actors, buildPerson } = lab.world;
+const { stage, cast: actors, buildPerson } = lab.engine;
 const address = new Address<PeopleShown>(PEOPLE_ADDRESS, () => void show());
 
 function move(dt: number): void {
@@ -195,7 +195,7 @@ function placeLabels(): void {
 }
 
 function showFigures(framesPerSecond: number): void {
-    findElement('figures').textContent = describeFigures(lab.world, framesPerSecond);
+    findElement('figures').textContent = describeFigures(lab.engine, framesPerSecond);
 }
 
 addSwitch('walk', walking, (on) => { walking = on; });

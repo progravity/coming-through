@@ -4,7 +4,7 @@ import type { GameOptions } from '../options.ts';
 import type { Promenade } from '../promenade.ts';
 import type { Run } from '../run.ts';
 import type { FrameCalls } from '../stage/frame-loop.ts';
-import type { World } from '../world.ts';
+import type { Engine } from '../engine.ts';
 import type { FrameParts, Report } from './reports.ts';
 
 /** How long each stretch of play that's reported is, in milliseconds. */
@@ -31,7 +31,7 @@ type Method = (...given: never[]) => unknown;
 
 export class Measuring {
     private readonly address: string;
-    private readonly world: World;
+    private readonly engine: Engine;
     private readonly options: GameOptions;
     private readonly reached: [string, number][] = [];
     private readonly work = new Map<string, number>();
@@ -42,11 +42,11 @@ export class Measuring {
     /** What was timed up to the last frame that counted. */
     private kept: Record<Part, number> = { people: 0, bodies: 0, drawing: 0 };
 
-    constructor(address: string, world: World, { promenade, options, run }: { promenade: Promenade; options: GameOptions; run: Run }) {
+    constructor(address: string, engine: Engine, { promenade, options, run }: { promenade: Promenade; options: GameOptions; run: Run }) {
         this.address = address;
-        this.world = world;
+        this.engine = engine;
         this.options = options;
-        const { cast, photographer, screen, workshop } = world;
+        const { cast, photographer, screen, workshop } = engine;
         this.reach('The page and the script were there', scriptArrived());
         this.reach('The view was set up');
 
@@ -56,7 +56,7 @@ export class Measuring {
             this.totals.drawing += ms;
             this.addWork('Drawing meanwhile, on the page', ms);
         });
-        this.time(world, 'assemble', (ms) => this.addWork('Putting people together, on the page', ms));
+        this.time(engine, 'assemble', (ms) => this.addWork('Putting people together, on the page', ms));
         this.time(workshop.painter, 'paint', (ms) => this.addWork('Painting people, on the page', ms));
         this.time(photographer, 'take', (ms) => this.addWork('Pictures of people, with the wait for their turn', ms));
         workshop.timed = ({ shape, paint, levels }) => {
@@ -143,7 +143,7 @@ export class Measuring {
             Object.assign(totals, { people, bodies, drawing });
             return;
         }
-        const { render } = this.world.screen.renderer.info;
+        const { render } = this.engine.screen.renderer.info;
         totals.frames++;
         totals.time += length;
         totals.work += work;
@@ -160,7 +160,7 @@ export class Measuring {
             ready: round(ready),
             reached: this.reached,
             work: [...this.work].map(([what, ms]) => [what, round(ms)]),
-            builtOnPage: this.world.workshop.madeHere,
+            builtOnPage: this.engine.workshop.madeHere,
         });
     }
 
@@ -184,7 +184,7 @@ export class Measuring {
             parts,
             triangles: round(triangles / frames),
             drawCalls: round(drawCalls / frames),
-            sharpness: this.world.screen.sharpness,
+            sharpness: this.engine.screen.sharpness,
             options: `${preset}: ${Object.entries(picks).map(([key, choice]) => `${key} ${choice}`).join(', ')}`,
         });
         this.totals = nothing();
