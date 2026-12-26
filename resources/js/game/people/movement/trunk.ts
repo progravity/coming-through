@@ -2,9 +2,11 @@
 import { clamp, lerp, smoothstep } from '../../shared/math.ts';
 import { BONE_INDEX } from '../skeleton.ts';
 import type { Motion } from './motion.ts';
+import { POWER } from './power-walk.ts';
 import { type Feel, springTo } from './spring.ts';
 import { joltPitch, joltRoll, joltTwist } from './travel.ts';
 import type { Walker } from './walker.ts';
+import { follow } from './weight.ts';
 import { wobble } from './wobble.ts';
 
 const TWIST: Feel = { frequency: 12, damping: 0.6 };
@@ -22,13 +24,13 @@ export function moveTrunk({ bones, style }: Walker, motion: Motion): void {
         + turning.x * 0.06
         + clamp(motion.lead, -1, 1) * 0.38
         + 0.035 * wobble(time, 0.31, 2) * standing;
-    springTo(chestTwist, twist, TWIST, dt);
-    const roll = -motion.load.x * (0.01 + style.roll * 0.8) * walking
+    follow(chestTwist, twist, TWIST, now);
+    const roll = -motion.load.x * (0.01 + style.roll * 0.8 + POWER.shoulderRoll * now.power) * walking
         - standing * hipDrop.x * 0.3
         - turning.x * 0.03 * walking
         + style.shoulders * 0.4
         + 0.008 * wobble(time, 0.5, 4);
-    springTo(chestRoll, roll, ROLL, dt);
+    follow(chestRoll, roll, ROLL, now);
     // the chest nods as the hips drop and rise under it
     springTo(chestPitch, lean, PITCH, dt, -clamp(hipHeight.v, -0.6, 0.6) * 1.6 * walking);
     now.chestPitch = chestPitch.x + 0.01 * breath * standing;

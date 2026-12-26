@@ -26,6 +26,7 @@ export interface Performer {
     lod?: number;
     tread?: boolean;
     brisk?: boolean;
+    power?: number;
     head?: number;
     headTo?: number;
     spin?: number;
@@ -123,7 +124,6 @@ export async function perform<W extends Performer>(
     let z = -4.2;
     let face = 0.4;
     let speed = 0;
-    let slip = 0;
     let time = 50 + routine.seed % 7;
     let wait = 0;
     walker.size = routine.size ?? 1;
@@ -137,18 +137,17 @@ export async function perform<W extends Performer>(
     }
 
     /** One step of the player's steering, for them and for looking ahead. */
-    const steer = (at: { x: number; z: number; head: number; spin: number; slip: number }, dt: number) => {
-        const left = wrap(face - at.head);
-        const most = 3.4 + (1.5 - 3.4) * clamp(speed / 1.5, 0, 1);
-        at.spin += clamp(clamp(left * 5, -most, most) - at.spin, -12 * dt, 12 * dt);
+    const steer = (at: { x: number; z: number; head: number; spin: number }, dt: number) => {
+        const wanted = clamp(wrap(face - at.head) * 17, -11, 11);
+        const already = at.spin * wanted > 0 ? Math.abs(at.spin) : 0;
+        at.spin = Math.sign(wanted) * Math.min(Math.abs(wanted), already + 170 * dt);
         at.head = wrap(at.head + at.spin * dt);
-        at.slip += (clamp(left * 0.5, -0.17, 0.17) - at.slip) * (1 - Math.exp(-dt * 10));
-        at.x += Math.sin(at.head + at.slip) * walker.v * dt;
-        at.z += Math.cos(at.head + at.slip) * walker.v * dt;
+        at.x += Math.sin(at.head) * walker.v * dt;
+        at.z += Math.cos(at.head) * walker.v * dt;
     };
     if (led === 'player') {
         walker.ahead = (seconds, out) => {
-            const at = { x, z, head: walker.head!, spin: walker.spin!, slip };
+            const at = { x, z, head: walker.head!, spin: walker.spin! };
             const count = Math.max(1, Math.ceil(seconds / 0.03));
             for (let i = 0; i < count; i++) { steer(at, seconds / count); }
             out.x = at.x - x + (walker.kx || 0) * Math.min(seconds, 0.25);
@@ -169,7 +168,12 @@ export async function perform<W extends Performer>(
 
     const goTo = (step: Step, dt: number) => {
         face = wrap(face + (step.bend ?? 0) * dt);
-        walker.v += clamp(speed - walker.v, -1.6 * dt, 1.15 * dt);
+        if (led === 'player') {
+            walker.v += clamp(speed - walker.v, -18 * dt, 18 * dt);
+            walker.power = clamp((walker.v - 2.5) / 3, 0, 1);
+        } else {
+            walker.v += clamp(speed - walker.v, -1.6 * dt, 1.15 * dt);
+        }
         if (led === 'spot') {
             walker.mesh.rotation.y += (step.bend ?? 0) * dt;
             return;
@@ -177,10 +181,10 @@ export async function perform<W extends Performer>(
         const fromX = x;
         const fromZ = z;
         if (led === 'player') {
-            const at = { x, z, head: walker.head!, spin: walker.spin!, slip };
+            const at = { x, z, head: walker.head!, spin: walker.spin! };
             walker.headTo = face;
             steer(at, dt);
-            ({ x, z, slip } = at);
+            ({ x, z } = at);
             walker.head = at.head;
             walker.spin = at.spin;
         } else {
@@ -390,14 +394,16 @@ const player: Routine[] = ['average', 'plus', 'athletic', 'petite'].map((type, i
     led: 'player',
     steps: [
         { name: 'appears standing', seconds: 1.5, speed: 0 },
-        { name: 'sets off', seconds: 3, speed: 1.9 },
+        { name: 'sets off', seconds: 3, speed: 2.5 },
         { name: 'turns gently', seconds: 2.5, bend: 0.5 },
         { name: 'turns sharply', seconds: 2, turn: 1.6 },
         { name: 'turns right round', seconds: 2.5, turn: -3 },
-        { name: 'hurries', seconds: 3, speed: 2.45 },
-        { name: 'turns gently hurrying', seconds: 2, bend: -0.6 },
-        { name: 'turns sharply hurrying', seconds: 2, turn: -1.7 },
-        ...shoves('hurrying', 2.6),
+        { name: 'gets into the power walk', seconds: 2, speed: 4 },
+        { name: 'goes at top speed', seconds: 3, speed: 5.5 },
+        { name: 'turns gently at top speed', seconds: 2, bend: -0.6 },
+        { name: 'turns sharply at top speed', seconds: 2, turn: -1.7 },
+        { name: 'turns right round at top speed', seconds: 2, turn: 3 },
+        ...shoves('at top speed', 2.6),
         { name: 'stumbles', seconds: 1.5, speed: 0.76, shove: { toward: Math.PI, force: 3 } },
         { name: 'squeezes past slowly', seconds: 2, speed: 0.3 },
         { name: 'stops', seconds: 2, speed: 0 },

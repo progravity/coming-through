@@ -2,6 +2,7 @@
 import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
 import type { Random } from '../../shared/seeded-random.ts';
 import type { Flat, Foot, Motion } from './motion.ts';
+import { bringAlong, landsWithin, POWER, straightLegs } from './power-walk.ts';
 import { type Ankle, tiltAnkle } from './tilt.ts';
 import { limitTurn } from './turning.ts';
 import type { Walker } from './walker.ts';
@@ -40,6 +41,7 @@ function moveFoot(walker: Walker, motion: Motion, foot: Foot, other: Foot, rando
         if (!foot.planted) {
             land(foot);
         }
+        if (walker.brisk) { bringAlong(motion, foot); }
         stand(motion, foot);
         return;
     }
@@ -155,7 +157,8 @@ function aimFromBody(walker: Walker, motion: Motion, foot: Foot, other: Foot, tu
 /** Aims at the path, where the body will pass over it. */
 function aimAlongPath(walker: Walker, motion: Motion, foot: Foot, secondsLeft: number): void {
     const { speed } = motion.now;
-    const passing = speed > 0.15 ? min(0.36, stepForward(motion) / speed) : 0.2;
+    const forward = walker.brisk ? landsWithin(stepForward(motion), motion.now.legSize) : stepForward(motion);
+    const passing = speed > 0.15 ? min(0.36, forward / speed) : 0.2;
     const there = walker.ahead!(secondsLeft + passing, motion.ahead);
     const aside = foot.side * halfGap(walker, speed) + foot.stray;
     spot.x = motion.x + there.x / walker.size + aside * cos(there.h);
@@ -168,9 +171,9 @@ function aimAlongPath(walker: Walker, motion: Motion, foot: Foot, secondsLeft: n
         const dx = spot.x - motion.x;
         const dz = spot.z - motion.z;
         const near = clamp(dx * c - dz * s, aside - PLAYER_REACH, aside + PLAYER_REACH);
-        const forward = dx * s + dz * c;
-        spot.x = motion.x + near * c + forward * s;
-        spot.z = motion.z - near * s + forward * c;
+        const ahead = dx * s + dz * c;
+        spot.x = motion.x + near * c + ahead * s;
+        spot.z = motion.z - near * s + ahead * c;
         foot.landing = motion.facing + clamp(wrapAngle(there.h - motion.facing), -PLAYER_TOE, PLAYER_TOE);
     }
 }
@@ -223,6 +226,7 @@ function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number)
     const { effort, legSize, rate, speed, strike } = now;
     const { aim, aimYaw, air, from } = foot;
     const seconds = (1 - foot.leftAt) / rate;
+    const low = lerp(1, POWER.footLift, straightLegs(now.power));
     const end = tiltAnkle(-strike, legs.ankleHeight, ankle);
     const s = sin(aimYaw);
     const c = cos(aimYaw);
@@ -230,9 +234,9 @@ function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number)
     const lift = (style.lift * 0.8 + 0.004) * lerp(1.1, 1, min(1, effort));
     air.x = glide(done, from.x, aim.x + end.z * s, from.forwardSpeed * sin(from.yaw) * seconds, landing * s);
     air.z = glide(done, from.z, aim.z + end.z * c, from.forwardSpeed * cos(from.yaw) * seconds, landing * c);
-    foot.airHeight = glide(done, from.y, end.y, from.upSpeed * seconds, -0.12 * seconds)
-        + lift * (sin(PI * done ** 0.8) ** 2)
-        + 0.042 * min(1, effort) * legSize * sin(PI * done ** 0.62) ** 2;
+    foot.airHeight = glide(done, from.y, end.y, from.upSpeed * low * seconds, -0.12 * seconds)
+        + lift * low * (sin(PI * done ** 0.8) ** 2)
+        + 0.042 * low * min(1, effort) * legSize * sin(PI * done ** 0.62) ** 2;
     foot.pitch = glide(done, from.pitch, -strike, from.pitchSpeed * seconds * 0.5, 0.3 * seconds);
     foot.airYaw = lerp(from.yaw, from.yaw + wrapAngle(aimYaw - from.yaw), smoothstep(0, 1, done));
     foot.toe = -max(0, from.pitch) * (1 - smoothstep(0, 0.35, done));

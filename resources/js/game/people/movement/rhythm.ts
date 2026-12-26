@@ -2,8 +2,9 @@
 // stepping when they're left behind by their own feet.
 import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
 import { type Foot, fromBody, type Flat, type Motion } from './motion.ts';
+import { mostHaste, POWER, powerDuty, powerSteps } from './power-walk.ts';
 import { easing } from './spring.ts';
-import { findRoom, pivot } from './turning.ts';
+import { findRoom, PIVOT_RATE, pivot, PLAYER_PIVOT_RATE } from './turning.ts';
 import type { Walker } from './walker.ts';
 import { wobble } from './wobble.ts';
 
@@ -13,11 +14,8 @@ const { abs, hypot, max, min, sqrt } = Math;
 const COMMON_LEG = 0.82;
 /** Step length over step rate, for the common leg. It's nearly the same at any speed. */
 const LENGTH_BY_RATE = 0.0066;
-/** The player's steps are shorter and quicker by this, easing to the second at a hurry. */
-const PLAYER_TEMPO = { walking: 0.75, hurrying: 0.95 };
 /** The fewest steps a minute, however slowly they go. */
 const FEWEST_STEPS = 88;
-const PLAYER_FEWEST_STEPS = 108;
 
 /** The share of a step each foot spends on the ground, which falls with speed. */
 const DUTY = { still: 0.695, perSpeed: 0.066, least: 0.57, most: 0.7 };
@@ -34,28 +32,32 @@ export function keepRhythm(walker: Walker, motion: Motion): void {
     const { now } = motion;
     const { dt, speed, time } = now;
     const legSize = legs.reach / COMMON_LEG;
-    const tempo = brisk ? lerp(PLAYER_TEMPO.walking, PLAYER_TEMPO.hurrying, clamp((speed - 1.95) / 0.5)) : 1;
-    const ratio = LENGTH_BY_RATE * legSize * style.stride ** 2 * tempo;
-    const stepsAMinute = sqrt(60 * max(speed, 0.05) / ratio) * (1 + 0.025 * wobble(time, 0.7, 1));
+    const ratio = LENGTH_BY_RATE * legSize * style.stride ** 2;
+    const usualSteps = brisk ? powerSteps(speed, legSize) : sqrt(60 * max(speed, 0.05) / ratio);
+    const stepsAMinute = usualSteps * (1 + 0.025 * wobble(time, 0.7, 1));
     now.legSize = legSize;
-    now.stepLength = sqrt(60 * max(speed, 0) * ratio) * (1 + 0.03 * wobble(time, 1.1, 3));
+    now.stepLength = (brisk ? 60 * speed / usualSteps : sqrt(60 * max(speed, 0) * ratio)) * (1 + 0.03 * wobble(time, 1.1, 3));
     now.effort = clamp(speed / 1.15, 0, 1.25) ** 0.6;
     now.duty = clamp(DUTY.still - DUTY.perSpeed * speed, DUTY.least, DUTY.most);
 
+    if (brisk) { now.duty = powerDuty(speed, now.duty); }
+
     const { L, R } = motion.feet;
     const offHome = max(howFarFromHome(walker, motion, L), howFarFromHome(walker, motion, R));
-    pivot(motion, L, dt);
-    pivot(motion, R, dt);
+    const pivotRate = brisk ? PLAYER_PIVOT_RATE : PIVOT_RATE;
+    pivot(motion, L, dt, pivotRate);
+    pivot(motion, R, dt, pivotRate);
     now.haste = hasten(walker, motion);
+    if (brisk) { now.haste = min(now.haste, mostHaste(stepsAMinute)); }
     motion.shuffling = offHome > 1 || (motion.shuffling && !motion.standing && offHome > HOME_AGAIN);
     if (motion.standing && (speed > 0.06 || motion.shuffling)) {
         setOff(motion);
     }
-    const rate = motion.standing ? 0 : max(stepsAMinute, brisk ? PLAYER_FEWEST_STEPS : FEWEST_STEPS) / 120;
+    const rate = motion.standing ? 0 : max(stepsAMinute, FEWEST_STEPS) / 120;
     now.rate = rate * now.haste;
     motion.phase += now.rate * dt;
 
-    now.strike = 0.34 * now.effort * lerp(0.25, 1, motion.forward);
+    now.strike = 0.34 * now.effort * lerp(0.25, 1, motion.forward) + POWER.toesUp * now.power;
     now.pushOff = 0.98 * min(1, now.effort) * style.push * lerp(0.5, 1, motion.forward);
 }
 
