@@ -25,8 +25,8 @@ puts the game together and starts it.
   people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
   The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this.
 - `/play?tune=1` adds a panel of sliders that adjust the numbers in `player/tuning.ts` while playing: speed, handling, close calls,
-  and the camera. "Copy values" copies them as text. Nothing is saved: reloading puts them back. Only that address
-  downloads it.
+  and the camera. It shows the speed now and the name of its stage. "Copy values" copies them as text. Nothing is saved: reloading
+  puts them back. Only that address downloads it.
 - `?test=1`, on `/play` and the labs, stops the animation loop and exposes `window.D`, for
   scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step(seconds)` lets that much
   time go by on screen, camera included. `D.promenade.step()` does one step of the run without drawing, and
@@ -48,8 +48,8 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   `&person=<number>` is someone else, `&outfit=f77` another outfit (from the `f` or `m` clothes), and each choice made by hand
   has its own name, such as `&hat=cap`.
 - `/lab/people?view=running&speed=4.2&from=back&type=petite` shows someone walking or running on the spot, with marks on the ground
-  going by underneath: 0 to 5.5 m/s, from the `side`, `back`, `front` or `game` camera, and the player without a `type`.
-  "Build up speed" goes from standing to full speed and back. The player runs in the game through the same code, but turns, stops,
+  going by underneath: 0 to 6.5 m/s, from the `side`, `back`, `front` or `game` camera, and the player without a `type`.
+  "Build up speed" goes from standing to full speed along the game's own curve, and back. The player runs in the game through the same code, but turns, stops,
   bumps and walls only happen there: look at those in the game, with `?test=1`.
 - `/lab/places?object=cart-popcorn&colors=4` shows one object, with a person beside it.
 - `/lab/crowd?seed=pier&people=200&from=above` shows the crowd of `/play?seed=pier&people=200`, without the player. It has the benchmark.
@@ -137,12 +137,15 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   and arms, for every body type. It also checks that planted feet stay put, nobody lands on the toes, and nothing jumps at any speed or while
   changing between walking and running. `tests/js/people/mover.ts` moves someone for such tests, and `stride.ts` measures them.
   Numbers can't say whether it looks right: look in the running view too, from the side and a frame at a time.
-- **How the player's legs answer the handling is measured** in `player-legs.test.ts` (setting off, turning, weaving, stopping, a thumb
-  held partway, other top speeds) and `player-legs-meeting.test.ts` (bumps, being held up, railings, in the whole game). For several
+- **How the player's legs answer the handling is measured** in `player-legs.test.ts` (setting off, breaking into a jog, turning and weaving at
+  each stage, a thumb held partway, other top speeds), `player-stops.test.ts` (how soon they stand normally) and
+  `player-legs-meeting.test.ts` (bumps, being held up, railings, in the whole game). For several
   moments of a stride they check that nothing jumps, legs don't cross, planted feet don't slide or twist, and hips don't sink.
-  `tests/js/people/watch.ts` does the measuring, and `played.ts` is the player with their body on open ground.
+  `tests/js/people/watch.ts` does the measuring, `played.ts` is the player with their body on open ground, and `plans.ts` has them do
+  something planned.
 - **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
-  never pass through anything at top speed. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
+  never pass through anything at top speed. `stages.test.ts` has the curve that speed builds along, wherever the sliders are, and the
+  thumb's limits. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
   they're announced, and `quick-turns.test.ts` where the feet go in quick turns at a walk. `tests/js/crowd/walk.ts` is the player on
   ground made up for a test.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
@@ -210,7 +213,10 @@ The app is the Livewire starter kit, plus:
 - `resources/js/game/player/`: what the player does.
   - `tuning.ts` has all the numbers: speeds, handling, momentum, bump strengths and the camera's swing. `/play?tune=1` changes them
     during a run, so read them where they're used, never into a constant.
-  - `momentum.ts` is the speed that moving cleanly builds, and close calls. `announcements.ts` lists what the player announces: bumps
+  - `stages.ts` has the five stages, from a normal walk to a sprint, and the smooth curve through them that speed builds along. Stages
+    are only names for points on it: nothing may change in steps from one to the next. `thumbLimit` is how fast a thumb pushed partway
+    lets them go.
+  - `momentum.ts` builds speed along that curve, from wherever on it they are, and has close calls. `announcements.ts` lists what the player announces: bumps
     and close calls.
   - `player.ts` says what is kept about them, and `player-step.ts` moves them on. `input.ts` is what's asked for,
     `steering.ts` how the path bends, `obstacles.ts` what's in the way, `bumps.ts` bumping into people, `lines.ts` what
@@ -249,12 +255,13 @@ The app is the Livewire starter kit, plus:
     (where feet land), `weight.ts` (balance and hips), `leg-pose.ts`, `trunk.ts`, `arms.ts` and
     `head-pose.ts`. `run-up.ts` makes up for time out of view.
   - `running.ts` is the run, a motion of its own: every number, by speed, and how a leg swings through. Someone with `runs` breaks into it at
-    2.2 m/s and walks again below 1.9, or sets off at a run when `vTo`, the speed they mean to get to, is more than that. The files above
+    2.2 m/s and walks again below 1.9, or sets off at a run when `vTo`, the speed they mean to get to, is more than that. The player sets
+    off at a walk, and jogs about 0.7 seconds later. Whirling round takes a few running steps even at a walk. The files above
     mix it with the walk by `motion.now.running`, from 0 to 1. Without `runs` nothing of it may be used, because the crowd's walk has to
     stay exactly as it is.
   - `running-feet.ts` is where a runner's feet go. In the air they go with the body, so they land where it's going. On the ground they stay
     put, and let go early rather than twist or drag. `swerving.ts` leans a runner into turns, back to brake and forward to drive off.
-    The body goes where the handling says, and the legs go by the speed really made: neither ever changes the handling.
+    Coming to rest (`vTo` is 0), `rhythm.ts` brings the feet together quickly. The body goes where the handling says, and the legs go by the speed really made: neither ever changes the handling.
   - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
     clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
     their habits.
