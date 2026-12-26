@@ -1,7 +1,8 @@
 // The feet. They're planted on the ground and stay there, and each step is aimed at where the body is going to be.
 import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
 import type { Random } from '../../shared/seeded-random.ts';
-import { type Flat, type Foot, fromBody, type Motion } from './motion.ts';
+import { type Flat, type Foot, fromBody, type Moment, type Motion } from './motion.ts';
+import { footTilt, newSwing, swingThrough, type Swung, tipToes } from './running.ts';
 import { easing } from './spring.ts';
 import { type Ankle, tiltAnkle } from './tilt.ts';
 import { limitTurn } from './turning.ts';
@@ -14,7 +15,7 @@ const PLAYER_REACH = 0.06;
 const PLAYER_TOE = 0.4;
 
 /** Where the player's planted foot may be from the body: to its own side, behind and in front. A quick turn brings it along, this quickly. */
-const PLAYER_KEEPS = { inside: 0.015, outside: 0.24, behind: 0.64, ahead: 0.54, rate: 32 };
+const PLAYER_KEEPS = { inside: 0.015, outside: 0.24, behind: 0.64, runningBehind: 0.85, ahead: 0.54, rate: 32 };
 /** How far the player's body may go over one planted foot, for the common leg, up to the first speed and from the second. Past that the foot slips. */
 const PLAYER_STANCE = { long: 1.25, short: 1, from: 3, to: 4 };
 
@@ -22,6 +23,18 @@ const PLAYER_STANCE = { long: 1.25, short: 1, from: 3, to: 4 };
 const REDIRECT = { late: 1.2, early: 4, player: 1.5 };
 /** How fast one can be turned while following a path, in radians a second. */
 const REDIRECT_TURN = 11;
+
+/** Runners' feet land nearer to the middle, and straighter: their share of what they'd be walking. */
+const RUNNING_GAP = 0.65;
+const RUNNING_TOE_OUT = 0.5;
+/** How far leaning forward brings the hips forward, in meters for each radian. */
+export const HIPS_LEAN = 0.12;
+
+/** Someone slowing from a run to a walk picks a foot up once it's this far behind them, for the common leg. Any later and they'd sink into a lunge. */
+const LEFT_BEHIND = 0.55;
+
+/** How fast a runner's foot rolls as it leaves the ground, in radians a second. */
+const LAST_ROLL = 14;
 
 /** How much of the body's speed a foot still has when it lands. */
 const LANDING_SPEED = 0.16;
@@ -31,6 +44,8 @@ const ankle: Ankle = { y: 0, z: 0 };
 const ankleBefore: Ankle = { y: 0, z: 0 };
 const spot: Flat = { x: 0, z: 0 };
 const place: Flat = { x: 0, z: 0 };
+const run = newSwing();
+const swung: Swung = { forward: 0, height: 0, pitch: 0 };
 
 /** Moves both feet. The left goes first, so the right already knows where it is. */
 export function moveFeet(walker: Walker, motion: Motion, random: Random): void {
@@ -39,13 +54,15 @@ export function moveFeet(walker: Walker, motion: Motion, random: Random): void {
 }
 
 function moveFoot(walker: Walker, motion: Motion, foot: Foot, other: Foot, random: Random): void {
-    const { duty } = motion.now;
+    const { duty, legSize, running } = motion.now;
     foot.phase = (((motion.phase + (foot.side > 0 ? 0 : 0.5)) % 1) + 1) % 1;
     // once it's up, a change of speed can't put it down early
-    const grounded = foot.phase < (foot.planted ? duty : foot.leftAt);
+    let grounded = foot.phase < (foot.planted ? duty : foot.leftAt);
+    if (foot.planted && foot.ran && !motion.runner && fromBody(motion, foot.plant, place).z < -LEFT_BEHIND * legSize) { grounded = false; }
     if (motion.standing || grounded) {
         if (!foot.planted) {
             land(foot);
+            foot.ran = running > 0;
         }
         if (walker.brisk) { bringAlong(motion, foot); }
         stand(motion, foot);
@@ -70,11 +87,13 @@ function land(foot: Foot): void {
 
 /** Brings the player's planted foot along: at high speed as far as their legs are too short for it, and in a quick turn to stay under the body. */
 function bringAlong(motion: Motion, foot: Foot): void {
-    const { dt, duty, legSize, rate, speed, speedX, speedZ } = motion.now;
+    const { dt, duty, legSize, rate, running, speed, speedX, speedZ } = motion.now;
     const { plant, side } = foot;
-    const { inside, outside, behind, ahead } = PLAYER_KEEPS;
+    const { inside, outside, ahead } = PLAYER_KEEPS;
+    const behind = lerp(PLAYER_KEEPS.behind, PLAYER_KEEPS.runningBehind, running);
     const longest = lerp(PLAYER_STANCE.long, PLAYER_STANCE.short, smoothstep(PLAYER_STANCE.from, PLAYER_STANCE.to, speed)) * legSize;
-    const slip = motion.standing ? 0 : max(0, 1 - longest / max(hypot(speedX, speedZ) * duty / max(rate, 0.1), 0.01));
+    // someone breaking into a run is about to pick the foot up anyway
+    const slip = motion.standing || motion.runner ? 0 : (1 - running) * max(0, 1 - longest / max(hypot(speedX, speedZ) * duty / max(rate, 0.1), 0.01));
     plant.x += speedX * dt * slip;
     plant.z += speedZ * dt * slip;
 
@@ -91,8 +110,9 @@ function bringAlong(motion: Motion, foot: Foot): void {
 
 /** On the ground: the toes come down after landing, and the heel comes up to push off. */
 function stand(motion: Motion, foot: Foot): void {
-    const { duty, pushOff } = motion.now;
+    const { duty, pushOff, running } = motion.now;
     foot.stance = motion.standing ? 0.4 : foot.phase / duty;
+    foot.tip = 0;
     foot.wantedPitch = 0;
     if (motion.standing) { return; }
     if (foot.stance < 0.17) {
@@ -100,25 +120,45 @@ function stand(motion: Motion, foot: Foot): void {
     } else if (foot.stance > 0.5) {
         foot.wantedPitch = pushOff * ((foot.stance - 0.5) / 0.5) ** 2.1;
     }
+    if (running > 0) {
+        foot.wantedPitch = lerp(foot.wantedPitch, footTilt(motion.stride, foot.stance), running);
+        foot.tip = tipToes(foot.stance) * running;
+    }
 }
 
 /** Leaving the ground: remembers where from, and how it was moving. */
 function liftOff({ legs }: Walker, motion: Motion, foot: Foot, random: Random): void {
-    const { duty, pushOff, rate } = motion.now;
+    const { dt, duty, pushOff, rate, running } = motion.now;
+    if (running > 0) {
+        // it left partway through this frame, and went on rolling until then
+        foot.tip = max(foot.tip, tipToes(1) * running);
+        foot.pitch += clamp(footTilt(motion.stride, 1) - foot.pitch, 0, LAST_ROLL * running * dt);
+    }
     const { from, pitch, plant, yaw } = foot;
-    const now = tiltAnkle(pitch, legs.ankleHeight, ankle);
-    const before = tiltAnkle(pitch - 0.02, legs.ankleHeight, ankleBefore);
+    const now = tiltAnkle(pitch, legs.ankleHeight, ankle, foot.tip);
+    const before = tiltAnkle(pitch - 0.02, legs.ankleHeight, ankleBefore, foot.tip);
     const perSecond = 2 * pushOff / (duty * 0.5) * rate / 0.02 * 0.8;
     foot.planted = false;
     from.x = plant.x + now.z * sin(yaw);
     from.z = plant.z + now.z * cos(yaw);
     from.y = now.y;
     from.pitch = pitch;
+    from.tip = foot.tip;
     from.yaw = yaw;
     from.forwardSpeed = (now.z - before.z) * perSecond;
     from.upSpeed = (now.y - before.y) * perSecond;
     from.pitchSpeed = 0.02 * perSecond;
     foot.stray = (random() - 0.5) * 0.016;
+    from.ahead = fromBody(motion, from, place).z;
+    if (running > 0) {
+        // the ankle goes on as it was going, or the knee would kick
+        const { ahead, aheadSpeed, height, upSpeed } = foot.ankle;
+        const further = (ahead + aheadSpeed * dt - from.ahead) * running;
+        from.ahead += further;
+        from.x += further * sin(motion.facing);
+        from.z += further * cos(motion.facing);
+        from.y = lerp(from.y, height + upSpeed * dt, running);
+    }
 }
 
 function swing(walker: Walker, motion: Motion, foot: Foot, other: Foot): void {
@@ -136,23 +176,24 @@ function swing(walker: Walker, motion: Motion, foot: Foot, other: Foot): void {
     }
     moveAim(walker, motion, foot, done);
     faceAim(walker, motion, foot, facing);
-    foot.aimStrike = motion.now.strike;
+    foot.aimStrike = lerp(motion.now.strike, motion.stride.strike, motion.now.running);
     fly(walker, motion, foot, done);
+    if (motion.now.running > 0) { flyRunning(walker, motion, foot, done, secondsLeft); }
     clearStandingLeg(walker, motion, foot, other);
 }
 
 /** How far a foot lands to the side of where the body will be. Slow steps are wider. */
-const halfGap = ({ style }: Walker, speed: number): number => style.track * lerp(1.7, 1, clamp(speed / 0.8));
+const halfGap = ({ style }: Walker, { running, speed }: Moment): number => style.track * lerp(1.7, 1, clamp(speed / 0.8)) * lerp(1, RUNNING_GAP, running);
 
 /** How far to the side of the middle a foot lands, wider on a turn. */
 const turningGap = ({ style }: Walker, { now, turning }: Motion): number => (
-    style.track * (1 + 0.5 * abs(turning.x)) * lerp(1.7, 1, clamp(now.speed / 0.8))
+    style.track * (1 + 0.5 * abs(turning.x)) * lerp(1.7, 1, clamp(now.speed / 0.8)) * lerp(1, RUNNING_GAP, now.running)
 );
 
 /** How far in front of the body a foot lands. */
-function stepForward({ now }: Motion): number {
+function stepForward({ now, stride }: Motion): number {
     const moving = hypot(now.speedX, now.speedZ);
-    return (now.stepLength * 0.5 / now.haste - 0.012) * smoothstep(0, 0.3, moving);
+    return lerp((now.stepLength * 0.5 / now.haste - 0.012) * smoothstep(0, 0.3, moving), stride.lands, now.running);
 }
 
 /** Aims at where the body will be when this foot lands, going round the bend rather than straight on. */
@@ -186,7 +227,7 @@ function aimAlongPath(walker: Walker, motion: Motion, foot: Foot, secondsLeft: n
     const { speed } = motion.now;
     const passing = speed > 0.15 ? min(0.36, stepForward(motion) / speed) : 0.2;
     const there = walker.ahead!(secondsLeft + passing, motion.ahead);
-    const aside = foot.side * halfGap(walker, speed) + foot.stray;
+    const aside = foot.side * halfGap(walker, motion.now) + foot.stray;
     spot.x = motion.x + there.x / walker.size + aside * cos(there.h);
     spot.z = motion.z + there.z / walker.size - aside * sin(there.h);
     foot.landing = there.h;
@@ -236,7 +277,7 @@ function faceAim(walker: Walker, motion: Motion, foot: Foot, facing: number): vo
         const rest = wrapAngle((walker.tread ? 0 : motion.facingNext) - facing);
         foot.aimBase = facing + foot.side * clamp(foot.side * rest, -0.3, 0.85);
     }
-    foot.aimYaw = foot.aimBase + foot.side * walker.style.toeOut;
+    foot.aimYaw = foot.aimBase + foot.side * walker.style.toeOut * lerp(1, RUNNING_TOE_OUT, motion.now.running);
 }
 
 /** Leaves a at speed `leaving` and reaches b at speed `landing`, as t goes from 0 to 1, without a jerk at either end. */
@@ -249,7 +290,8 @@ function glide(t: number, a: number, b: number, leaving: number, landing: number
 
 /** Carries the ankle from where it left the ground to where it's going to land. */
 function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number): void {
-    const { effort, legSize, rate, speed, strike } = now;
+    const { effort, legSize, rate, speed } = now;
+    const strike = foot.aimStrike;
     const { aim, aimYaw, air, from } = foot;
     const seconds = (1 - foot.leftAt) / rate;
     const end = tiltAnkle(-strike, legs.ankleHeight, ankle);
@@ -264,7 +306,34 @@ function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number)
         + 0.042 * min(1, effort) * legSize * sin(PI * done ** 0.62) ** 2;
     foot.pitch = glide(done, from.pitch, -strike, from.pitchSpeed * seconds * 0.5, 0.3 * seconds);
     foot.airYaw = lerp(from.yaw, from.yaw + wrapAngle(aimYaw - from.yaw), smoothstep(0, 1, done));
-    foot.toe = -max(0, from.pitch) * (1 - smoothstep(0, 0.35, done));
+    foot.toe = -(max(0, from.pitch) - from.tip) * (1 - smoothstep(0, 0.35, done));
+}
+
+/** Mixes in how a leg swings through in a run. */
+function flyRunning({ legs }: Walker, motion: Motion, foot: Foot, done: number, secondsLeft: number): void {
+    const { facing, now, stride } = motion;
+    const { running, speed } = now;
+    const { aim, air, from } = foot;
+    const s = sin(facing);
+    const c = cos(facing);
+    // where it left the ground and where it lands, from where the body was and will be
+    const landing = tiltAnkle(-foot.aimStrike, legs.ankleHeight, ankle);
+    run.done = done;
+    run.phase = foot.phase;
+    run.leftAt = foot.leftAt;
+    run.fromForward = from.ahead;
+    run.fromHeight = from.y;
+    run.fromPitch = from.pitch;
+    run.toForward = (aim.x - motion.x) * s + (aim.z - motion.z) * c + landing.z - speed * secondsLeft;
+    run.toHeight = landing.y;
+    swingThrough(stride, legs, run, legs.hipsForward + HIPS_LEAN * now.lean, swung);
+
+    const forward = (air.x - motion.x) * s + (air.z - motion.z) * c;
+    const further = (swung.forward - forward) * running;
+    air.x += further * s;
+    air.z += further * c;
+    foot.airHeight = lerp(foot.airHeight, swung.height, running);
+    foot.pitch = lerp(foot.pitch, swung.pitch, running);
 }
 
 /** A swinging foot goes round the standing leg, not through it. */

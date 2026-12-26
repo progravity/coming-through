@@ -14,7 +14,7 @@ export class Mover {
     readonly walker: Walker;
     private readonly at = { x: 0, z: 0, head: 0 };
     private readonly random: Random = rng(2);
-    private readonly frame: number;
+    readonly frame: number;
     private time = 0;
 
     constructor(type: BodyTypeName, { frame = 1 / 60, walk, ...orders }: Partial<Walker> & { frame?: number; walk?: WalkName } = {}) {

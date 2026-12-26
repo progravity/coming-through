@@ -2,6 +2,7 @@
 // stepping when they're left behind by their own feet.
 import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
 import { type Foot, fromBody, type Flat, type Motion } from './motion.ts';
+import { findStride } from './running.ts';
 import { easing } from './spring.ts';
 import { findRoom, pivot } from './turning.ts';
 import type { Walker } from './walker.ts';
@@ -36,7 +37,7 @@ const place: Flat = { x: 0, z: 0 };
 export function keepRhythm(walker: Walker, motion: Motion): void {
     const { legs, style, brisk = false } = walker;
     const { now } = motion;
-    const { dt, speed, time } = now;
+    const { dt, running, speed, time } = now;
     const legSize = legs.reach / COMMON_LEG;
     const tempo = brisk ? lerp(PLAYER_TEMPO.walking, PLAYER_TEMPO.hurrying, clamp((speed - 1.95) / 0.5)) : 1;
     const ratio = LENGTH_BY_RATE * legSize * style.stride ** 2 * tempo;
@@ -60,10 +61,21 @@ export function keepRhythm(walker: Walker, motion: Motion): void {
     }
     const rate = motion.standing ? 0 : max(stepsAMinute, brisk ? PLAYER_FEWEST_STEPS : FEWEST_STEPS) / 120;
     now.rate = rate * now.haste;
+    if (running > 0) { runInRhythm(walker, motion); }
     motion.phase += now.rate * dt;
 
     now.strike = 0.34 * now.effort * lerp(0.25, 1, motion.forward);
     now.pushOff = 0.98 * min(1, now.effort) * style.push * lerp(0.5, 1, motion.forward);
+}
+
+/** Mixes in the rhythm of a run. */
+function runInRhythm({ legs }: Walker, motion: Motion): void {
+    const { now, stride } = motion;
+    const { running, time } = now;
+    findStride(stride, legs, now.speed);
+    now.duty = lerp(now.duty, stride.duty, running);
+    now.haste = lerp(now.haste, 1, running);
+    if (!motion.standing) { now.rate = lerp(now.rate, stride.rate * (1 + 0.012 * wobble(time, 0.7, 1)), running); }
 }
 
 /** How badly a foot needs moving: 1 is enough to start stepping. */

@@ -64,6 +64,8 @@ interface Orders {
     tread: boolean;
     /** Walks like the player: quicker steps, close to where the body points. */
     brisk?: boolean;
+    /** Breaks into a run when they're going fast enough. Otherwise they walk, however fast that is. */
+    runs?: boolean;
     /** Their detail level. Further off, they get a shorter run-up. */
     lod: number;
     /** How large they are against how they were built. */

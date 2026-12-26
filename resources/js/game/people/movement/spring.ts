@@ -1,5 +1,10 @@
 // Damped springs, which nearly everything above the feet moves on: they lag, overshoot a little and settle.
 
+import { lerp } from '../../shared/math.ts';
+
+/** In radians a second. */
+const RUNNING_STIFFER = 50;
+
 export interface Spring {
     /** Where it is. */
     x: number;
@@ -32,6 +37,11 @@ export function moveSpring(spring: Spring, target: number, frequency: number, da
     const v = spring.v + push * dt;
     spring.x = (f * x + dt * v + dt * k * target) * share;
     spring.v = (v + k * (target - x)) * share;
+}
+
+/** How a spring behaves when it has to keep up with someone running, 0 to 1, whose steps would leave the usual one behind. */
+export function springRunning(spring: Spring, target: number, feel: Feel, dt: number, running: number): void {
+    moveSpring(spring, target, feel.frequency + RUNNING_STIFFER * running, lerp(feel.damping, 1, running), dt);
 }
 
 export function springTo(spring: Spring, target: number, feel: Feel, dt: number, push = 0): void {

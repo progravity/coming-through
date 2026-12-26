@@ -2,6 +2,7 @@
 // at once and then only changed, because everyone in view moves on every frame.
 import { type Side, SIDES } from '../skeleton.ts';
 import type { Random } from '../../shared/seeded-random.ts';
+import { newStride, type Stride } from './running.ts';
 import { newSpring, type Spring } from './spring.ts';
 import type { Ahead, Walker } from './walker.ts';
 
@@ -19,6 +20,10 @@ interface LiftOff extends Flat {
     forwardSpeed: number;
     upSpeed: number;
     pitchSpeed: number;
+    /** How far up on the tips of its toes it was. */
+    tip: number;
+    /** How far in front of the body it was. */
+    ahead: number;
 }
 
 export interface Foot {
@@ -32,6 +37,8 @@ export interface Foot {
     base: number;
     /** How it's tilted: below 0 is up on the heel, above 0 up on the ball. */
     pitch: number;
+    /** How far it's up on the tips of its toes too, for someone running. */
+    tip: number;
     /** How the toes bend against that. */
     toe: number;
     /** Where it is in its step, 0 to 1 from landing to landing, and how far through its time on the ground. */
@@ -41,6 +48,10 @@ export interface Foot {
     wantedPitch: number;
     /** How far its toes were up when it landed. */
     strike: number;
+    /** It landed as a runner's does, nearer to the body, so it can't stay down for as long as a walker's. */
+    ran: boolean;
+    /** While it's planted: how far in front of the body its ankle is, how high, and how fast both are changing. */
+    ankle: { ahead: number; height: number; aheadSpeed: number; upSpeed: number };
 
     // ---- in the air
     /** The phase it left the ground at. */
@@ -92,6 +103,10 @@ export interface Moment {
     /** 0 to 1: how big a turn they have still to make, and how much they're moving sideways. */
     turningFar: number;
     sideways: number;
+
+    // ---- from running.ts
+    /** 0 walking to 1 running. */
+    running: number;
 
     // ---- from rhythm.ts
     /** The length of their legs against the common leg. */
@@ -151,6 +166,11 @@ export interface Motion {
     hurry: number;
     forward: number;
 
+    /** Whether they're running, or about to be, and how far they've changed over to that: 0 to 1. */
+    runner: boolean;
+    changed: number;
+    stride: Stride;
+
     speed: number;
     speedingUp: Spring;
     turning: Spring;
@@ -195,13 +215,16 @@ const newFoot = (side: 1 | -1): Foot => ({
     yaw: 0,
     base: 0,
     pitch: 0,
+    tip: 0,
     toe: 0,
     phase: 0,
     stance: 0,
     wantedPitch: 0,
     strike: 0,
+    ran: false,
+    ankle: { ahead: 0, height: 0, aheadSpeed: 0, upSpeed: 0 },
     leftAt: 0,
-    from: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, forwardSpeed: 0, upSpeed: 0, pitchSpeed: 0 },
+    from: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, forwardSpeed: 0, upSpeed: 0, pitchSpeed: 0, tip: 0, ahead: 0 },
     swing: Infinity,
     stray: 0,
     aim: { x: 0, z: 0 },
@@ -225,6 +248,7 @@ const newMoment = (): Moment => ({
     speedZ: 0,
     turningFar: 0,
     sideways: 0,
+    running: 0,
     legSize: 0,
     stepLength: 0,
     effort: 0,
@@ -261,6 +285,9 @@ export function startMotion(walker: Walker, random: Random): Motion {
         feet: { L: newFoot(1), R: newFoot(-1) },
         hurry: 0,
         forward: 1,
+        runner: false,
+        changed: 0,
+        stride: newStride(),
         speed: walker.v,
         speedingUp: newSpring(),
         turning: newSpring(),

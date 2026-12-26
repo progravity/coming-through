@@ -4,7 +4,9 @@ import { clamp, curve, lerp, smoothstep } from '../../shared/math.ts';
 import type { Random } from '../../shared/seeded-random.ts';
 import { BONE_INDEX } from '../skeleton.ts';
 import { type Foot, fromBody, type Motion } from './motion.ts';
-import { easing, type Feel, springTo } from './spring.ts';
+import { hipHeightAt, loadAt, surgeAt, legAhead } from './running.ts';
+import { easing, type Feel, springRunning, springTo } from './spring.ts';
+import { HIPS_LEAN } from './stepping.ts';
 import { type Ankle, tiltAnkle } from './tilt.ts';
 import { joltPitch, joltRoll, joltTwist } from './travel.ts';
 import type { Walker } from './walker.ts';
@@ -27,11 +29,17 @@ const TWIST: Feels = { standing: { frequency: 3, damping: 0.8 }, walking: { freq
 const kneeGive = curve([[0, 0.07], [0.06, 0.2], [0.14, 0.32], [0.26, 0.2], [0.4, 0.1], [0.5, 0.13], [0.62, 0.5], [0.75, 0.6]]);
 const STANDING_KNEE = 0.05;
 
+/** What the hips do in a run: how far they drop on the side of the leg in the air, in radians, and move over the other foot, in meters. */
+const RUNNING = { drop: 0.055, aside: 0.012 };
+
 /** How much of their weight someone standing rests on one leg, from 0 for evenly to 1. */
 const RESTING_LOAD = 0.72;
 
 // Kept between calls only to save making a new one every frame.
 const ankle: Ankle = { y: 0, z: 0 };
+
+/** How far the line from the hips to the neck leans for each radian of `lean`. */
+const LEANS_IN_ALL = 0.8;
 
 /** Coming to rest: once both feet are down and under the body, they stop stepping. */
 export function comeToRest(motion: Motion, random: Random): void {
@@ -67,43 +75,53 @@ function restingLoad(motion: Motion, random: Random): number {
     return RESTING_LOAD * motion.restingOn;
 }
 
-function walkingLoad({ feet, now: { duty } }: Motion): number {
+function walkingLoad({ feet, now, stride }: Motion): number {
     const { phase } = feet.L;
+    const { running } = now;
+    // only someone walking passes their weight straight from one foot to the other
+    const duty = running > 0 ? max(now.duty, 0.55) : now.duty;
     const onLeft = phase < duty ? smoothstep(0, duty - 0.5, phase) * (1 - smoothstep(0.5, duty, phase)) : 0;
-    return onLeft * 2 - 1;
+    return lerp(onLeft * 2 - 1, loadAt(stride, phase), running);
 }
 
 export function moveHips(walker: Walker, motion: Motion, hips: Bone): void {
     const { legs, style } = walker;
     const { L, R } = motion.feet;
-    const { hipAside, hipDrop, hipHeight, hipTwist, load, now, standing } = motion;
-    const { dt, effort, onLeft, onRight, stepLength, walking } = now;
+    const { hipAside, hipDrop, hipHeight, hipTwist, load, now, standing, stride } = motion;
+    const { dt, effort, onLeft, onRight, running, stepLength, walking } = now;
 
-    const height = onLeft * hipHeightOver(walker, motion, L) + onRight * hipHeightOver(walker, motion, R);
+    const wanted = onLeft * hipHeightOver(walker, motion, L) + onRight * hipHeightOver(walker, motion, R);
     if (!motion.hipsPlaced) {
         motion.hipsPlaced = true;
-        hipHeight.x = height;
-        motion.hipMiddle = height;
+        hipHeight.x = wanted;
+        motion.hipMiddle = wanted;
     }
-    motion.hipMiddle += (height - motion.hipMiddle) * easing(1.6, dt);
-    const bobbing = motion.hipMiddle + (height - motion.hipMiddle) * lerp(1, clamp(style.bob, 0.8, 1.22), walking);
+    motion.hipMiddle += (wanted - motion.hipMiddle) * easing(1.6, dt);
+    const bobbing = motion.hipMiddle + (wanted - motion.hipMiddle) * lerp(1, clamp(style.bob, 0.8, 1.22), walking);
     springTo(hipHeight, bobbing, standing ? HEIGHT.standing : HEIGHT.walking, dt);
 
     const overFeet = onLeft * L.local.x + onRight * R.local.x;
-    springTo(hipAside, overFeet * (standing ? 0.62 : 0.27 + style.sway * 2.6), standing ? ASIDE.standing : ASIDE.walking, dt);
-    const drop = load.x * (standing ? 0.085 : style.list * 1.15 * min(1, effort));
-    springTo(hipDrop, drop, standing ? DROP.standing : DROP.walking, dt);
+    const aside = lerp(overFeet * (standing ? 0.62 : 0.27 + style.sway * 2.6), load.x * RUNNING.aside, running);
+    springRunning(hipAside, aside, standing ? ASIDE.standing : ASIDE.walking, dt, running);
+    const drop = load.x * lerp(standing ? 0.085 : style.list * 1.15 * min(1, effort), RUNNING.drop * (0.7 + style.list * 5), running);
+    springRunning(hipDrop, drop, standing ? DROP.standing : DROP.walking, dt, running);
     // the hips turn with whichever foot is in front
     const twist = standing
         ? 0.05 * motion.restingOn * style.side
         : -style.yaw * 1.25 * clamp((L.local.z - R.local.z) / max(0.3, stepLength), -1.3, 1.3) * min(1, effort);
-    springTo(hipTwist, twist, standing ? TWIST.standing : TWIST.walking, dt);
+    springRunning(hipTwist, lerp(twist, -stride.hipTwist * legAhead(stride, L.phase), running), standing ? TWIST.standing : TWIST.walking, dt, running);
 
     const feetForward = onLeft * L.local.z + onRight * R.local.z;
-    const forward = legs.hipsForward + 0.012 * walking * feetForward / max(0.25, stepLength) * -1 - 0.008 * (1 - walking);
+    let forward = legs.hipsForward + 0.012 * walking * feetForward / max(0.25, stepLength) * -1 - 0.008 * (1 - walking);
     now.lean = style.lean * walking + clamp(motion.speedingUp.x * 0.055, -0.07, 0.09);
+    let height = hipHeight.x;
+    if (running > 0) {
+        now.lean = lerp(now.lean, (stride.lean + style.lean * 0.3) / LEANS_IN_ALL + clamp(motion.speedingUp.x * 0.02, -0.05, 0.03), running);
+        height = lerp(height, hipHeightAt(stride, L.phase), running);
+        forward = lerp(forward, legs.hipsForward + surgeAt(stride, L.phase), running);
+    }
     const tip = motion.tip.x;
-    hips.position.set(hipAside.x + tip * 0.62, hipHeight.x + (legs.hipsHeight - legs.legTop), forward + now.lean * 0.12);
+    hips.position.set(hipAside.x + tip * 0.62, height + (legs.hipsHeight - legs.legTop), forward + now.lean * HIPS_LEAN);
     hips.rotation.set(
         0.035 * walking + now.lean * 0.25 + joltPitch(motion) * 0.3,
         hipTwist.x + joltTwist(motion) * 0.2,

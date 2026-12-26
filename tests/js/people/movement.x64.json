@@ -1043,6 +1043,45 @@
    "has their hands in their pockets when shoved": "85 d7d96e515562feef",
    "points after being away": "88 d3be57749e007ebd",
    "photographs after a long time": "97 7e8dd295820547fd"
+  },
+  "runner, average": {
+   "how they walk": "dc73979d6fd15db5",
+   "appears standing": "7 22cbf93b8f845ddc",
+   "walks": "17 1bef45023b27f91d",
+   "breaks into a jog": "28 8a92738655d68b65",
+   "runs fast": "37 1eb4676bfdd9058b",
+   "turns gently": "47 c767b1047820fb37",
+   "slows to a jog": "51 1cc1614dd10c7354",
+   "goes back to walking": "57 f7684942c3c42035",
+   "bolts": "68 3b8d0dd8c9cdccee",
+   "is out of view a long time": "80 e3ee3ce263d45653",
+   "stops": "85 ab4374c2734e8a54"
+  },
+  "runner, big": {
+   "how they walk": "47af03df78e2e0f4",
+   "appears standing": "9 ce34014b774b7300",
+   "walks": "16 8ee5b613c9293f9c",
+   "breaks into a jog": "26 b8075cbe2f846a5a",
+   "runs fast": "38 8332335774d1c60d",
+   "turns gently": "45 c3bba92ed0f2419c",
+   "slows to a jog": "54 9063ae699b2d3cd8",
+   "goes back to walking": "58 dc72e815ea66ed5e",
+   "bolts": "70 7bb26d5118f72e54",
+   "is out of view a long time": "85 1f09c6e201d7f633",
+   "stops": "94 e6e044d5b1188533"
+  },
+  "runner, petite": {
+   "how they walk": "780ac865b15d4462",
+   "appears standing": "6 47645b5e3b07d72d",
+   "walks": "16 90e98ccd63366a68",
+   "breaks into a jog": "24 07584d130ef5f1dc",
+   "runs fast": "37 2700c88b1b91a829",
+   "turns gently": "47 41c90a1ab49f38b9",
+   "slows to a jog": "55 8da860b02c781038",
+   "goes back to walking": "64 5734d5d4b7a5d9b2",
+   "bolts": "76 d3c6077cf70da3e4",
+   "is out of view a long time": "87 3ca1770c480586f0",
+   "stops": "95 be6844557742dd2d"
   }
  },
  "activities": {

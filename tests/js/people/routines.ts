@@ -26,6 +26,7 @@ export interface Performer {
     lod?: number;
     tread?: boolean;
     brisk?: boolean;
+    runs?: boolean;
     head?: number;
     headTo?: number;
     spin?: number;
@@ -94,6 +95,8 @@ export interface Routine {
     led: 'crowd' | 'player' | 'heading' | 'spot';
     /** A heading alone may come with where the turn will end. */
     knowsTurn?: boolean;
+    /** Breaks into a run when they go fast enough. */
+    runs?: boolean;
     size?: number;
     /** Seconds between frames, and the least between poses. */
     frame?: number;
@@ -132,7 +135,7 @@ export async function perform<W extends Performer>(
     walker.mesh.position.set(x, 0, z);
     walker.mesh.rotation.y = led === 'spot' ? 0 : face;
     if (led === 'player') {
-        Object.assign(walker, { brisk: true, spin: 0, kx: 0, kz: 0, headTo: face });
+        Object.assign(walker, { brisk: true, spin: 0, kx: 0, kz: 0, headTo: face, ...(routine.runs && { runs: true }) });
     }
 
     /** One step of the player's steering, for them and for looking ahead. */
@@ -412,6 +415,28 @@ const player: Routine[] = ['average', 'plus', 'athletic', 'petite'].map((type, i
     ],
 }));
 
+/** Walking, running and changing between the two. */
+const runner: Routine[] = ['average', 'big', 'petite'].map((type, i) => ({
+    name: `runner, ${type}`,
+    seed: 790 + i,
+    fixed: { walk: WALKS[i * 4 + 2], type },
+    led: 'player',
+    runs: true,
+    frame: [1 / 60, 1 / 144, 1 / 30][i],
+    steps: [
+        { name: 'appears standing', seconds: 1, speed: 0 },
+        { name: 'walks', seconds: 2, speed: 2.8 },
+        { name: 'breaks into a jog', seconds: 2, speed: 3.2 },
+        { name: 'runs fast', seconds: 2.5, speed: 5.5 },
+        { name: 'turns gently', seconds: 2, bend: 0.5 },
+        { name: 'slows to a jog', seconds: 1.5, speed: 3 },
+        { name: 'goes back to walking', seconds: 2, speed: 2.4 },
+        { name: 'bolts', seconds: 2, speed: 5.5 },
+        { name: 'is out of view a long time', seconds: 2, away: 1 },
+        { name: 'stops', seconds: 2, speed: 0 },
+    ],
+}));
+
 /** Other frame rates, and people so far off that they're posed less often. */
 const otherRates: Routine[] = [
     { name: '30 frames a second', frame: 1 / 30, every: 0, lod: 0 },
@@ -462,4 +487,4 @@ const everyGesture: Routine[] = dressed.map((fixed, i) => ({
     steps: gestureSteps,
 }));
 
-export const ROUTINES: Routine[] = [...everyWalk, ...onTheSpot, ...byHeading, ...player, ...otherRates, ...everyGesture];
+export const ROUTINES: Routine[] = [...everyWalk, ...onTheSpot, ...byHeading, ...player, ...otherRates, ...everyGesture, ...runner];
