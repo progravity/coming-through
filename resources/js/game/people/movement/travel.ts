@@ -10,6 +10,8 @@ const { abs, cos, hypot, max, min, sin } = Math;
 
 /** Further than this at once is being put somewhere else, not walking: their feet go with them. */
 const PUT_ELSEWHERE = 1;
+/** How quickly the legs of someone who runs follow the speed they're making, and the most that changes, in meters a second each second. */
+const SPEED_SHOWS = { rate: 45, most: 45 };
 
 const SPEEDING_UP: Feel = { frequency: 9, damping: 1 };
 const TURNING: Feel = { frequency: 7, damping: 1 };
@@ -60,19 +62,26 @@ export function travel(walker: Walker, motion: Motion, dt: number): void {
     motion.x += dx;
     motion.z += dz;
 
-    const speed = (walker.pv ?? walker.v) / walker.size;
+    const speed = walker.runs && !walker.tread ? speedMade(motion, dx, dz, dt) : (walker.pv ?? walker.v) / walker.size;
+    now.gaining = (speed - motion.speed) / dt;
     now.speed = speed;
     now.speedX = dx / dt;
     now.speedZ = dz / dt;
     springTo(motion.speedingUp, clamp((speed - motion.speed) / dt, -2, 2), SPEEDING_UP, dt);
     motion.speed = speed;
-    springTo(motion.turning, clamp(wrapAngle(motion.facing - faced) / dt, -2, 2), TURNING, dt);
+    now.turned = wrapAngle(motion.facing - faced) / dt;
+    springTo(motion.turning, clamp(now.turned, -2, 2), TURNING, dt);
     if (walker.tread) {
         motion.lead = 0;
     }
     motion.facingNext = walker.headTo ?? walker.head ?? motion.facing;
     now.turningFar = smoothstep(0.2, 0.9, abs(motion.lead));
 }
+
+/** How fast someone who runs is really getting on, so that their legs never run on without them. Being jostled doesn't make them twitch. */
+const speedMade = ({ speed }: Motion, dx: number, dz: number, dt: number): number => (
+    speed + clamp((hypot(dx, dz) / dt - speed) * easing(SPEED_SHOWS.rate, dt), -SPEED_SHOWS.most * dt, SPEED_SHOWS.most * dt)
+);
 
 function carry(foot: Foot, dx: number, dz: number): void {
     for (const place of [foot.plant, foot.from, foot.aim]) {

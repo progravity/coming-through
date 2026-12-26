@@ -6,7 +6,8 @@ import { BONE_INDEX } from '../skeleton.ts';
 import { type Foot, fromBody, type Motion } from './motion.ts';
 import { hipHeightAt, loadAt, surgeAt, legAhead } from './running.ts';
 import { easing, type Feel, springRunning, springTo } from './spring.ts';
-import { HIPS_LEAN } from './stepping.ts';
+import { HIPS_LEAN } from './running-feet.ts';
+import { drivenDown, drivenLean, ROLLED } from './swerving.ts';
 import { type Ankle, tiltAnkle } from './tilt.ts';
 import { joltPitch, joltRoll, joltTwist } from './travel.ts';
 import type { Walker } from './walker.ts';
@@ -120,12 +121,17 @@ export function moveHips(walker: Walker, motion: Motion, hips: Bone): void {
         height = lerp(height, hipHeightAt(stride, L.phase), running);
         forward = lerp(forward, legs.hipsForward + surgeAt(stride, L.phase), running);
     }
+    if (walker.runs) {
+        now.lean += drivenLean(motion);
+        height -= drivenDown(motion);
+    }
     const tip = motion.tip.x;
-    hips.position.set(hipAside.x + tip * 0.62, height + (legs.hipsHeight - legs.legTop), forward + now.lean * HIPS_LEAN);
+    const roll = motion.roll.x;
+    hips.position.set(hipAside.x + tip * 0.62 + roll * ROLLED.hips, height + (legs.hipsHeight - legs.legTop), forward + now.lean * HIPS_LEAN);
     hips.rotation.set(
         0.035 * walking + now.lean * 0.25 + joltPitch(motion) * 0.3,
         hipTwist.x + joltTwist(motion) * 0.2,
-        hipDrop.x + joltRoll(motion) * 0.3 - tip * 0.35,
+        hipDrop.x + joltRoll(motion) * 0.3 - tip * 0.35 - roll,
         'YXZ',
     );
 }

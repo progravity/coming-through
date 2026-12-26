@@ -13,6 +13,7 @@ import { startMotion } from './motion.ts';
 import { keepRhythm } from './rhythm.ts';
 import { chooseGait } from './running.ts';
 import { moveFeet } from './stepping.ts';
+import { swerve } from './swerving.ts';
 import { feelShoves, leanAside, travel } from './travel.ts';
 import { moveTrunk } from './trunk.ts';
 import type { Walker } from './walker.ts';
@@ -33,6 +34,7 @@ export function posePerson(walker: Walker, dt: number, time: number, random: Ran
     leanAside(motion);
     feelShoves(walker, motion);
     chooseGait(walker, motion);
+    swerve(walker, motion);
     keepRhythm(walker, motion);
     moveFeet(walker, motion, random);
     comeToRest(motion, random);

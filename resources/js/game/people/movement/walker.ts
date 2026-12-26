@@ -43,6 +43,8 @@ interface Orders {
     v: number;
     /** The speed to step at instead, when they're shoved along or held up. */
     pv?: number;
+    /** The speed they mean to get to, if anyone knows. Someone who runs then sets off at a run, instead of walking first. */
+    vTo?: number;
     /** The way they face now, and the way they're turning to face. Neither is set for someone walking on the spot. */
     head?: number;
     headTo?: number;
@@ -66,6 +68,8 @@ interface Orders {
     brisk?: boolean;
     /** Breaks into a run when they're going fast enough. Otherwise they walk, however fast that is. */
     runs?: boolean;
+    /** Something is holding them up, so that their speed comes and goes. Someone who runs doesn't change to and fro with it. */
+    heldUp?: boolean;
     /** Their detail level. Further off, they get a shorter run-up. */
     lod: number;
     /** How large they are against how they were built. */

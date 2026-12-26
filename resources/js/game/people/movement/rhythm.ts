@@ -4,6 +4,7 @@ import { clamp, lerp, smoothstep, wrapAngle } from '../../shared/math.ts';
 import { type Foot, fromBody, type Flat, type Motion } from './motion.ts';
 import { findStride } from './running.ts';
 import { easing } from './spring.ts';
+import { brakingOf, landsAhead } from './swerving.ts';
 import { findRoom, pivot } from './turning.ts';
 import type { Walker } from './walker.ts';
 import { wobble } from './wobble.ts';
@@ -28,6 +29,13 @@ const PLAYER_FEWEST_STEPS = 108;
 const DUTY = { still: 0.695, perSpeed: 0.066, least: 0.57, most: 0.7 };
 
 /** How far a foot may be from home before a standing person steps, in radians and meters, and how near ends it. */
+/** A runner hurries the next step by this much when a foot had to let go early, and takes at least this many strides a second to come to a stop. */
+const HURRIES = 1.5;
+const HURRIES_IN = 25;
+const STOPPING_RATE = 1.75;
+/** Where a runner sets off from: the foot that pushes is this far through a step, and the other is already in the air. */
+const PUSHES_FROM = 0.13;
+
 const OFF_HOME = { angle: 0.5, distance: 0.15 };
 const HOME_AGAIN = 0.62;
 
@@ -61,7 +69,8 @@ export function keepRhythm(walker: Walker, motion: Motion): void {
     }
     const rate = motion.standing ? 0 : max(stepsAMinute, brisk ? PLAYER_FEWEST_STEPS : FEWEST_STEPS) / 120;
     now.rate = rate * now.haste;
-    if (running > 0) { runInRhythm(walker, motion); }
+    if (running > 0 || motion.runner) { runInRhythm(walker, motion); }
+    if (walker.runs && !motion.standing && speed < 2 && (walker.vTo === 0 || brakingOf(motion) > 0.1)) { now.rate = max(now.rate, STOPPING_RATE); }
     motion.phase += now.rate * dt;
 
     now.strike = 0.34 * now.effort * lerp(0.25, 1, motion.forward);
@@ -71,11 +80,16 @@ export function keepRhythm(walker: Walker, motion: Motion): void {
 /** Mixes in the rhythm of a run. */
 function runInRhythm({ legs }: Walker, motion: Motion): void {
     const { now, stride } = motion;
-    const { running, time } = now;
+    const { dt, running, time } = now;
     findStride(stride, legs, now.speed);
-    now.duty = lerp(now.duty, stride.duty, running);
+    stride.lands = landsAhead(motion, stride.lands);
+    motion.setsOff &&= motion.runner && running < 1;
+    now.duty = lerp(now.duty, stride.duty, motion.setsOff ? 1 : running);
     now.haste = lerp(now.haste, 1, running);
-    if (!motion.standing) { now.rate = lerp(now.rate, stride.rate * (1 + 0.012 * wobble(time, 0.7, 1)), running); }
+    motion.hurried += (Number(motion.hurries) - motion.hurried) * easing(HURRIES_IN, dt);
+    if (motion.standing) { return; }
+    const own = stride.rate * (1 + 0.012 * wobble(time, 0.7, 1)) * lerp(1, HURRIES, motion.hurried);
+    now.rate = lerp(now.rate, own, motion.runner ? 1 : running);
 }
 
 /** How badly a foot needs moving: 1 is enough to start stepping. */
@@ -119,5 +133,10 @@ function setOff(motion: Motion): void {
     const { lead } = motion;
     const withLeft = abs(lead) > 0.25 ? lead > 0 : motion.load.x <= 0;
     motion.standing = false;
+    if (motion.runner) {
+        motion.setsOff = true;
+        motion.phase = withLeft ? PUSHES_FROM + 0.5 : PUSHES_FROM;
+        return;
+    }
     motion.phase = withLeft ? duty - 0.07 : duty - 0.57;
 }

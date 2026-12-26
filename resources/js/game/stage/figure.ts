@@ -12,7 +12,7 @@ import { lookAhead as lookAheadOfPlayer, type Steering } from '../player/steerin
 import { lerp, wrapAngle } from '../shared/math.ts';
 import type { Actor } from './actor.ts';
 
-const { abs } = Math;
+const { abs, min } = Math;
 
 /** Further than this in one step is being put somewhere else, not walking. */
 const PUT_ELSEWHERE = 1;
@@ -100,6 +100,7 @@ export class PlayerFigure extends Figure<Player, PlayerActor> {
     constructor(actor: Actor, player: Player, ground: Ground) {
         super(actor, player);
         this.actor.brisk = true;
+        this.actor.runs = true;
         this.actor.speed = 0;
         this.actor.wish = player.wish;
         this.actor.ahead = (seconds, out) => lookAheadOfPlayer(this.actor, seconds, out, ground);
@@ -114,6 +115,9 @@ export class PlayerFigure extends Figure<Player, PlayerActor> {
         super.show(share);
         const { actor, person } = this;
         actor.speed = lerp(this.speedBefore, person.speed, share);
+        const { going, limit = Infinity, speed } = person.wish;
         actor.wish = person.wish;
+        actor.heldUp = limit < speed;
+        actor.vTo = going ? min(speed, limit) : 0;
     }
 }

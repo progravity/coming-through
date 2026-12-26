@@ -23,8 +23,8 @@ const LEAST_BEND = 0.07;
 /** Arms in a run. Angles are in radians: above 0 is forward for the shoulder, and more bent for the elbow. */
 const RUNNING = {
     /** What the arm swings around, and how bent the elbow is there. */
-    rest: -0.16,
-    elbow: 1.5,
+    rest: -0.2,
+    elbow: 1.6,
     /** How much later the elbow is than the shoulder, as a share of a stride. */
     elbowLate: 0.04,
     /** How far in the upper arms hang, and how far in the hands point: in the middle of the swing, and more in front. */
@@ -33,7 +33,7 @@ const RUNNING = {
     acrossInFront: 0.1,
     /** How far the hands turn so that the thumbs are on top. */
     thumbsUp: 0.5,
-    fist: 0.7,
+    fist: 2.1,
     stiffer: 60,
 };
 

@@ -27,6 +27,7 @@ export interface Performer {
     tread?: boolean;
     brisk?: boolean;
     runs?: boolean;
+    vTo?: number;
     head?: number;
     headTo?: number;
     spin?: number;
@@ -95,7 +96,7 @@ export interface Routine {
     led: 'crowd' | 'player' | 'heading' | 'spot';
     /** A heading alone may come with where the turn will end. */
     knowsTurn?: boolean;
-    /** Breaks into a run when they go fast enough. */
+    /** Breaks into a run when they go fast enough, and at once when they mean to. */
     runs?: boolean;
     size?: number;
     /** Seconds between frames, and the least between poses. */
@@ -172,6 +173,7 @@ export async function perform<W extends Performer>(
         face = wrap(face + (step.bend ?? 0) * dt);
         if (led === 'player') {
             walker.v += clamp(speed - walker.v, -18 * dt, 18 * dt);
+            if (routine.runs) { walker.vTo = speed; }
         } else {
             walker.v += clamp(speed - walker.v, -1.6 * dt, 1.15 * dt);
         }
@@ -393,6 +395,7 @@ const player: Routine[] = ['average', 'plus', 'athletic', 'petite'].map((type, i
     seed: 780 + i,
     fixed: { walk: WALKS[i * 2 + 1], type },
     led: 'player',
+    runs: true,
     steps: [
         { name: 'appears standing', seconds: 1.5, speed: 0 },
         { name: 'sets off', seconds: 3, speed: 2.5 },
@@ -425,12 +428,12 @@ const runner: Routine[] = ['average', 'big', 'petite'].map((type, i) => ({
     frame: [1 / 60, 1 / 144, 1 / 30][i],
     steps: [
         { name: 'appears standing', seconds: 1, speed: 0 },
-        { name: 'walks', seconds: 2, speed: 2.8 },
-        { name: 'breaks into a jog', seconds: 2, speed: 3.2 },
+        { name: 'walks', seconds: 2, speed: 2 },
+        { name: 'breaks into a jog', seconds: 2, speed: 2.4 },
         { name: 'runs fast', seconds: 2.5, speed: 5.5 },
         { name: 'turns gently', seconds: 2, bend: 0.5 },
-        { name: 'slows to a jog', seconds: 1.5, speed: 3 },
-        { name: 'goes back to walking', seconds: 2, speed: 2.4 },
+        { name: 'slows to a jog', seconds: 1.5, speed: 2.3 },
+        { name: 'goes back to walking', seconds: 2, speed: 1.7 },
         { name: 'bolts', seconds: 2, speed: 5.5 },
         { name: 'is out of view a long time', seconds: 2, away: 1 },
         { name: 'stops', seconds: 2, speed: 0 },

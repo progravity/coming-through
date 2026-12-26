@@ -22,8 +22,10 @@ interface LiftOff extends Flat {
     pitchSpeed: number;
     /** How far up on the tips of its toes it was. */
     tip: number;
-    /** How far in front of the body it was. */
+    /** How far in front of the body it was, how far to the body's left, and how it was turned from the way the body faced. */
     ahead: number;
+    aside: number;
+    turn: number;
 }
 
 export interface Foot {
@@ -50,8 +52,13 @@ export interface Foot {
     strike: number;
     /** It landed as a runner's does, nearer to the body, so it can't stay down for as long as a walker's. */
     ran: boolean;
+    /** How much of its swing is a runner's, 0 to 1. Someone setting off at a run swings their first foot that way at once. */
+    mix: number;
     /** While it's planted: how far in front of the body its ankle is, how high, and how fast both are changing. */
     ankle: { ahead: number; height: number; aheadSpeed: number; upSpeed: number };
+
+    /** A runner's foot that let go early: how far behind the swing it still is, and its height and turn. */
+    catching: { ahead: Spring; aside: Spring; height: Spring; turn: Spring };
 
     // ---- in the air
     /** The phase it left the ground at. */
@@ -100,6 +107,10 @@ export interface Moment {
     speed: number;
     speedX: number;
     speedZ: number;
+    /** How fast someone who runs is gaining speed, in meters a second each second. */
+    gaining: number;
+    /** How fast they turned just now, in radians a second. */
+    turned: number;
     /** 0 to 1: how big a turn they have still to make, and how much they're moving sideways. */
     turningFar: number;
     sideways: number;
@@ -169,7 +180,24 @@ export interface Motion {
     /** Whether they're running, or about to be, and how far they've changed over to that: 0 to 1. */
     runner: boolean;
     changed: number;
+    /** Seconds they've been slower than anyone runs, without having stopped running. */
+    slowFor: number;
+    /** Seconds since something last held them up, and whether it's the same thing again and again, as behind someone slower. */
+    heldAgo: number;
+    heldAgain: boolean;
+    /** Seconds someone walking has been fast enough to run. */
+    fastFor: number;
     stride: Stride;
+    /** They set off from standing at a run, and haven't quite changed over to it. Their feet are a runner's already. */
+    setsOff: boolean;
+    /** A runner's foot let go early, so the other one has to be quick, and how quick that has made it, 0 to 1. */
+    hurries: boolean;
+    hurried: number;
+    /** How far a runner leans over to their left, in radians, and how hard they drive off, up to 1, or brake, down to -1. */
+    roll: Spring;
+    driving: Spring;
+    /** How far in front of the body a braking foot lands, in meters, as against how far it usually would. */
+    reaches: number;
 
     speed: number;
     speedingUp: Spring;
@@ -222,9 +250,11 @@ const newFoot = (side: 1 | -1): Foot => ({
     wantedPitch: 0,
     strike: 0,
     ran: false,
+    mix: 0,
     ankle: { ahead: 0, height: 0, aheadSpeed: 0, upSpeed: 0 },
+    catching: { ahead: newSpring(), aside: newSpring(), height: newSpring(), turn: newSpring() },
     leftAt: 0,
-    from: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, forwardSpeed: 0, upSpeed: 0, pitchSpeed: 0, tip: 0, ahead: 0 },
+    from: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, forwardSpeed: 0, upSpeed: 0, pitchSpeed: 0, tip: 0, ahead: 0, aside: 0, turn: 0 },
     swing: Infinity,
     stray: 0,
     aim: { x: 0, z: 0 },
@@ -246,6 +276,8 @@ const newMoment = (): Moment => ({
     speed: 0,
     speedX: 0,
     speedZ: 0,
+    gaining: 0,
+    turned: 0,
     turningFar: 0,
     sideways: 0,
     running: 0,
@@ -287,7 +319,17 @@ export function startMotion(walker: Walker, random: Random): Motion {
         forward: 1,
         runner: false,
         changed: 0,
+        slowFor: 0,
+        heldAgo: Infinity,
+        heldAgain: false,
+        fastFor: 0,
         stride: newStride(),
+        setsOff: false,
+        hurries: false,
+        hurried: 0,
+        roll: newSpring(),
+        driving: newSpring(),
+        reaches: 0,
         speed: walker.v,
         speedingUp: newSpring(),
         turning: newSpring(),

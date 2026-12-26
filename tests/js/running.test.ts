@@ -35,6 +35,12 @@ const standingLean = () => {
 
 test('someone of average build runs the way people do', () => {
     const upright = standingLean();
+    // the slowest jog: short, light steps, hardly off the ground
+    within(measure(runner('average', 1 / 240), 2.3, 8), {
+        stepsAMinute: [155, 165], onGround: [40, 46], inAir: [3, 9], kneeSwinging: [62, 76], kneeLanding: [10, 23], kneeLoaded: [35, 44],
+        thighInFront: [20, 30], hipsRise: [4, 6.5], landsAhead: [8, 20],
+    }, 'jogging slowly');
+
     const jog = measure(runner('average', 1 / 240), 3.05, 8);
     within(jog, {
         stepsAMinute: [159, 171], onGround: [35, 40], inAir: [8, 16], kneeSwinging: [80, 90], kneeLanding: [10, 21], kneeLoaded: [35, 45.5],
@@ -52,30 +58,34 @@ test('someone of average build runs the way people do', () => {
 
 test('everybody runs, whatever their build', () => {
     for (const type of TYPES) {
-        for (const speed of [3.2, 4.2, FAST]) {
+        for (const speed of [2.3, 3.2, 4.2, FAST]) {
             const who = `${type} at ${speed}`;
             const measured = measure(runner(type, 1 / 120), speed, 6);
             within(measured, {
-                stepsAMinute: [150, 215], onGround: [24, 40], inAir: [10, 26], kneeSwinging: [80, 113], kneeLanding: [10, 28], kneeLoaded: [35, 48],
-                thighInFront: [28, 52], hipsRise: [4, 9], landsAhead: [8, 30],
+                stepsAMinute: [150, 215], onGround: [24, 46], inAir: [4, 26], kneeSwinging: [66, 113], kneeLanding: [10, 28], kneeLoaded: [35, 48],
+                thighInFront: [24, 52], hipsRise: [4, 9], landsAhead: [8, 30],
                 // the heel is first, and the foot leaves from the toes
                 footLanding: [-12, -1], footLeaving: [45, 80],
             }, who);
             // lowest with the weight on a leg, and higher both as it lands and as it leaves
             const [landing, middle, leaving] = measured.hips;
             assert.ok(middle < 0.7 && landing > 1.5 && leaving > 1.5, `${who}: hips at ${measured.hips}`);
-            // the arms swing, bent at about a right angle, and the hands stay between hip and chest and off the middle
+            // the arms swing further the faster they go, bent at about a right angle: the elbow goes well behind the body, and the hand
+            // comes up from the hip to the chest, off the middle
             const [behind, front] = measured.arm;
-            assert.ok(front - behind > 38, `${who}: arms swing ${front - behind}`);
-            assert.ok(measured.elbow[0] > 70 && measured.elbow[1] < 118, `${who}: elbows ${measured.elbow}`);
-            assert.ok(measured.hand[0] > 0 && measured.hand[1] < 36 && measured.hand[2] > 5, `${who}: hands ${measured.hand}`);
+            const swing = 8 + 14 * speed;
+            assert.ok(front - behind > swing, `${who}: arms swing ${front - behind}, not ${swing}`);
+            assert.ok(behind < -40, `${who}: elbows only go back ${-behind}`);
+            assert.ok(measured.elbow[0] > 70 && measured.elbow[1] < 122, `${who}: elbows ${measured.elbow}`);
+            assert.ok(measured.hand[0] > 0 && measured.hand[1] < 39 && measured.hand[2] > 5, `${who}: hands ${measured.hand}`);
+            if (speed === FAST) { assert.ok(measured.hand[1] > 30, `${who}: hands only come up to ${measured.hand[1]}`); }
         }
     }
 });
 
 test('a runner lands on the heel or a flat foot, and what is planted stays put', () => {
     for (const type of TYPES) {
-        for (const speed of [3.2, 4.2, FAST]) {
+        for (const speed of [2.3, 3.2, 4.2, FAST]) {
             const mover = runner(type, 1 / 120);
             mover.go(speed, 2);
             const from: Record<string, { toe: Vector3; x: number; z: number } | null> = { L: null, R: null };
@@ -122,7 +132,7 @@ function worstJerk(mover: Mover, frames: number, speedAt: (i: number) => number)
 }
 
 test('nothing jumps, at any speed or while changing either way', () => {
-    // a brisk walk at nearly 3 m/s gets to about 8.6 by itself
+    // running fast gets to about 6 by itself
     const most = 9.2;
     for (const type of ['average', 'big', 'petite', 'plus'] as const) {
         for (let speed = 0.5; speed <= FAST; speed += 0.5) {
@@ -131,7 +141,7 @@ test('nothing jumps, at any speed or while changing either way', () => {
             const [jerk, what] = worstJerk(mover, 90, () => speed);
             assert.ok(jerk < most, `${type} at ${speed}: ${what}`);
         }
-        for (const [from, to, rate] of [[0, FAST, 1], [0, FAST, 3], [0, FAST, 18], [2.7, 3.6, 0.5], [FAST, 0, 1.5], [FAST, 0, 18], [3.4, 2.2, 0.8]]) {
+        for (const [from, to, rate] of [[0, FAST, 1], [0, FAST, 3], [0, FAST, 18], [1.9, 2.8, 0.5], [FAST, 0, 1.5], [FAST, 0, 18], [2.6, 1.5, 0.8]]) {
             for (let into = 0; into < 5; into++) {
                 const mover = runner(type);
                 mover.go(from, 1.5 + into * 0.13);
@@ -145,7 +155,7 @@ test('nothing jumps, at any speed or while changing either way', () => {
 
 test('feet hold the ground and the body stays up while changing between walking and running', () => {
     for (const type of TYPES) {
-        for (const [from, to] of [[2.7, 3.6], [3.4, 2.2]]) {
+        for (const [from, to] of [[1.9, 2.8], [2.6, 1.5]]) {
             const mover = runner(type);
             mover.go(from, 2);
             let slid = 0;
@@ -167,22 +177,22 @@ test('feet hold the ground and the body stays up while changing between walking 
     }
 });
 
-test('they break into a run at 3 m/s, walk again at 2.6, and never waver between the two', () => {
-    assert.deepEqual([BREAKS_INTO_RUN, BACK_TO_WALK], [3, 2.6]);
+test('they break into a run at 2.2 m/s, walk again at 1.9, and never waver between the two', () => {
+    assert.deepEqual([BREAKS_INTO_RUN, BACK_TO_WALK], [2.2, 1.9]);
     const mover = runner('average');
-    mover.go(2.95, 3);
-    assert.equal(mover.step(2.95).now.running, 0);
+    mover.go(2.15, 3);
+    assert.equal(mover.step(2.15).now.running, 0);
     let changes = 0;
     let was = false;
     for (let i = 0; i < 900; i++) {
-        const { runner: is } = mover.step(3 + 0.3 * Math.sin(i / 7));
+        const { runner: is } = mover.step(2.15 + 0.2 * Math.sin(i / 7));
         if (is !== was) { changes++; }
         was = is;
     }
     assert.equal(changes, 1);
-    assert.equal(mover.step(3).now.running, 1);
-    mover.go(2.5, 1.5);
-    assert.equal(mover.step(2.5).now.running, 0);
+    assert.equal(mover.step(2.2).now.running, 1);
+    mover.go(1.8, 1.5);
+    assert.equal(mover.step(1.8).now.running, 0);
 });
 
 test('someone who has not been told to run only walks', () => {
