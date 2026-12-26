@@ -6,19 +6,15 @@ three.js, built by Laravel's Vite integration and mounted on a Blade page at `/p
 
 ## Where things stand
 
-**The game is the Crowd Cast demo**. It replaced an earlier game, which is kept in history at the tag
-`before-crowd-cast`. The demo is being turned into the game in planned steps. The game is now tidy TypeScript
-in folders under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage/`. The demo's other
-views are now the labs, at `/lab`, in `labs/`. `main.ts` only puts the game together and starts it.
+The game grew out of a demo called Crowd Cast, and turning the demo into the game is finished. The game is TypeScript in folders
+under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage/`. `labs/` holds the labs, at `/lab`. `main.ts` only
+puts the game together and starts it.
 
-- **The game must keep looking and feeling exactly like the demo until that plan is finished**: speeds, group sizes,
-  pauses, bumps, handling and the camera. Who appears and what each of them does no longer matches the demo, because
-  runs now come from a seed.
-- **The demo wins** wherever it and a spec disagree, until the game matches it. After that the specs do.
-- `docs/reference/crowd-cast/` is the reference: `index.html` is the finished demo in one file, `src/`
-  its source, and `README.md` says what each source file does. Nothing there ships. Don't edit it.
-- `docs/specs/` holds the specs: `art-style.md`, `people.md`, `places.md`, `crowd.md` and
-  `graphics-options.md`. `setting.md` is on hold.
+- **`docs/specs/` decides** how the game looks, feels and behaves: `art-style.md`, `people.md`, `places.md`, `crowd.md` and
+  `graphics-options.md`. `setting.md` is on hold. Where a spec says the demo wins, that has ended.
+- **The demo is only a reference**, in `docs/reference/crowd-cast/`: `index.html` is the finished demo in one file, `src/` its source,
+  and `README.md` says what each source file does. The game no longer has to match it. Nothing there ships. Don't edit it.
+- An earlier game is kept in history at the tag `before-crowd-cast`.
 
 ## The game's addresses
 
@@ -59,19 +55,22 @@ Outlines and Savings aren't in the address.
   `node scripts/measure-crowd.mjs`, about a minute. It measures speeds, party sizes, stops, passing, bumps and handling over 48 runs and
   compares them with `scripts/crowd-measurements.json`, taken from the demo's own rules. `<- differs` can be chance: run
   it again with `--first-seed=1001`, for the older code too, before believing it. Don't `--record` unless asked to retune.
-- **The game and the reference demo:** compare looks, measurements and feel, not people. The demo's crowd uses `Math.random`,
-  so no seed gives both the same one.
+- **The game and the reference demo**, if you ever need to: compare looks, measurements and feel, not people. The demo's crowd uses
+  `Math.random`, so no seed gives both the same one.
 
 ## Running it
 
 - **Play:** Herd serves `https://coming-through.test/play`. `composer run dev` runs
   `php artisan dev`: the Vite+ dev server, `artisan serve`, the queue and Pail. Herd may already be
   running it for this site. Without a dev server the page uses the last `npm run build`.
-- **On a phone:** stop any other dev server for the site first, including one Herd started, because
-  two of them fight over `public/hot`. Run `composer run dev:lan`, then open
-  `http://<this Mac's LAN IP>:8000/play` on a phone on the same network. Vite prints the address on
-  its `Network:` line; set `VITE_LAN_HOST` when the Mac has more than one. macOS may ask to allow
-  incoming connections for `php` and `node` the first time.
+- **On a phone:** run `composer run phone` and open the address it prints on a phone on the same network. It builds the game and serves
+  the built files, without Vite, so it's also the fair way to judge speed. It can run beside a dev server, ignores `public/hot`, and
+  leaves nothing behind when stopped with Ctrl+C. Run it again to see a change. macOS may ask to allow incoming connections for `php`
+  the first time. Set `VITE_LAN_HOST` when the Mac has more than one address.
+- **On a phone, with changes showing at once:** `composer run dev:lan`, then `http://<this Mac's LAN IP>:8000/play`. Stop any other dev
+  server for the site first, including one Herd started, because two of them fight over `public/hot`. It opens the dev server to
+  everyone on the network, so use it only on a network you trust. It refuses to start with a Vite+ older than 1.5.1, which let anyone
+  there run code on this Mac (GHSA-p4f5-76q4-ffq7).
 - **Database:** MySQL from Herd, database `coming_through_local`, as root with no password.
   `php artisan migrate:refresh --seed` rebuilds it with the auth package's dev cast.
 - **Sign in** locally as any of the dev cast (`owner@dev.test` and the rest, password `password`).
@@ -91,7 +90,9 @@ Outlines and Savings aren't in the address.
   are, their shape, skeleton, detail levels and painting. If one changes, find out why; don't record new
   ones to make a check pass.
   - `npm test` checks what works without a browser, against `tests/js/people/fingerprints.arm64.json` or
-    `fingerprints.x64.json`, because Node's `sin` and others differ in the last bit between processors.
+    `fingerprints.x64.json`, because Node's `sin` and others differ in the last bit between processors. `**` differs between
+    macOS and Linux too, so shapes at every detail level, and movement, are only checked on a Mac
+    (`tests/js/people/recorded-on-a-mac.ts`).
   - `node scripts/people-fingerprints.mjs` checks the real textures and detail levels in headless Chrome,
     in about 20 seconds, with the site running. Run it after any change to `people/` or `shared/`. It
     compares with `scripts/people-fingerprints.json`, recorded on James's Mac. Another machine or Chrome
@@ -111,8 +112,8 @@ Outlines and Savings aren't in the address.
   that decides what happens next. `figure.test.ts` checks that what's drawn between steps is smooth.
 - **The crowd and the player must keep doing exactly the same** too. Seven runs, in `tests/js/crowd/runs.ts`, have
   60 to 300 people on their own, and a player who walks everywhere, along the edges and into people from every
-  side. What was recorded, from the code when runs became repeatable, is a hash of everything about everyone every five seconds.
-  The same rule applies: find out why, don't record again, unless the step you were given is to change what they do.
+  side. What was recorded is a hash of everything about everyone every five seconds.
+  The same rule applies: find out why, don't record again, unless changing what they do is what was asked for.
   - There is **one recording for everything**, `tests/js/crowd/recordings.json`. Apple, Intel and every browser must match it.
   - `npm test` checks them, a file for each run. `tests/js/crowd/scene.ts` is the whole game in Node, without the page or paint.
   - `node scripts/crowd-fingerprints.mjs` checks them in headless Chrome. Run it, with the site running, after any change to
@@ -121,7 +122,7 @@ Outlines and Savings aren't in the address.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
   object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
   is drawn from places along the whole stretch, with and without reduced scenery and shadows. The same rule
-  applies: find out why, don't record again, unless the step you were given is to change the park.
+  applies: find out why, don't record again, unless changing the park is what was asked for.
   - `npm test` checks it against `tests/js/places/fingerprints.arm64.json` or `fingerprints.x64.json`. It
     checks how tiles are drawn, not their pixels.
   - `node scripts/places-fingerprints.mjs` checks it in headless Chrome, with the tiles as really painted at
@@ -135,7 +136,8 @@ Outlines and Savings aren't in the address.
   memory limit is in the composer script.
 - **`npm run build`** runs `npm run lint`, then builds into `public/build/`.
 - **CI** (`.github/workflows/tests.yml`) runs on every push and pull request, as two jobs. `ci` runs
-  `composer setup` and `composer ci:check` against MySQL 8.4; `game` runs `npm ci` and `npm test`.
+  `composer setup` and `composer ci:check` against MySQL 8.4; `game` runs `npm ci` and `npm test`, on Linux and on a Mac, where
+  people's recordings can be checked.
   Composer reads its GitHub credentials from the `COMPOSER_AUTH` repository secret.
 - **Node is pinned to 26.13.0** in `.nvmrc`, which CI reads too. Herd's shell hook switches to it on
   `cd`. Anything that skips the hook may get an older Node, where `npm test` fails with
@@ -234,13 +236,15 @@ The app is the Livewire starter kit, plus:
     how it's drawn; the Places lab uses `showcase.ts`, and `spinner.ts` is a cart's spinning part. Keep the order in `materials.ts`: three.js draws in that order.
 - `resources/js/game/shared/`: what the other folders share: `math.ts`, `vectors.ts`, `colors.ts`,
   `canvas.ts`, `element.ts` (making and finding elements on the page), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
-  `seeded-random.ts`, the demo's own seeded random function, which people and the park are rolled with. Changing that
+  `seeded-random.ts`, the seeded random function that people and the park are rolled with. Changing that
   to `core/rng.ts` would change everyone.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
   saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
 - `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
 - `resources/js/game/core/`: what makes runs repeatable. `rng.ts` is seeded random numbers, `dmath.ts` math that
   gives the same bits everywhere, `time.ts` the fixed steps and the clock that hands them out, and `hash.ts` hashes for checks.
+- `scripts/phone.mjs` is `composer run phone`, and `scripts/lan.ts` finds this Mac's address and refuses an unsafe Vite+. `app.use_build`
+  (`VITE_USE_BUILD`) makes Laravel ignore a dev server; `AppServiceProvider` does it.
 - `scripts/check-determinism.mjs`: the determinism check. `scripts/measure-crowd.mjs` measures how the crowd behaves. `scripts/record-places.mjs` records the
   park for `npm test`. `scripts/chrome.mjs` runs headless Chrome for the
   three fingerprint scripts.
@@ -281,7 +285,7 @@ The app is the Livewire starter kit, plus:
 
 Every choice must give the same seed the same run. Nothing in `crowd/`, `player/` or `people/movement/` may know about the
 options, and nothing in `places/` that the options change may alter `walkable`. In `stage/detail.ts`, `lod` and `seen` decide how
-often a body moves and are the demo's own; the options only change `drawn`, the level someone is drawn at.
+often a body moves; the options only change `drawn`, the level someone is drawn at.
 
 ## Determinism rules
 
@@ -292,7 +296,7 @@ decides what "forward" means. Only blinks, glances, stray steps and the exact wo
 - **No `Math.random`** under `resources/js/game/`. Use a named stream from `makeStreams` in
   `core/rng.ts`: `spawn` for where and when people appear, `recipe` for who they are, `behavior` for
   what they do, and `cosmetic` for visual details that nothing else may depend on. `npm run lint`
-  enforces this; only `core/rng.ts` is exempt. People's looks and the park still use the demo's own function, from a seed.
+  enforces this; only `core/rng.ts` is exempt. People's looks and the park use `shared/seeded-random.ts`, also from a seed.
 - **Give each person and party a fork** of a stream, named after them (`stream.fork('agent:12')`, `'party:3'`). A fork depends
   only on the seed and its name, so one person's rolls never shift another's.
 - **Simulation runs in fixed steps** of `SIM_DT` (`core/time.ts`) and never reads the clock. A slow device does up to
