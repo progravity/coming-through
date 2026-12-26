@@ -42,7 +42,7 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 ## Movement and momentum
 
 - **It answers at once.** Starting, stopping and turning feel immediate, even where that's less realistic.
-- **The player walks, then runs.** They set off at a brisk walk, break into a jog as momentum builds, and run flat out at top speed. It looks natural at every speed, with nothing exaggerated for laughs.
+- **The player walks, then runs.** Pushing the thumb only a little gives a walk. Otherwise they set off at a jog and run flat out at top speed. It looks natural at every speed, with nothing exaggerated for laughs.
 - **Momentum builds by itself** while the player keeps moving without bumping anyone.
 - **Close calls add more.** Passing someone closely at speed, without touching, gives a small push.
 - **Gentle turns are free.** Turning right round, stopping and bumping lose momentum.
@@ -53,7 +53,7 @@ There is never a third control. New ideas have to work with these two. Hurrying 
 | Speed when starting out | 2.5 m/s |
 | Top speed | 5.5 m/s |
 | Time to reach it with no close calls | 6 s |
-| Walking becomes running at | About 3 m/s |
+| Walking becomes running at | About 2.2 m/s |
 | Close call | Within 0.4 m, at more than half of top speed |
 | Close call adds | 0.3 m/s |
 
