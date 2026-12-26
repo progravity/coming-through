@@ -9,11 +9,10 @@ import type { Shove } from '../people/movement/walker.ts';
 import type { Ground } from '../player/obstacles.ts';
 import type { Player } from '../player/player.ts';
 import { lookAhead as lookAheadOfPlayer, type Steering } from '../player/steering.ts';
-import { clamp, lerp, wrapAngle } from '../shared/math.ts';
-import { POWER_WALK, SPEED } from '../player/tuning.ts';
+import { lerp, wrapAngle } from '../shared/math.ts';
 import type { Actor } from './actor.ts';
 
-const { abs, max } = Math;
+const { abs } = Math;
 
 /** Further than this in one step is being put somewhere else, not walking. */
 const PUT_ELSEWHERE = 1;
@@ -116,6 +115,5 @@ export class PlayerFigure extends Figure<Player, PlayerActor> {
         const { actor, person } = this;
         actor.speed = lerp(this.speedBefore, person.speed, share);
         actor.wish = person.wish;
-        actor.power = POWER_WALK.shows * clamp((actor.speed - SPEED.starting) / max(SPEED.top - SPEED.starting, 0.1));
     }
 }

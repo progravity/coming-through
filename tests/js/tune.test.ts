@@ -1,7 +1,7 @@
 // The values that /play?tune=1 can adjust. The panel itself has to be looked at in a browser.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { FOLLOW, POWER_WALK, SPEED } from '../../resources/js/game/player/tuning.ts';
+import { FOLLOW, SPEED } from '../../resources/js/game/player/tuning.ts';
 import { adjust, describeValue, resetAll, VALUES, valuesAsText } from '../../resources/js/game/tune/values.ts';
 import { Walk } from './crowd/walk.ts';
 
@@ -36,20 +36,18 @@ test('nothing goes past its limits, and Reset puts everything back', () => {
     assert.equal(SPEED.top, 8);
     adjust(named('FOLLOW.pullBack'), 0.1 + 0.2);
     assert.equal(FOLLOW.pullBack, 0.3);
-    adjust(named('POWER_WALK.shows'), 1.5);
-    assert.equal(POWER_WALK.shows, 1.5);
     resetAll();
     for (const { get, name, usual } of VALUES) { assert.equal(get(), usual, name); }
 });
 
 test('the values are copied as text that names each one, and says which were changed', () => {
     adjust(named('SPEED.top'), 6);
-    adjust(named('POWER_WALK.shows'), 1.2);
+    adjust(named('CLOSE_CALL.gap'), 0.25);
     const lines = valuesAsText('Seed pier').split('\n');
     assert.equal(lines.length, VALUES.length + 1);
     assert.equal(lines[0], 'Coming Through! Seed pier');
     assert.ok(lines.includes('SPEED.starting = 2.5  // Starting speed, 2.5 m/s'));
     assert.ok(lines.includes('SPEED.top = 6  // Top speed, 6.0 m/s  (was 5.5 m/s)'));
-    assert.ok(lines.includes('POWER_WALK.shows = 1.2  // Power walk, 120%  (was 100%)'));
+    assert.ok(lines.includes('CLOSE_CALL.gap = 0.25  // Widest gap, 0.25 m  (was 0.40 m)'));
     assert.equal(describeValue(named('CLOSE_CALL.gap'), 0.4), '0.40 m');
 });

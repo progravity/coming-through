@@ -46,9 +46,6 @@ export const CLOSE_CALL = {
     passing: 1.5,
 };
 
-/** How much of the power walk's exaggeration shows at top speed. This only changes how the player looks. */
-export const POWER_WALK = { shows: 1 };
-
 /** Turning, on the move and on the spot. */
 export const TURN = {
     /** The fastest turn, in radians a second, and how quickly it gets there. */

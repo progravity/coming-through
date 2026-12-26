@@ -8,8 +8,6 @@ import { joltPitch, joltRoll, joltTwist } from './travel.ts';
 import type { Walker } from './walker.ts';
 import { wobble } from './wobble.ts';
 
-const { min } = Math;
-
 const TURN: Feel = { frequency: 6.2, damping: 0.85 };
 const ROLL: Feel = { frequency: 9, damping: 0.7 };
 
@@ -48,8 +46,7 @@ function glance(walker: Walker, walking: boolean, dt: number, random: Random): v
 function lookTo({ gaze, headTo, look, tread }: Walker, motion: Motion): number {
     if (gaze && gaze.yaw != null) { return clamp(gaze.yaw, -1.15, 1.15); }
     const turnEnds = headTo === undefined || tread ? 0 : clamp(wrapAngle(headTo - motion.facing), -0.9, 0.9) * 0.45;
-    // someone in this much of a hurry looks where they're going
-    return look * (1 - min(1, motion.now.power)) * (gaze?.pitch ? 0.25 : 1) * (1 - motion.now.turningFar) + clamp(motion.lead, -1.3, 1.3) * 0.8 + turnEnds;
+    return look * (gaze?.pitch ? 0.25 : 1) * (1 - motion.now.turningFar) + clamp(motion.lead, -1.3, 1.3) * 0.8 + turnEnds;
 }
 
 export function blink(walker: Walker, dt: number, random: Random): void {

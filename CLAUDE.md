@@ -25,7 +25,7 @@ puts the game together and starts it.
   people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
   The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this.
 - `/play?tune=1` adds a panel of sliders that adjust the numbers in `player/tuning.ts` while playing: speed, handling, close calls,
-  the power walk and the camera. "Copy values" copies them as text. Nothing is saved: reloading puts them back. Only that address
+  and the camera. "Copy values" copies them as text. Nothing is saved: reloading puts them back. Only that address
   downloads it.
 - `?test=1`, on `/play` and the labs, stops the animation loop and exposes `window.D`, for
   scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step(seconds)` lets that much
@@ -129,7 +129,7 @@ Outlines and Savings aren't in the address.
   - `crowd-rules.test.ts` and `player-rules.test.ts` say what the rules are, such as party sizes and bump strengths.
 - **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
   never pass through anything at top speed. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
-  they're announced, and `power-walk.test.ts` what keeps the walk from looking like a run. `tests/js/crowd/walk.ts` is the player on
+  they're announced, and `quick-turns.test.ts` where the feet go in quick turns. `tests/js/crowd/walk.ts` is the player on
   ground made up for a test.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
   object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
@@ -237,8 +237,6 @@ The app is the Livewire starter kit, plus:
   - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
     clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
     their habits.
-  - `power-walk.ts` is the player's walk, more ridiculous with speed. It's only for walkers told to be `brisk`: for anyone else its
-    `power` is 0, which must leave them exactly as they were.
   - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
     `angles.ts` and `wobble.ts` are small parts the others share.
 - `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `engine.ts` passes in

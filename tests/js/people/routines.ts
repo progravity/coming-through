@@ -26,7 +26,6 @@ export interface Performer {
     lod?: number;
     tread?: boolean;
     brisk?: boolean;
-    power?: number;
     head?: number;
     headTo?: number;
     spin?: number;
@@ -170,7 +169,6 @@ export async function perform<W extends Performer>(
         face = wrap(face + (step.bend ?? 0) * dt);
         if (led === 'player') {
             walker.v += clamp(speed - walker.v, -18 * dt, 18 * dt);
-            walker.power = clamp((walker.v - 2.5) / 3, 0, 1);
         } else {
             walker.v += clamp(speed - walker.v, -1.6 * dt, 1.15 * dt);
         }
@@ -398,7 +396,7 @@ const player: Routine[] = ['average', 'plus', 'athletic', 'petite'].map((type, i
         { name: 'turns gently', seconds: 2.5, bend: 0.5 },
         { name: 'turns sharply', seconds: 2, turn: 1.6 },
         { name: 'turns right round', seconds: 2.5, turn: -3 },
-        { name: 'gets into the power walk', seconds: 2, speed: 4 },
+        { name: 'speeds up', seconds: 2, speed: 4 },
         { name: 'goes at top speed', seconds: 3, speed: 5.5 },
         { name: 'turns gently at top speed', seconds: 2, bend: -0.6 },
         { name: 'turns sharply at top speed', seconds: 2, turn: -1.7 },

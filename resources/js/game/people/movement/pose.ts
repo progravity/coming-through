@@ -9,7 +9,6 @@ import { applyGestures } from './gesturing.ts';
 import { blink, moveHead } from './head-pose.ts';
 import { poseLeg } from './leg-pose.ts';
 import { startMotion } from './motion.ts';
-import { followPower } from './power-walk.ts';
 import { keepRhythm } from './rhythm.ts';
 import { moveFeet } from './stepping.ts';
 import { feelShoves, leanAside, travel } from './travel.ts';
@@ -31,7 +30,6 @@ export function posePerson(walker: Walker, dt: number, time: number, random: Ran
     travel(walker, motion, dt);
     leanAside(motion);
     feelShoves(walker, motion);
-    followPower(walker, motion);
     keepRhythm(walker, motion);
     moveFeet(walker, motion, random);
     comeToRest(motion, random);

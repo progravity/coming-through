@@ -3,7 +3,6 @@ import { Quaternion, Vector3 } from 'three';
 import { clamp, lerp } from '../../shared/math.ts';
 import { BONE_INDEX, type Side } from '../skeleton.ts';
 import type { Motion } from './motion.ts';
-import { POWER } from './power-walk.ts';
 import { type Feel, moveSpring, springTo } from './spring.ts';
 import { joltPitch } from './travel.ts';
 import type { Walker } from './walker.ts';
@@ -31,7 +30,7 @@ const hangBack = new Quaternion();
 export function swingArm(walker: Walker, motion: Motion, name: Side): void {
     const { bones, grip, style } = walker;
     const { now } = motion;
-    const { breath, chestPitch, dt, effort, power, stepLength, time, walking } = now;
+    const { breath, chestPitch, dt, effort, stepLength, time, walking } = now;
     const arm = motion.arms[name];
     const { side } = motion.feet[name];
     const opposite = motion.feet[name === 'L' ? 'R' : 'L'].local;
@@ -40,28 +39,23 @@ export function swingArm(walker: Walker, motion: Motion, name: Side): void {
     const vary = 1 + 0.22 * wobble(time, 0.8, side * 3) * 0.6 + 0.12 * wobble(time, 0.29, side * 7);
     const far = min(0.52, 0.43 * style.arm * (1 + side * style.armBias * 1.6)) * vary * min(1.1, effort);
     const rest = -(0.03 + 0.26 * style.elbow) * walking + 0.02 * standing + 0.035 * wobble(time, 0.43, 6 + side) * standing;
-    const strolling = rest + far * clamp(opposite.z / max(0.34, stepLength) + 0.1, -0.8, 0.62) * walking;
-    // the power walk pumps from the shoulder, with the elbow held bent
-    const pumped = min(1, power);
-    const pumping = POWER.armRest + POWER.armSwing * max(1, power) * clamp(opposite.z / (0.45 * now.legSize), -1, 1);
-    const goal = lerp(strolling, pumping, pumped);
-    const quicker = POWER.stiffer * power;
+    const goal = rest + far * clamp(opposite.z / max(0.34, stepLength) + 0.1, -0.8, 0.62) * walking;
     const steps = max(1, ceil(dt * STEPS_PER_SECOND));
     for (let i = 0; i < steps; i++) {
         const before = arm.swing.v;
         const step = dt / steps;
-        moveSpring(arm.swing, goal, 14 - 7 * standing + quicker, lerp(0.3, 0.55, walking), step, -motion.speedingUp.x * 6);
+        moveSpring(arm.swing, goal, 14 - 7 * standing, lerp(0.3, 0.55, walking), step, -motion.speedingUp.x * 6);
         // the elbow bends as the arm comes forward, and lags behind it
         const forward = clamp((arm.swing.x - rest) / max(0.08, far), -1, 1.2);
         const bend = 0.13 + style.elbow * lerp(0.45, 0.6, walking)
             + far * (0.22 + 1.0 * max(0, forward) ** 1.4 + 0.22 * forward) * walking - 0.06 * walking;
-        moveSpring(arm.elbow, lerp(bend, POWER.elbow, pumped), ELBOW.frequency + quicker, ELBOW.damping, step, -clamp((arm.swing.v - before) / step, -60, 60) * 0.22 * (1 - pumped));
+        springTo(arm.elbow, bend, ELBOW, step, -clamp((arm.swing.v - before) / step, -60, 60) * 0.22);
         if (arm.elbow.x < LEAST_BEND) {
             arm.elbow.x = LEAST_BEND;
             arm.elbow.v = max(0, arm.elbow.v);
         }
-        springTo(arm.wrist, clamp(-(arm.swing.v + arm.elbow.v) * 0.055, -0.4, 0.4) * (1 - pumped), WRIST, step);
-        springTo(arm.out, 0.035 * abs(arm.swing.v) * walking * (1 - 0.8 * pumped), OUT, step);
+        springTo(arm.wrist, clamp(-(arm.swing.v + arm.elbow.v) * 0.055, -0.4, 0.4), WRIST, step);
+        springTo(arm.out, 0.035 * abs(arm.swing.v) * walking, OUT, step);
     }
 
     const collarbone = bones[BONE_INDEX[`clav${name}`]];
@@ -75,12 +69,12 @@ export function swingArm(walker: Walker, motion: Motion, name: Side): void {
         + clamp(motion.hipHeight.v, -0.5, 0.5) * 0.05 * walking
         + 0.014 * breath * standing));
     // how far in toward the body it hangs, past what the hips and clothes need
-    const inward = 0.1 - POWER.armOut * min(1, power) - walker.armNeed - 0.35 * style.out * lerp(0.4, 1, walking) - arm.out.x * 0.5 - 0.1 * max(0, -swung)
+    const inward = 0.1 - walker.armNeed - 0.35 * style.out * lerp(0.4, 1, walking) - arm.out.x * 0.5 - 0.1 * max(0, -swung)
         + 0.025 * wobble(time, 0.5, 8 + side) - flail * (0.62 + 0.2 * sin(time * 9 + side * 2));
     const chestRolled = motion.chestRoll.x - motion.hipDrop.x;
     upperArm.rotation.set(
         -(arm.swing.x - chestPitch * 0.8 + flail * 0.3 * sin(time * 8 + side) - joltPitch(motion) * 0.5),
-        -side * (0.02 + 0.32 * max(-0.12, swung)) * (1 - 0.9 * min(1, power)),
+        -side * (0.02 + 0.32 * max(-0.12, swung)),
         -side * inward - chestRolled * 0.1 - motion.chestRoll.x * 0.7,
     );
     forearm.rotation.set(-arm.elbow.x - flail * 0.55, side * (0.05 - 0.1 * max(0, swung)), 0);
@@ -91,6 +85,6 @@ export function swingArm(walker: Walker, motion: Motion, name: Side): void {
     upperArm.quaternion.multiply(hangDown);
     forearm.quaternion.premultiply(hangBack).multiply(hangDown);
     hand.quaternion.premultiply(hangBack).multiply(hangDown);
-    const curl = 0.07 * wobble(time, 0.6, side * 6) + 0.12 * style.idleArm + 0.16 * max(0, swung) + 0.17 + POWER.fist * pumped;
+    const curl = 0.07 * wobble(time, 0.6, side * 6) + 0.12 * style.idleArm + 0.16 * max(0, swung) + 0.17;
     bones[BONE_INDEX[`fingers${name}`]].quaternion.setFromAxisAngle(grip[name], curl);
 }

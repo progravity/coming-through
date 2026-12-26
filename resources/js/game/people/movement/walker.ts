@@ -64,8 +64,6 @@ interface Orders {
     tread: boolean;
     /** Walks like the player: quicker steps, close to where the body points. */
     brisk?: boolean;
-    /** How exaggerated that is: 0 is an ordinary brisk walk and 1 a ridiculous race walk. */
-    power?: number;
     /** Their detail level. Further off, they get a shorter run-up. */
     lod: number;
     /** How large they are against how they were built. */

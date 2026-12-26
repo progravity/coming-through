@@ -1,6 +1,6 @@
 // What the panel at /play?tune=1 can adjust: which numbers in player/tuning.ts, how far each may go, and how it's written. The game
 // reads those numbers at every step, so a change counts at once.
-import { CLOSE_CALL, FOLLOW, MOMENTUM, POWER_WALK, SPEED, TURN } from '../player/tuning.ts';
+import { CLOSE_CALL, FOLLOW, MOMENTUM, SPEED, TURN } from '../player/tuning.ts';
 
 export interface TunedValue {
     /** As it's called in the tuning file. */
@@ -53,11 +53,8 @@ export const GROUPS: { title: string; values: TunedValue[] }[] = [
         values: valuesIn('CLOSE_CALL', CLOSE_CALL, [['gap', 'Widest gap', 'm', 0.05, 1, 0.05], ['adds', 'Adds', 'm/s', 0, 1, 0.05]]),
     },
     {
-        title: 'Look',
-        values: [
-            ...valuesIn('POWER_WALK', POWER_WALK, [['shows', 'Power walk', '%', 0, 1.5, 0.05]]),
-            ...valuesIn('FOLLOW', FOLLOW, [['pullBack', 'Camera pulls back', 'm', 0, 3, 0.1], ['swing', 'Camera swings', 'rad/s', 0, 4, 0.1]]),
-        ],
+        title: 'Camera',
+        values: valuesIn('FOLLOW', FOLLOW, [['pullBack', 'Pulls back', 'm', 0, 3, 0.1], ['swing', 'Swings', 'rad/s', 0, 4, 0.1]]),
     },
 ];
 
@@ -68,7 +65,6 @@ const tidy = (value: number): number => Number(value.toFixed(3));
 
 /** With as many decimals as its steps have, so that it doesn't change width while it's dragged. */
 export function describeValue({ step, unit }: TunedValue, value: number): string {
-    if (unit === '%') { return `${Math.round(value * 100)}%`; }
     const decimals = (String(step).split('.')[1] ?? '').length;
     return `${value.toFixed(decimals)} ${unit}`;
 }

@@ -22,8 +22,7 @@ const FASTEST_TURN = 4.4;
 
 /** How far a foot can point from the way the body faces before it pivots on its ball, and how quickly it does. */
 const MOST_TWIST = 1.02;
-export const PIVOT_RATE = 7;
-export const PLAYER_PIVOT_RATE = 26;
+const PIVOT_RATE = { crowd: 7, player: 26 };
 
 // Kept between calls only to save making new ones every frame.
 const step = newSpring();
@@ -61,12 +60,12 @@ function allowedBy(motion: Motion, foot: Foot, turn: number): number {
 }
 
 /** A planted foot can only twist so far, then it pivots on the ball. */
-export function pivot(motion: Motion, foot: Foot, dt: number, rate: number): void {
+export function pivot({ brisk }: Walker, motion: Motion, foot: Foot, dt: number): void {
     if (!foot.planted) { return; }
     const twist = wrapAngle(foot.yaw - motion.facing - foot.side * 0.2);
     const over = abs(twist) - MOST_TWIST;
     if (over > 0) {
-        const back = sign(twist) * over * easing(rate, dt);
+        const back = sign(twist) * over * easing(brisk ? PIVOT_RATE.player : PIVOT_RATE.crowd, dt);
         foot.yaw -= back;
         foot.base -= back;
     }

@@ -93,10 +93,6 @@ export interface Moment {
     turningFar: number;
     sideways: number;
 
-    // ---- from power-walk.ts
-    /** 0 for everyone but the player at speed, who may go a little past 1. */
-    power: number;
-
     // ---- from rhythm.ts
     /** The length of their legs against the common leg. */
     legSize: number;
@@ -154,9 +150,6 @@ export interface Motion {
     /** 0 to 1, for how much they're hurrying round a turn, and how much of their way is forward. */
     hurry: number;
     forward: number;
-
-    /** How exaggerated their power walk is by now. */
-    power: number;
 
     speed: number;
     speedingUp: Spring;
@@ -232,7 +225,6 @@ const newMoment = (): Moment => ({
     speedZ: 0,
     turningFar: 0,
     sideways: 0,
-    power: 0,
     legSize: 0,
     stepLength: 0,
     effort: 0,
@@ -269,7 +261,6 @@ export function startMotion(walker: Walker, random: Random): Motion {
         feet: { L: newFoot(1), R: newFoot(-1) },
         hurry: 0,
         forward: 1,
-        power: 0,
         speed: walker.v,
         speedingUp: newSpring(),
         turning: newSpring(),
