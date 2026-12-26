@@ -1,5 +1,5 @@
 // Collects triangles into one mesh, so that a whole object, or a whole stretch of park, is a single draw.
-import { BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Vec3 } from '../shared/vectors.ts';
 import { tileNumber, type TileName } from './tiles/tiles.ts';
 
@@ -52,15 +52,38 @@ function toLinear(color: string): Vec3 {
 /** A tile's number is a whole number, and this on top of it says the surface has a rim. The material takes them apart again. */
 const RIM = 0.25;
 
+/** A list of numbers that more are added to, many at a time. A whole park is millions of them, and an ordinary list takes much longer. */
+class Numbers {
+    length = 0;
+    private room = new Float64Array(256);
+
+    /** Everything so far. Adding more may move it. */
+    get all(): Float64Array {
+        return this.room.subarray(0, this.length);
+    }
+
+    /** Makes the list longer and gives back the new part, to fill in. */
+    add(count: number): Float64Array {
+        const from = this.length;
+        this.length += count;
+        if (this.length > this.room.length) {
+            const more = new Float64Array(Math.max(this.length, this.room.length * 2));
+            more.set(this.room.subarray(0, from));
+            this.room = more;
+        }
+        return this.room.subarray(from, this.length);
+    }
+}
+
 export class MeshBuilder {
     /** Makes the simpler version of whatever is built, for far away and for shadows. */
     readonly simple: boolean;
-    private positions: number[] = [];
-    private normals: number[] = [];
-    private onTile: number[] = [];
-    private colors: number[] = [];
-    private layers: number[] = [];
-    private corners: number[] = [];
+    private readonly positions = new Numbers();
+    private readonly normals = new Numbers();
+    private readonly onTile = new Numbers();
+    private readonly colors = new Numbers();
+    private readonly layers = new Numbers();
+    private readonly corners = new Numbers();
     private frame = new Matrix4();
     private normalFrame = new Matrix3();
 
@@ -94,27 +117,29 @@ export class MeshBuilder {
         const first = this.positions.length / 3;
         const at = new Vector3();
         const layer = tileNumber(tile) + (rim ? RIM : 0);
+        const positions = this.positions.add(points.length * 3);
+        const facing = this.normals.add(points.length * 3);
+        const tiles = this.onTile.add(points.length * 2);
+        const colors = this.colors.add(points.length * 3);
+        this.layers.add(points.length).fill(layer);
         points.forEach((point, i) => {
             const [r, g, b] = toLinear(typeof color === 'function' ? color(point) : color);
             const light = shade ? shade(point) : 1;
-            at.set(...point).applyMatrix4(this.frame);
-            this.positions.push(at.x, at.y, at.z);
-            at.set(...normals[i]).applyMatrix3(this.normalFrame).normalize();
-            this.normals.push(at.x, at.y, at.z);
-            this.onTile.push(...onTile[i]);
+            at.set(...point).applyMatrix4(this.frame).toArray(positions, i * 3);
+            at.set(...normals[i]).applyMatrix3(this.normalFrame).normalize().toArray(facing, i * 3);
+            [tiles[i * 2], tiles[i * 2 + 1]] = onTile[i];
+            colors[i * 3] = r * light;
+            colors[i * 3 + 1] = g * light;
             // blue fades less than the rest, so shade is cool
-            this.colors.push(r * light, g * light, b * (0.35 + 0.65 * light));
-            this.layers.push(layer);
+            colors[i * 3 + 2] = b * (0.35 + 0.65 * light);
         });
         // a mirrored frame turns triangles inside out
         const mirrored = this.frame.determinant() < 0;
+        const added = this.corners.add(corners.length);
         for (let i = 0; i < corners.length; i += 3) {
-            const [a, b, c] = [first + corners[i], first + corners[i + 1], first + corners[i + 2]];
-            if (mirrored) {
-                this.corners.push(a, c, b);
-            } else {
-                this.corners.push(a, b, c);
-            }
+            added[i] = first + corners[i];
+            added[i + 1] = first + corners[mirrored ? i + 2 : i + 1];
+            added[i + 2] = first + corners[mirrored ? i + 1 : i + 2];
         }
     }
 
@@ -123,27 +148,37 @@ export class MeshBuilder {
         const c = Math.cos(turn);
         const s = Math.sin(turn);
         const first = this.positions.length / 3;
-        const { positions, normals } = other;
+        const positions = other.positions.all;
+        const normals = other.normals.all;
+        const toPositions = this.positions.add(positions.length);
+        const toNormals = this.normals.add(normals.length);
         for (let i = 0; i < positions.length; i += 3) {
-            this.positions.push(positions[i] * c + positions[i + 2] * s + x, positions[i + 1], -positions[i] * s + positions[i + 2] * c + z);
-            this.normals.push(normals[i] * c + normals[i + 2] * s, normals[i + 1], -normals[i] * s + normals[i + 2] * c);
+            toPositions[i] = positions[i] * c + positions[i + 2] * s + x;
+            toPositions[i + 1] = positions[i + 1];
+            toPositions[i + 2] = -positions[i] * s + positions[i + 2] * c + z;
+            toNormals[i] = normals[i] * c + normals[i + 2] * s;
+            toNormals[i + 1] = normals[i + 1];
+            toNormals[i + 2] = -normals[i] * s + normals[i + 2] * c;
         }
-        // one at a time: a whole building is too many to pass to push at once
-        for (const value of other.onTile) { this.onTile.push(value); }
-        for (const value of other.colors) { this.colors.push(value); }
-        for (const value of other.layers) { this.layers.push(value); }
-        for (const corner of other.corners) { this.corners.push(first + corner); }
+        this.onTile.add(other.onTile.length).set(other.onTile.all);
+        this.colors.add(other.colors.length).set(other.colors.all);
+        this.layers.add(other.layers.length).set(other.layers.all);
+        const corners = other.corners.all;
+        const toCorners = this.corners.add(corners.length);
+        for (let i = 0; i < corners.length; i++) { toCorners[i] = first + corners[i]; }
     }
 
     /** The finished mesh. `auv` is where each point is on its tile, and `layer` which tile that is. */
     toGeometry(): BufferGeometry {
         const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
-        geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
-        geometry.setAttribute('auv', new Float32BufferAttribute(this.onTile, 2));
-        geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
-        geometry.setAttribute('layer', new Float32BufferAttribute(this.layers, 1));
-        geometry.setIndex(this.corners);
+        geometry.setAttribute('position', new Float32BufferAttribute(this.positions.all, 3));
+        geometry.setAttribute('normal', new Float32BufferAttribute(this.normals.all, 3));
+        geometry.setAttribute('auv', new Float32BufferAttribute(this.onTile.all, 2));
+        geometry.setAttribute('color', new Float32BufferAttribute(this.colors.all, 3));
+        geometry.setAttribute('layer', new Float32BufferAttribute(this.layers.all, 1));
+        // short numbers do for a mesh without too many points
+        const Corners = this.positions.length / 3 > 0xFFFF ? Uint32Array : Uint16Array;
+        geometry.setIndex(new BufferAttribute(new Corners(this.corners.all), 1));
         geometry.computeBoundingSphere();
         geometry.computeBoundingBox();
         return geometry;

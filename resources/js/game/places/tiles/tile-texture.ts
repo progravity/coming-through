@@ -72,16 +72,14 @@ function paintTiles(newCanvas: NewCanvas, size: number): DataArrayTexture {
 
 /** Copies one tile into the texture, with its mask as alpha. A canvas starts at the top and a texture at the bottom. */
 function copyTile(data: Uint8Array, tile: number, size: number, color: Uint8ClampedArray, mask: Uint8ClampedArray): void {
-    const first = tile * size * size * 4;
-    const row = size * 4;
+    // a whole pixel at a time, with alpha in its last byte
+    const to = new Uint32Array(data.buffer, tile * size * size * 4, size * size);
+    const colors = new Uint32Array(color.buffer);
+    const masks = new Uint32Array(mask.buffer);
     for (let y = 0; y < size; y++) {
-        for (let x = 0; x < row; x += 4) {
-            const from = (size - 1 - y) * row + x;
-            const to = first + y * row + x;
-            data[to] = color[from];
-            data[to + 1] = color[from + 1];
-            data[to + 2] = color[from + 2];
-            data[to + 3] = mask[from];
+        const from = (size - 1 - y) * size;
+        for (let x = 0; x < size; x++) {
+            to[y * size + x] = (colors[from + x] & 0xFFFFFF) | (masks[from + x] << 24);
         }
     }
 }
