@@ -38,13 +38,17 @@ export function runCode({ promenade, park, pool, join, quit, doing, exact }: Cro
         for (const value of [p.dir, p.vx, p.gestureIn, p.spot?.[0], p.spot?.[1], p.face, ...p.place, p.lastBump, p.wasX, p.wasZ, p.reaction?.age, p.reaction?.stopFor, p.reaction?.lookFor, p.reaction?.lasts]) {
             hasher.f64(value ?? NaN);
         }
-        hasher.bool(p.still).str(JSON.stringify([p.habit, p.rest ?? null, p.reaction?.act ?? null]));
+        hasher.bool(p.task.name === 'pause').str(JSON.stringify([p.habit, p.rest ?? null, p.reaction?.act ?? null]));
     };
     const addPlayer = (hasher: Hasher, p: Player) => {
         addMover(hasher, p);
-        for (const value of [p.speed, p.momentum, p.asked, p.swung, p.stagger, p.made, p.short, p.limit, p.handUntil, p.lookUntil, p.bumps, p.meters]) { hasher.f64(value ?? NaN); }
+        for (const value of [p.speed, p.momentum, p.asked, p.swung, p.recharging, p.refused, p.made, p.short, p.limit, p.handUntil, p.lookUntil, p.bumps, p.meters]) { hasher.f64(value ?? NaN); }
+        hasher.str(JSON.stringify(p.effects));
         for (const value of [view.yaw, view.swung, view.pitch, view.x, view.z, view.back, view.shake]) { hasher.f64(value); }
-        for (const { lastTouch, lastCloseCall, nearing } of crowd.people) { hasher.f64(lastTouch ?? NaN).f64(lastCloseCall ?? NaN).bool(nearing ?? false); }
+        for (const { givesWay, givesWayTo, lastTouch, lastCloseCall, nearing, reaction, task } of crowd.people) {
+            hasher.f64(lastTouch ?? NaN).f64(lastCloseCall ?? NaN).bool(nearing ?? false).f64(givesWay ?? NaN).f64(givesWayTo ?? NaN);
+            hasher.str(JSON.stringify([task, reaction?.after ?? null]));
+        }
     };
 
     return {
@@ -67,15 +71,16 @@ export function runCode({ promenade, park, pool, join, quit, doing, exact }: Cro
             input.thumb = lean ? { x: 0, y: 0, id: 1 } : null;
             Object.assign(input.thumbLean, lean ?? { x: 0, y: 0 });
         },
+        shout: () => input.shout(),
         look(yaw) { view.yaw = wrap(yaw); },
         putPlayer(x, z, head) {
-            Object.assign(promenade.player!, { x, z, head: wrap(head), speed: 0, momentum: 0, spin: 0, kx: 0, kz: 0, stagger: 0, made: 0, short: 0, limit: undefined });
+            Object.assign(promenade.player!, { x, z, head: wrap(head), speed: 0, momentum: 0, spin: 0, kx: 0, kz: 0, effects: [], recharging: 0, made: 0, short: 0, limit: undefined });
             Object.assign(view, { x, z });
         },
         putPerson(i, { x, z, head, speedX, speedZ, doing: activity }) {
             const p = crowd.people[i];
             const walking = activity === 'walking';
-            Object.assign(p, { x, z, wasX: x, wasZ: z, head: wrap(head), spin: 0, v: Math.abs(speedZ), vx: speedX, wx: speedX, wz: speedZ, kx: 0, kz: 0, reaction: null, still: !walking });
+            Object.assign(p, { x, z, wasX: x, wasZ: z, head: wrap(head), spin: 0, v: Math.abs(speedZ), vx: speedX, wx: speedX, wz: speedZ, kx: 0, kz: 0, reaction: null, givesWay: undefined, task: { name: walking ? 'walk' : 'pause' } });
             if (walking) { p.dir = speedZ >= 0 ? 1 : -1; }
             p.spot = [x, z];
             p.face = p.head;

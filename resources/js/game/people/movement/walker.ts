@@ -35,6 +35,8 @@ export interface Gaze {
     pitch?: number;
     /** A nod on top of that. */
     nod?: number;
+    /** How much of it the shoulders do, for looking further round than the head goes. */
+    shoulders?: number;
 }
 
 /** What the crowd, the player or a view tells someone. They're read and written on every step, and the movement recordings use them, so they keep their short names. */

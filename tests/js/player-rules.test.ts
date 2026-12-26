@@ -44,23 +44,23 @@ function startMeeting(): Meeting {
 }
 
 test('how hard a bump is depends on how fast the two close', () => {
-    assert.equal(strengthOf(0.9), 'brush');
-    assert.equal(strengthOf(1), 'bump');
-    assert.equal(strengthOf(2.5), 'bump');
-    assert.equal(strengthOf(2.7), 'hard');
+    assert.equal(strengthOf(1.4), 'brush');
+    assert.equal(strengthOf(1.5), 'bump');
+    assert.equal(strengthOf(4), 'bump');
+    assert.equal(strengthOf(4.1), 'hard');
 });
 
 test('the harder the bump, the longer it takes to get over, and a brush doesn’t count as one', () => {
-    const results = [0.6, 1.8, 3.5].map((closing) => {
+    const results = [0.6, 1.8, 4.5].map((closing) => {
         const { scene: { promenade }, meet } = startMeeting();
         meet(closing);
         const [{ reaction }] = promenade.crowd.people;
-        return { lasts: reaction!.lasts, bumps: promenade.player!.bumps, staggers: promenade.player!.stagger };
+        return { lasts: reaction!.lasts, bumps: promenade.player!.bumps, stumbles: promenade.player!.effects[0].left };
     });
     assert.deepEqual(results, [
-        { lasts: 1, bumps: 0, staggers: 0.06 },
-        { lasts: 2.6, bumps: 1, staggers: 0.28 },
-        { lasts: 3.6, bumps: 1, staggers: 0.55 },
+        { lasts: 1, bumps: 0, stumbles: 0.05 },
+        { lasts: 2.6, bumps: 1, stumbles: 0.2 },
+        { lasts: 3.6, bumps: 1, stumbles: 0.4 },
     ]);
 });
 

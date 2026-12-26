@@ -7,6 +7,7 @@ import type { Rng } from '../core/rng.ts';
 import { type Random, rollsOf } from '../shared/seeded-random.ts';
 import { type CrowdPerson, type Direction, habitGaze, type Newcomer } from './person.ts';
 import { clearOf, type Solids } from './solids.ts';
+import { WALKING_ALONG } from './tasks.ts';
 import { FORMATION, PARTY, PARTY_SIZES, PATH, SOLID_BODY } from './tuning.ts';
 
 const { min, PI } = Math;
@@ -140,7 +141,7 @@ function join(arrival: Arrival, party: Party, size: number, i: number, solids: S
         habit,
         act: habit,
         gaze: habitGaze(habit),
-        still: false,
+        task: WALKING_ALONG,
         reaction: null,
     };
 }

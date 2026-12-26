@@ -1,13 +1,16 @@
 // What the player is asking for right now, whatever they're asking with. stage/controls.ts fills it in from the page.
 import { hypot } from '../core/dmath.ts';
 
-/** The keys that do something, and what they do. */
+/** The keys that steer, and which way. */
 const KEYS = {
     left: ['KeyA', 'ArrowLeft'],
     right: ['KeyD', 'ArrowRight'],
     forward: ['KeyW', 'ArrowUp'],
     back: ['KeyS', 'ArrowDown'],
 };
+
+/** The key that shouts. */
+export const SHOUT_KEY = 'Space';
 
 const KNOWN = new Set(Object.values(KEYS).flat());
 
@@ -45,9 +48,23 @@ export class Input {
     /** How far the thumb has moved, up to 1. */
     readonly thumbLean = { x: 0, y: 0 };
     drag: Drag | null = null;
+    private shouts = false;
+
+    /** Asks for a shout in the next step, however short the press. */
+    shout(): void {
+        this.shouts = true;
+    }
+
+    /** Whether one was asked for since last time. */
+    takeShout(): boolean {
+        const { shouts } = this;
+        this.shouts = false;
+        return shouts;
+    }
 
     /** Lets go of everything but a drag of the camera. */
     release(): void {
+        this.shouts = false;
         this.keys.clear();
         this.liftThumb();
     }

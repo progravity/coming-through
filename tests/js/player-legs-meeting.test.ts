@@ -83,35 +83,29 @@ for (const [strength, speed, theirs] of [['bump', SPEED.jogging, 0], ['hard', SP
     });
 }
 
-test('held up by someone slower, their legs go at the speed they’re really making', () => {
-    for (const pace of [0, 0.5, 1.1, 1.5]) {
-        for (const moment of [0, 7, 14]) {
-            const { watch, motion } = setOut(SPEED.starting, moment);
-            const player = promenade.player!;
-            const other = promenade.crowd.people[0];
-            let theirZ = player.z - 0.75;
-            let runs = 0;
-            let from = 0;
-            let furthest = 0;
-            for (let i = 0; i < 180; i++) {
-                theirZ -= pace * FRAME;
-                // right in front, and never steps aside or is pushed along
-                code.putPerson(0, { x: player.x, z: theirZ, head: AHEAD, speedX: 0, speedZ: -pace, doing: pace ? 'walking' : 'standing' });
-                other.lastBump = promenade.steps * FRAME;
-                const { z } = player;
-                promenade.move(FRAME);
-                watch.see(motion());
-                if (i === 90) { from = player.z; }
-                if (i > 90) {
-                    furthest = max(furthest, abs(motion().now.speed - abs(z - player.z) / FRAME));
-                    runs += Number(motion().now.running > 0);
+test('coming up behind someone slower and past them, their legs go at the speed they’re really making', () => {
+    for (const pace of [0.9, 1.2, 1.5]) {
+        for (const speed of [SPEED.starting, SPEED.jogging, SPEED.top]) {
+            const all = MOMENTS.map((moment) => {
+                const { watch, motion } = setOut(speed, moment);
+                const player = promenade.player!;
+                const { people: [other], parties: [party] } = promenade.crowd;
+                const spot = { x: 0.1, z: player.z - 1.2 };
+                code.putPerson(0, { ...spot, head: AHEAD, speedX: 0, speedZ: -pace, doing: 'walking' });
+                Object.assign(party, { ...spot, dir: -1, lane: spot.x, aside: 0, speed: pace, pace, mode: 'walk', walkFor: 99 });
+                other.place = [0, 0];
+                let off = 0;
+                for (let i = 0; i < 150; i++) {
+                    const { x, z } = player;
+                    promenade.move(FRAME);
+                    watch.see(motion());
+                    if (i > 60) { off = max(off, abs(motion().now.speed - hypot(player.x - x, player.z - z) / FRAME)); }
                 }
-            }
-            const made = (from - player.z) / (89 * FRAME);
-            assert.ok(abs(made - pace) < 0.25, `they make ${made} m/s behind someone at ${pace}`);
-            assert.ok(furthest < 0.4, `their legs are ${furthest} m/s off at ${pace}`);
-            assert.equal(runs, 0, `they run on the spot behind someone at ${pace}`);
-            fine(`behind someone at ${pace} m/s`, watch.worst, 17);
+                assert.ok(player.z < other.z - 1, `they never got past someone at ${pace} m/s`);
+                assert.ok(off < 0.3, `their legs are ${off} m/s off, past someone at ${pace} m/s`);
+                return watch.worst;
+            });
+            fine(`${speed} m/s, past someone at ${pace} m/s`, worstOf(all), 17, 16);
         }
     }
 });

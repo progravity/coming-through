@@ -10,8 +10,6 @@ export const SPEED = {
     starting: 1.4,
     jogging: 2.5,
     top: 6.5,
-    /** The share of it left while staggering from a bump. */
-    staggering: 0.4,
     speedUp: 18,
     slowDown: 18,
     /** Slower than this with nothing pressed, they stand. */
@@ -68,9 +66,6 @@ export const TURN = {
     slowerBy: 0.6,
     slowerFrom: 1.6,
     slowerTo: 2.8,
-    /** With more than this much staggering left, they can only turn at this share of the rate. */
-    staggeringFrom: 0.3,
-    staggering: 0.15,
     /** Turning by more than this could go either way round. They go on the way they're turning, or else by way of where the camera faces. */
     eitherWay: 2.8,
 };
@@ -129,16 +124,61 @@ export const HELD_UP = {
 };
 
 /** How hard two people meet, by how fast they close, in meters a second. Softer than a bump is only a brush. */
-export const CLOSING = { any: 0.22, bump: 0.95, hard: 2.6 };
+export const CLOSING = { any: 0.22, bump: 1.5, hard: 4 };
 
 /** The strengths of a bump. */
 export type Strength = 'brush' | 'bump' | 'hard';
 
-/** What it does to the player: the share of speed and momentum they keep, and how long they stagger. */
-export const PLAYER_BUMPED: Record<Strength, { keeps: number; staggersFor: number }> = {
-    brush: { keeps: 0.85, staggersFor: 0.06 },
-    bump: { keeps: 0.55, staggersFor: 0.28 },
-    hard: { keeps: 0.3, staggersFor: 0.55 },
+/** What it does to the player: the share of momentum they keep, and how long they stumble, with what share of their speed and turning. */
+export const PLAYER_BUMPED: Record<Strength, { keeps: number; stumblesFor: number; speed: number; turning: number }> = {
+    brush: { keeps: 0.9, stumblesFor: 0.05, speed: 0.9, turning: 1 },
+    bump: { keeps: 0.6, stumblesFor: 0.2, speed: 0.7, turning: 0.7 },
+    hard: { keeps: 0.25, stumblesFor: 0.4, speed: 0.5, turning: 0.5 },
+};
+
+/** Getting past someone who is in the way. Nobody holds the player up. */
+export const SQUEEZE = {
+    /** Only people this near can be moved. */
+    near: 2.2,
+    /** Two bodies touch from where they reach, and this much further, so that they don't come and go. */
+    touching: 0.03,
+    /** Someone the player has slowed for counts as touched until they're this much further, so that the player doesn't surge. */
+    letsGo: 0.12,
+    /** How near the player gets to someone while they give way, and if they can't, as a share of how far the two reach. */
+    closest: 0.86,
+    least: 0.76,
+    /** How near two people are pushed to each other. */
+    apart: 0.42,
+    /** How fast someone in the way steps to the side, in meters a second, and more slowly when the player only follows them. */
+    aside: 1.5,
+    asideFollowed: 0.5,
+    /** The fastest anyone is moved, and how fast the player goes round someone who can't be. */
+    fastest: 3.2,
+    round: 1.3,
+    /** Nearer the middle of the player's way than this, they go where there's more room, if it's this much more, as far as they look. */
+    middle: 0.12,
+    more: 0.15,
+    looks: 1.2,
+    /** This much of the way they are must be ahead for them to slow the player. */
+    straightAhead: 0.6,
+    /** They stay out of the way for this long, in seconds. */
+    givesWayFor: 0.6,
+    rounds: 4,
+};
+
+/** "Coming through!" */
+export const SHOUT = {
+    /** How far ahead people hear it, and how far to each side: beside the player, and at the end of that. */
+    reach: 8,
+    aside: [1, 2.5] as [number, number],
+    /** Seconds until the next one. */
+    recharge: 4,
+    /** How long the player holds up a hand. */
+    hand: 0.8,
+    /** How often someone who makes way says something, how many do at most, and how long after they begin to move. */
+    answersChance: 0.3,
+    mostAnswers: 2,
+    answersAfter: 0.25,
 };
 
 /** What it does to the other person, and how much of their speed is left. */
@@ -159,6 +199,10 @@ export const BUMP = {
     otherJolt: { share: 1.15, limits: [0.15, 1.7] },
     playerJolt: { share: 1.1, limits: [0.12, 1.6] },
     twist: 0.9,
+    /** Someone right in front is shoved this much to the side for each bit of straight on. */
+    aside: 1.2,
+    /** How much of their own push the player gets: to the side, going past, or back, when standing. */
+    playerAside: 0.5,
     playerPush: 0.8,
     /** How the camera shakes. */
     shake: 0.035,
@@ -185,13 +229,10 @@ export const CUT_THROUGH = { within: 0.55, again: 12, speaksAfter: 0.2, lookFor:
 export const WEIGHT = { female: 64, male: 78, heavy: 1.7 };
 
 /** How far someone's body reaches. */
-export const GIRTH = { least: 0.2, byWidth: 0.052, heavy: 1.6 };
+export const GIRTH = { least: 0.2, byWidth: 0.052, heavy: 1.6, sideways: 0.8 };
 
-/** How a shove wears off, when it's over, and how far to the side anyone is moved by contact. */
-export const SHOVED = { fade: 3.4, over: 0.03, edge: 5.9 };
-
-/** Rubbing along someone too gently for a brush still slows them. */
-export const RUBBING = 0.5;
+/** How a shove wears off, and when it's over. */
+export const SHOVED = { fade: 3.4, over: 0.03 };
 
 /** How the camera follows. */
 export const FOLLOW = {

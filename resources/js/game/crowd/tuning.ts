@@ -217,10 +217,73 @@ export const MEASURED_SPEED = { ease: 12, most: 3, heldUpBy: 0.12 };
 export const SURPRISED_FOR = 0.5;
 
 /** How quickly a shove wears off, and when it's over. */
-export const SHOVE = { fade: 3.4, over: 0.04 };
+export const SHOVE = {
+    fade: 3.4,
+    over: 0.04,
+    /** Their feet go as if they walked at least this fast, until they've caught up. */
+    stepsAt: 2.6,
+};
 
 /** How far round someone who was bumped looks after the player. */
 export const LOOK_ROUND = { most: 2.6, pitch: -0.02, handsAfter: 0.5 };
+
+/** Looking round after the player, who only just missed them. */
+export const LOOK_AFTER = {
+    /** Whether anyone does, from 0 to 1, so that it can be tried without. */
+    on: 1,
+    /** Only when the player is running, in meters a second. */
+    fromSpeed: 3.25,
+    lookFor: 1.1,
+    /** Someone on a phone looks up this much later, if they do at all. */
+    late: 0.6,
+    lateChance: 0.5,
+    speaksChance: 0.25,
+    speaksAfter: 0.25,
+    /** How far round the head and shoulders go between them, and the shoulders' part of it. */
+    head: 1.6,
+    shoulders: 0.45,
+    /** Further round than straight behind by this much is still looking behind. */
+    pastBehind: 0.6,
+};
+
+/** Stepping aside when the player shouts. */
+export const ASIDE = {
+    /** How far from the middle of the player's way is clear of it, and the least that anyone moves. */
+    clear: 0.95,
+    least: 0.35,
+    /** This near the middle, either side will do, unless one has this much more room. */
+    middle: 0.15,
+    more: 0.3,
+    /** Nearer than this and with no more room, they turn sideways. */
+    narrow: 0.75,
+    /** How far to each side they look for room, and the room they keep to solid things and to others. */
+    looks: 1.8,
+    fromSolids: 0.05,
+    fromOthers: 0.5,
+    /** Seconds before they do anything: right beside the player, and at the far end of the reach. Someone facing away takes longer. */
+    reactsIn: [0.15, 0.4] as [number, number],
+    facesAway: 1.75,
+    behindLater: 0.2,
+    /** The fastest they step, for a player at top speed. For one who's only setting off it's this share of that. */
+    fastest: 2.2,
+    calm: 0.55,
+    speedsUp: 9,
+    slowsDown: 6,
+    ease: 11,
+    carriesOn: 0.09,
+    arrived: 0.04,
+    /** Their feet go as if they walked at least this fast, and to bring them together once they're there, this fast for this long. */
+    stepsAt: 3,
+    settlesAt: 2.4,
+    settlesFor: 0.4,
+    /** How far round they turn toward where they step. */
+    turns: 0.6,
+    /** They stand there for this long, and up to `standForRange` more, and then until the player is this far past, but no longer than `longest`. */
+    standFor: 0.5,
+    standForRange: 0.6,
+    passed: 0.3,
+    longest: 2,
+};
 
 /** How near the player people may be when the player joins, and how far they're moved. */
 export const MAKE_ROOM = { within: 2.2, move: 2 };

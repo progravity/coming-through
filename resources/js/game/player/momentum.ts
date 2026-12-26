@@ -1,11 +1,15 @@
 // Momentum: what moving cleanly adds to the player's speed. It builds by itself while they keep going, close calls add to it, and
 // turning sharply, bumping into people and standing still cost some.
 import { hypot } from '../core/dmath.ts';
-import type { Crowd } from '../crowd/crowd.ts';
+import { isOnPhone, turnTo } from '../crowd/attention.ts';
 import type { CrowdPerson } from '../crowd/person.ts';
+import { lookAfter } from '../crowd/reactions.ts';
+import { isAside } from '../crowd/step-aside.ts';
+import { LOOK_AFTER } from '../crowd/tuning.ts';
 import { clamp, smoothstep } from '../shared/math.ts';
-import type { PlayerAnnouncer } from './announcements.ts';
-import { girth } from './bumps.ts';
+import { type BumpTools, girth, type Say } from './bumps.ts';
+import { isStumbling } from './effects.ts';
+import { MISSED } from './lines.ts';
 import type { Player } from './player.ts';
 import { speedAfter } from './stages.ts';
 import { CLOSE_CALL, MOMENTUM, SPEED } from './tuning.ts';
@@ -27,10 +31,12 @@ function setMomentum(player: Player, momentum: number): void {
  * cost them already.
  */
 export function buildMomentum(player: Player, limit: number, dt: number): void {
-    if (player.stagger > 0) { return; }
+    if (isStumbling(player)) { return; }
     const now = fullSpeed(player);
     const gettingOn = player.made > MOMENTUM.still;
     if (gettingOn && now <= limit) {
+        // behind someone it waits, or they'd run into them again and again
+        if (player.limit !== undefined) { return; }
         setMomentum(player, min(speedAfter(now, dt), limit) - SPEED.starting);
         return;
     }
@@ -49,7 +55,7 @@ export function payForTurn(player: Player, leftBefore: number, leftNow: number):
 }
 
 /** Looks for people the player has just gone past, closely and at speed. Call it after they've met everyone they touch. */
-export function findCloseCalls(player: Player, time: number, { crowd, announcer }: { crowd: Crowd; announcer: PlayerAnnouncer }): void {
+export function findCloseCalls(player: Player, time: number, { crowd, announcer, say }: Pick<BumpTools, 'crowd' | 'announcer' | 'say'>): void {
     const { neighbors, surroundings } = crowd;
     const reach = girth(player);
     const fast = player.speed > SPEED.top * CLOSE_CALL.fromShare;
@@ -64,8 +70,18 @@ export function findCloseCalls(player: Player, time: number, { crowd, announcer 
             other.lastCloseCall = time;
             setMomentum(player, player.momentum + CLOSE_CALL.adds);
             announcer.announce('closeCall', { time, gap });
+            if (LOOK_AFTER.on && player.speed >= LOOK_AFTER.fromSpeed) { startle(player, other, say); }
         }
     }
+}
+
+/** Someone who was only just missed looks round after the player, and now and then says something. */
+function startle(player: Player, other: CrowdPerson, say: Say): void {
+    if (other.reaction || isAside(other)) { return; }
+    const onPhone = isOnPhone(other);
+    if (onPhone && other.random() < LOOK_AFTER.lateChance) { return; }
+    other.reaction = lookAfter(turnTo(other, player.x, player.z) > 0 ? 1 : -1, onPhone);
+    if (other.random() < LOOK_AFTER.speaksChance) { say(other, MISSED, LOOK_AFTER.speaksAfter + (onPhone ? LOOK_AFTER.late : 0)); }
 }
 
 /**

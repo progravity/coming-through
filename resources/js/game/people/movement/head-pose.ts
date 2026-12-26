@@ -11,6 +11,8 @@ import { wobble } from './wobble.ts';
 const TURN: Feel = { frequency: 6.2, damping: 0.85 };
 const ROLL: Feel = { frequency: 9, damping: 0.7 };
 
+const { abs } = Math;
+
 /** How long a blink lasts, in seconds. */
 const BLINK = 0.13;
 
@@ -45,7 +47,10 @@ function glance(walker: Walker, walking: boolean, dt: number, random: Random): v
 
 /** How far round to look: where they're told to, or else a glance, and round toward where they're turning. */
 function lookTo({ gaze, headTo, look, tread }: Walker, motion: Motion): number {
-    if (gaze && gaze.yaw != null) { return clamp(gaze.yaw, -1.15, 1.15); }
+    if (gaze && gaze.yaw != null) {
+        const furthest = 1.15 + abs(gaze.shoulders ?? 0);
+        return clamp(gaze.yaw, -furthest, furthest);
+    }
     const turnEnds = headTo === undefined || tread ? 0 : clamp(wrapAngle(headTo - motion.facing), -0.9, 0.9) * 0.45;
     // someone running looks where they're going
     return look * (1 - 0.85 * motion.now.running) * (gaze?.pitch ? 0.25 : 1) * (1 - motion.now.turningFar) + clamp(motion.lead, -1.3, 1.3) * 0.8 + turnEnds;

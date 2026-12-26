@@ -7,6 +7,7 @@ import type { CrowdPerson, Newcomer } from '../../resources/js/game/crowd/person
 import { clearOf, clearSpot, type Solids } from '../../resources/js/game/crowd/solids.ts';
 import { beginStop } from '../../resources/js/game/crowd/stops.ts';
 import { Surroundings } from '../../resources/js/game/crowd/surroundings.ts';
+import { isPausing } from '../../resources/js/game/crowd/tasks.ts';
 import { makeStreams } from '../../resources/js/game/core/rng.ts';
 import { SIM_DT } from '../../resources/js/game/core/time.ts';
 import { rollPerson } from '../../resources/js/game/people/recipe.ts';
@@ -64,7 +65,7 @@ test('people stop for a while and then walk on', () => {
             const since = stoppedAt.get(party);
             if (party.mode === 'stop' && since === undefined) {
                 stoppedAt.set(party, time);
-                assert.ok(party.people.every(({ still }) => still));
+                assert.ok(party.people.every(isPausing));
             } else if (party.mode !== 'stop' && since !== undefined) {
                 const [least, most] = party.people.length > 1 ? [9, 26] : [5, 15];
                 assert.ok(time - since > least - 0.1 && time - since < most + 0.1, `${party.people.length} people stopped for ${time - since} s`);
@@ -172,6 +173,6 @@ test('whoever leaves one end of the 60 meters around the player comes back in at
 
     const crowd = makeCrowd(60);
     watch(crowd, 60, () => {
-        for (const { z, still } of crowd.people) { assert.ok(still || abs(z - crowd.surroundings.center) <= 30.01); }
+        for (const person of crowd.people) { assert.ok(isPausing(person) || abs(person.z - crowd.surroundings.center) <= 30.01); }
     });
 });

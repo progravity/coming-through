@@ -11,14 +11,17 @@ const { abs, ceil, max, min, sign, sqrt } = Math;
 
 /** Where someone has been asked to go. */
 export interface Wish {
-    /** The way to go, and the way the camera faces. */
+    /** The way to go, also as a direction of length 1, and the way the camera faces. */
     heading: number;
+    toX: number;
+    toZ: number;
     view: number;
     going: boolean;
     /** How fast, in meters a second, and the limit while something holds them up. */
     speed: number;
     limit?: number;
-    staggering: boolean;
+    /** The share of their turning that whatever affects them leaves. */
+    turning: number;
 }
 
 /** What steering changes. */
@@ -36,9 +39,7 @@ export function steer(who: Steered, wish: Wish, dt: number, ground: Ground): voi
     let wanted = 0;
     let slowDown = SPEED.slowDown;
     if (wish.going) {
-        const { heading } = wish;
-        const toX = sin(heading);
-        const toZ = cos(heading);
+        const { heading, toX, toZ } = wish;
         const [x, z, clear] = wayFrom(who.x, who.z, toX, toZ, ground);
         const slides = clear >= OBSTACLES.blocked && clear < OBSTACLES.clear;
         turn = turnTo(slides ? atan2(x, z) : heading, who, wish);
@@ -49,15 +50,15 @@ export function steer(who: Steered, wish: Wish, dt: number, ground: Ground): voi
         }
         if (clear < OBSTACLES.blocked || (wish.limit !== undefined && wish.limit < HELD_UP.stopsAt)) { slowDown = SPEED.stopShort; }
     }
-    who.spin = nextSpin(who.spin, turn, wish.staggering, dt);
+    who.spin = nextSpin(who.spin, turn, wish.turning, dt);
     who.head = wrapAngle(who.head + who.spin * dt);
     who.speed += clamp(wanted - who.speed, -slowDown * dt, SPEED.speedUp * dt);
     advance(who, sin(who.head) * who.speed * dt, cos(who.head) * who.speed * dt, ground);
 }
 
 /** How fast they turn next. It builds up in a moment, and ends without ever going past where they're turning to. */
-function nextSpin(spin: number, turn: number, staggering: boolean, dt: number): number {
-    const fastest = TURN.fastest * (staggering ? TURN.staggering : 1);
+function nextSpin(spin: number, turn: number, share: number, dt: number): number {
+    const fastest = TURN.fastest * share;
     const wanted = clamp(turn * TURN.gain, -fastest, fastest);
     const already = spin * wanted > 0 ? abs(spin) : 0;
     return sign(wanted) * min(abs(wanted), already + TURN.snap * dt);

@@ -51,11 +51,13 @@ test('a listener that breaks, or tries to change what it’s told, doesn’t aff
 test('a run comes out the same whether or not anyone listens', async () => {
     const scene = await makeScene();
     const alone = play(scene, SEED);
-    const heard = { bump: 0, closeCall: 0 };
+    const heard = { bump: 0, closeCall: 0, shout: 0 };
     const { announcer } = scene.promenade;
     announcer.on('bump', () => { heard.bump++; });
     announcer.on('closeCall', () => { heard.closeCall++; });
+    announcer.on('shout', () => { heard.shout++; });
     assert.deepEqual(play(scene, SEED), alone);
     assert.ok(heard.bump > 2, `only ${heard.bump} bumps`);
     assert.ok(heard.closeCall > 0, 'no close calls');
+    assert.ok(heard.shout > 1, `only ${heard.shout} shouts`);
 });

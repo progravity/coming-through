@@ -8,9 +8,11 @@ import type { Neighbors } from './neighbors.ts';
 import type { CrowdPerson, Movement, Passerby } from './person.ts';
 import { slideFromShove } from './reactions.ts';
 import { clearOf, pushOut, type Solids } from './solids.ts';
+import { isAside, moveAside, stepsAsideAt } from './step-aside.ts';
 import type { Surroundings } from './surroundings.ts';
+import { isPausing, type StepAside } from './tasks.ts';
 import {
-    AROUND_PLAYER, MEASURED_SPEED, OWN_PARTY, PATH, PERSON_SOLIDS, PERSONAL_SPACE, SHUFFLING, SOLID_BODY, STRANGERS, TURNING, WALKING,
+    AROUND_PLAYER, MEASURED_SPEED, OWN_PARTY, PATH, PERSON_SOLIDS, PERSONAL_SPACE, SHOVE, SHUFFLING, SOLID_BODY, STRANGERS, TURNING, WALKING,
 } from './tuning.ts';
 
 const { abs, max, min, PI, sign } = Math;
@@ -27,16 +29,47 @@ export interface WalkTools {
 const intent = { aside: 0, speed: 0 };
 
 export function movePerson(person: CrowdPerson, dt: number, walking: boolean, player: Player | null, tools: WalkTools): void {
-    let face = person.still ? standAtSpot(person, dt) : walkInParty(person, dt, walking, tools);
+    if (person.givesWay !== undefined && (person.givesWay -= dt) <= 0) { person.givesWay = undefined; }
+    let face = doTask(person, dt, walking, player, tools);
     const { reaction } = person;
     if (reaction?.faces && reaction.stopFor > 0) {
         face = atan2(player ? player.x - person.x : 0, player ? player.z - person.z : 1);
     }
-    slideFromShove(person, dt);
+    slideFromShove(person, dt, tools.solids);
     turnToward(person, face, dt);
     person.x = clamp(person.x, -PATH.edge, PATH.edge);
     pushOut(person, SOLID_BODY.radius, tools.solids, SOLID_BODY.pushOut * dt);
     measureSpeed(person, dt, tools.surroundings);
+    planSteps(person);
+}
+
+/** Someone stepping aside or shoved takes quick steps, which end where they'll stop. */
+function planSteps(person: CrowdPerson): void {
+    person.stopsAt = undefined;
+    const shoved = person.kx !== 0 || person.kz !== 0;
+    if (shoved || person.givesWay !== undefined) {
+        person.pv = max(person.pv ?? person.v, SHOVE.stepsAt);
+        if (shoved && person.v < SHUFFLING.fastest) {
+            person.stopsAt = { x: person.x + person.kx / SHOVE.fade, z: person.z + person.kz / SHOVE.fade };
+        }
+    } else if (isAside(person)) {
+        person.pv = stepsAsideAt(person);
+        const { x, z } = person.task as StepAside;
+        if (x !== undefined && z !== undefined) { person.stopsAt = { x, z }; }
+    }
+}
+
+/** Does the one thing they're doing for this step. Returns the way to face. */
+function doTask(person: CrowdPerson, dt: number, walking: boolean, player: Player | null, tools: WalkTools): number {
+    const { task } = person;
+    let { name } = task;
+    if (task.name === 'aside') {
+        task.age += dt;
+        if (task.age >= task.wait) { return moveAside(person, task, dt, player, tools); }
+        // they haven't noticed yet
+        name = task.then;
+    }
+    return name === 'pause' ? standAtSpot(person, dt) : walkInParty(person, dt, walking, tools);
 }
 
 /** Shuffles to their spot, or settles there. Returns the way to face. */
@@ -45,7 +78,7 @@ function standAtSpot(person: CrowdPerson, dt: number): number {
     const dx = x - person.x;
     const dz = z - person.z;
     const distance = hypot(dx, dz);
-    const wanted = distance > SHUFFLING.arrived ? min(SHUFFLING.fastest, distance * SHUFFLING.rate) : 0;
+    const wanted = distance > SHUFFLING.arrived && person.givesWay === undefined ? min(SHUFFLING.fastest, distance * SHUFFLING.rate) : 0;
     person.v += clamp(wanted - person.v, -SHUFFLING.slowDown * dt, SHUFFLING.speedUp * dt);
     const perMeter = distance > 0.001 ? person.v / distance : 0;
     const speedX = distance > SHUFFLING.still ? dx * perMeter : 0;
@@ -90,7 +123,8 @@ function walkInParty(person: CrowdPerson, dt: number, walking: boolean, tools: W
     }
     stepAroundSolids(person, solids);
 
-    const lane = clamp(party.x + aside, -PATH.partyEdge, PATH.partyEdge);
+    const givesWay = person.givesWay !== undefined;
+    const lane = givesWay ? person.x : clamp(party.x + aside, -PATH.partyEdge, PATH.partyEdge);
     const wantedAside = clamp((lane - person.x) * WALKING.toLane + intent.aside, -WALKING.fastestAside, WALKING.fastestAside)
         * min(1, person.v / WALKING.fullAsideSpeed);
     person.vx += (wantedAside - person.vx) * (1 - exp(-dt * WALKING.asideEase));
@@ -125,6 +159,11 @@ function stepAround(person: CrowdPerson, other: Passerby, dt: number): void {
 
 function stepAroundPlayer(person: CrowdPerson, dx: number, ahead: number, across: number): void {
     const { behind, aside, mostUrgent, push, slow } = AROUND_PLAYER;
+    if (person.givesWay !== undefined && ahead > 0 && across < aside) {
+        // walking on would only push back
+        intent.speed = 0;
+        return;
+    }
     if (isDistracted(person) || ahead < -behind || ahead > AROUND_PLAYER.ahead || across > aside) { return; }
     intent.aside += (dx > 0 ? -1 : 1) * (aside - across) * min(mostUrgent, AROUND_PLAYER.ahead - ahead) * push;
     if (ahead < slow.ahead && across < slow.aside) {
@@ -142,8 +181,8 @@ function stepAroundStranger(person: CrowdPerson, other: CrowdPerson, dx: number,
         intent.aside += push;
         party.aside = clamp(party.aside + push * dt * STRANGERS.partyPush, -STRANGERS.mostPartyPush, STRANGERS.mostPartyPush);
         const { follow } = STRANGERS;
-        if ((other.dir === person.dir || other.still) && ahead < follow.ahead && across < follow.aside) {
-            intent.speed = min(intent.speed, other.v * follow.speed + (other.still ? follow.pastStanding : 0));
+        if ((other.dir === person.dir || isPausing(other)) && ahead < follow.ahead && across < follow.aside) {
+            intent.speed = min(intent.speed, other.v * follow.speed + (isPausing(other) ? follow.pastStanding : 0));
         }
     } else if (abs(ahead) < STRANGERS.behind) {
         intent.aside += away * (STRANGERS.beside.aside - across) * STRANGERS.beside.push;
@@ -189,7 +228,7 @@ export function putDown(person: CrowdPerson, x: number, z: number, solids: Solid
 
 function turnToward(person: CrowdPerson, face: number, dt: number): void {
     person.headTo = face;
-    const fastest = person.still ? TURNING.standing : TURNING.walking;
+    const fastest = isPausing(person) ? TURNING.standing : TURNING.walking;
     const turn = clamp(wrapAngle(face - person.head) * TURNING.rate, -fastest, fastest);
     person.spin += (turn - person.spin) * (1 - exp(-dt * TURNING.ease));
     person.head = wrapAngle(person.head + person.spin * dt);
@@ -215,6 +254,16 @@ function measureSpeed(person: CrowdPerson, dt: number, surroundings: Surrounding
 /** The longest a shove is still felt in where they'll be. */
 const SHOVE_AHEAD = 0.25;
 
+/** Shortens the way ahead to end where they'll stop. */
+function noFurther({ x, z }: Movement, stopsAt: { x: number; z: number }, out: Ahead): void {
+    const going = hypot(out.x, out.z);
+    const left = hypot(stopsAt.x - x, stopsAt.z - z);
+    if (going > left) {
+        out.x *= left / going;
+        out.z *= left / going;
+    }
+}
+
 /** Where someone in the crowd will be, and facing, `seconds` from now: their feet land there. */
 export function lookAhead(person: Movement, seconds: number, out: Ahead): Ahead {
     const shoved = min(seconds, SHOVE_AHEAD);
@@ -222,6 +271,7 @@ export function lookAhead(person: Movement, seconds: number, out: Ahead): Ahead 
     const mostTurn = TURNING.footsFastest * seconds;
     out.x = person.rx * seconds + person.kx * shoved;
     out.z = person.rz * seconds + person.kz * shoved;
+    if (person.stopsAt) { noFurther(person, person.stopsAt, out); }
     out.h = person.head + clamp(turn * (1 - exp(-TURNING.footsRate * seconds)), -mostTurn, mostTurn);
     return out;
 }

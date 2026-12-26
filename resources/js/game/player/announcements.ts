@@ -7,6 +7,8 @@ export interface PlayerAnnouncements {
     bump: { time: number; strength: Strength };
     /** They passed someone closely, with this many meters between the two bodies. */
     closeCall: { time: number; gap: number };
+    /** They shouted, and this many people heard. */
+    shout: { time: number; heard: number };
 }
 
 export type PlayerAnnouncer = Announcer<PlayerAnnouncements>;

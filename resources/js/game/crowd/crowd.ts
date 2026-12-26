@@ -14,8 +14,10 @@ import { movePerson, putDown } from './person-walk.ts';
 import type { CrowdPerson, Newcomer } from './person.ts';
 import { react } from './reactions.ts';
 import type { Solids } from './solids.ts';
+import { isAside } from './step-aside.ts';
 import { decideStops } from './stops.ts';
 import { Surroundings } from './surroundings.ts';
+import { backToUsual, isPausing } from './tasks.ts';
 import { ARRIVAL, MAKE_ROOM, PATH, SURROUNDINGS } from './tuning.ts';
 
 const { abs } = Math;
@@ -28,9 +30,11 @@ export class Crowd {
     readonly surroundings = new Surroundings();
     readonly neighbors = new Neighbors(this.surroundings);
     /** What everyone's decisions are made with. */
+    readonly solids: Solids;
     private readonly tools: { surroundings: Surroundings; neighbors: Neighbors; solids: Solids };
 
     constructor(solids: Solids) {
+        this.solids = solids;
         this.tools = { surroundings: this.surroundings, neighbors: this.neighbors, solids };
     }
 
@@ -74,7 +78,7 @@ export class Crowd {
         for (const person of people) {
             if (person.reaction) {
                 react(person, person.reaction, SIM_DT, player);
-            } else {
+            } else if (!isAside(person)) {
                 payAttention(person, SIM_DT, time);
             }
             movePerson(person, SIM_DT, walking, player, tools);
@@ -102,7 +106,8 @@ export class Crowd {
             if (party.mode === 'stop' && abs(moved) > 1) { moveStop(party, moved, solids); }
         }
         for (const person of this.people) {
-            if (!person.still) { putDown(person, person.x, surroundings.wrap(person.z), solids); }
+            backToUsual(person);
+            if (!isPausing(person)) { putDown(person, person.x, surroundings.wrap(person.z), solids); }
             person.reaction = null;
         }
     }

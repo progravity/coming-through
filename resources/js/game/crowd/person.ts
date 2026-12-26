@@ -7,6 +7,7 @@ import type { Player } from '../player/player.ts';
 import type { Random } from '../shared/seeded-random.ts';
 import type { Party } from './party.ts';
 import type { Reaction } from './reactions.ts';
+import type { Task } from './tasks.ts';
 
 /** Who someone is: their clothes and build, and their way of walking. */
 export type Newcomer = Pick<Walker, 'body' | 'style'>;
@@ -30,6 +31,8 @@ export interface Movement {
     /** How fast a shove is still pushing them. */
     kx: number;
     kz: number;
+    /** Where they're about to stop, for their feet to land there and no further. */
+    stopsAt?: { x: number; z: number } | null;
 }
 
 export interface Mover extends Newcomer, Movement {
@@ -65,14 +68,18 @@ export interface CrowdPerson extends Mover {
     /** Seconds until they do something else with their hands. */
     gestureIn?: number;
 
-    /** Stopped, where they stand and which way they face there. Nobody has a spot before their first stop. */
-    still: boolean;
+    /** The one thing they're doing. */
+    task: Task;
+    /** Where they stand while their party has stopped, and which way they face there. Nobody has a spot before their first stop. */
     spot?: [x: number, z: number];
     face?: number;
 
     /** What they're still doing about a bump, and when the last one was. */
     reaction: Reaction | null;
     lastBump?: number;
+    /** Seconds for which they still give way to the player pushing past, and to which side of the player's way: 1 is its left. */
+    givesWay?: number;
+    givesWayTo?: 1 | -1;
     /** When the player last touched them, and last went past them closely, and whether the two are getting nearer each other. Only the player goes by these. */
     lastTouch?: number;
     lastCloseCall?: number;

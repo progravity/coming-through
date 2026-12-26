@@ -38,6 +38,7 @@ function copyMovement(from: Movement, to: Movement): void {
     to.rz = from.rz;
     to.kx = from.kx;
     to.kz = from.kz;
+    to.stopsAt = from.stopsAt;
 }
 
 export class Figure<M extends Mover = Mover, A extends OnPathActor = OnPathActor> {
@@ -80,6 +81,7 @@ export class Figure<M extends Mover = Mover, A extends OnPathActor = OnPathActor
         actor.rz = lerp(before.rz, person.rz, share);
         actor.kx = lerp(before.kx, person.kx, share);
         actor.kz = lerp(before.kz, person.kz, share);
+        actor.stopsAt = person.stopsAt;
         actor.act = person.act;
         actor.gaze = person.gaze;
         actor.pointYaw = person.pointYaw;

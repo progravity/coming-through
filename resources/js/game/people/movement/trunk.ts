@@ -13,7 +13,7 @@ const ROLL: Feel = { frequency: 11, damping: 0.65 };
 const RUNNING_TWIST = 1.15;
 const PITCH: Feel = { frequency: 9, damping: 0.55 };
 
-export function moveTrunk({ bones, style }: Walker, motion: Motion): void {
+export function moveTrunk({ bones, gaze, style }: Walker, motion: Motion): void {
     const { chestPitch, chestRoll, chestTwist, headTurn, hipDrop, hipHeight, hipTwist, now, turning } = motion;
     const { breath, dt, lean, running, time, walking } = now;
     const standing = 1 - walking;
@@ -23,7 +23,8 @@ export function moveTrunk({ bones, style }: Walker, motion: Motion): void {
         - hipTwist.x * lerp(0.55 + 0.35 * style.arm, RUNNING_TWIST, running)
         + turning.x * 0.06
         + clamp(motion.lead, -1, 1) * 0.38
-        + 0.035 * wobble(time, 0.31, 2) * standing;
+        + 0.035 * wobble(time, 0.31, 2) * standing
+        + (gaze?.shoulders ?? 0);
     springRunning(chestTwist, twist, TWIST, dt, running);
     const roll = -motion.load.x * (0.01 + style.roll * 0.8) * walking
         - standing * hipDrop.x * 0.3

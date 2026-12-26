@@ -37,6 +37,8 @@ export interface RunCode {
     keys(codes: string[]): void;
     /** A thumb on the screen: how far it leans, up to 1. null lets go. */
     stick(lean: { x: number; y: number } | null): void;
+    /** Asks for a shout in the next step. */
+    shout(): void;
     /** Turns the camera, as dragging does. */
     look(yaw: number): void;
     putPlayer(x: number, z: number, head: number): void;
@@ -134,7 +136,7 @@ export async function record({ name, count, seed, seconds = 0 }: Run, code: RunC
 
 type Go = (seconds: number) => Promise<void>;
 
-/** Past the point where the park repeats and back again: at a stretch, stopping, turning on the spot and doubling back. */
+/** Past the point where the park repeats and back again: at a stretch, stopping, turning on the spot, doubling back and shouting. */
 export async function longWalk(code: RunCode, go: Go): Promise<void> {
     const { cos, sin } = code.exact;
     code.join();
@@ -146,8 +148,17 @@ export async function longWalk(code: RunCode, go: Go): Promise<void> {
     for (const yaw of [Math.PI, Math.PI, Math.PI, 0]) {
         for (const [seconds, keys] of plan) {
             code.keys(keys);
-            if (seconds === 7) { code.look(yaw + 0.1); }
-            await go(seconds);
+            if (seconds === 7) {
+                // shouting halfway, and again too soon
+                code.look(yaw + 0.1);
+                await go(3.5);
+                code.shout();
+                await go(1);
+                code.shout();
+                await go(2.5);
+            } else {
+                await go(seconds);
+            }
             if (!keys.length) { code.look(yaw); }
         }
     }
@@ -290,5 +301,7 @@ export async function comeAndGo(code: RunCode, go: Go, start: (people: number) =
     await go(2);
     code.join();
     code.keys(['KeyW']);
-    await go(8);
+    await go(4);
+    code.shout();
+    await go(4);
 }

@@ -1,8 +1,10 @@
 // The player, as far as deciding what happens to them goes. They walk the way everyone does: an ordinary stride along a path
 // that bends. Steering changes how the path curves, never how the legs work. This has no meshes or bones: stage/figure.ts shows it.
+import { cos, sin } from '../core/dmath.ts';
 import type { CrowdPerson, Mover, Newcomer } from '../crowd/person.ts';
 import type { Rng } from '../core/rng.ts';
 import { rollsOf } from '../shared/seeded-random.ts';
+import type { Effect } from './effects.ts';
 import type { Wish } from './steering.ts';
 import { START } from './tuning.ts';
 
@@ -19,12 +21,17 @@ export interface Player extends Mover {
     asked?: number;
     /** How far the camera has swung round by itself since they were asked for it, which mustn't change where they go. */
     swung: number;
-    /** Seconds of staggering left. */
-    stagger: number;
+    /** What affects them for a while, such as a stumble. */
+    effects: Effect[];
     /** How fast they're really getting on, how far short of their speed that falls, and the limit while something holds them up. */
     made: number;
     short: number;
     limit?: number;
+    /** In this step, someone they're pushing past keeps them to this speed. */
+    heldTo?: number;
+    /** Seconds until they can shout again, and when they last tried too soon. */
+    recharging: number;
+    refused?: number;
     /** When their raised hand comes down. */
     handUntil?: number;
     /** Who they just bumped into, and until when they look at them. */
@@ -59,9 +66,10 @@ export function makePlayer(newcomer: Newcomer, behavior: Rng): Player {
         kx: 0,
         kz: 0,
         hit: null,
-        wish: { heading, view: heading, going: false, speed: 0, staggering: false },
+        wish: { heading, view: heading, toX: sin(heading), toZ: cos(heading), going: false, speed: 0, turning: 1 },
         swung: 0,
-        stagger: 0,
+        effects: [],
+        recharging: 0,
         made: 0,
         short: 0,
         act: null,

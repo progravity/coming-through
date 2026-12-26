@@ -20,6 +20,7 @@ import type { Cast } from './stage/cast.ts';
 import type { OnPath } from './stage/detail.ts';
 import { Figure, PlayerFigure } from './stage/figure.ts';
 import { PlayerCamera } from './stage/player-camera.ts';
+import { ShoutRing } from './stage/shout-ring.ts';
 import type { Stage } from './stage/stage.ts';
 
 /** People this far from the middle of the crowd have faded from view. Nobody nearer is ever moved to the other end. */
@@ -37,7 +38,7 @@ export class Promenade {
     readonly crowd: Crowd;
     readonly view = new PlayerView();
     readonly input = new Input();
-    /** Says when the player bumps into someone or only just misses them. Nothing that listens can change the run. */
+    /** Says when the player bumps into someone, only just misses them or shouts. Nothing that listens can change the run. */
     readonly announcer = new Announcer<PlayerAnnouncements>();
     /** Steps since the crowd came to the path. */
     steps = 0;
@@ -52,6 +53,7 @@ export class Promenade {
     private readonly park: Park;
     private readonly camera: PlayerCamera;
     private readonly seeThrough: SeeThrough;
+    private readonly ring: ShoutRing;
     private readonly tools: PlayerTools;
     /** What choosing how to draw everyone goes by. One object throughout, since it's needed on every frame. */
     private readonly onPath: OnPath = { player: null, paused: false };
@@ -68,6 +70,7 @@ export class Promenade {
         this.park = park;
         this.seeThrough = seeThrough;
         this.camera = new PlayerCamera(stage, seeThrough);
+        this.ring = new ShoutRing(stage.scene);
         this.crowd = new Crowd(park.walkable);
         this.tools = {
             crowd: this.crowd,
@@ -161,6 +164,7 @@ export class Promenade {
         }
         cast.time += clock.passed;
         this.showBetween(clock.share);
+        this.ring.show(this.player, this.playing && this.playing.actor, clock.passed);
         this.aim();
         this.movePark();
         cast.show(clock.passed, onPath);

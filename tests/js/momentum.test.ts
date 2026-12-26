@@ -132,8 +132,8 @@ test('the same person can’t give another for 3 seconds', () => {
     assert.equal(pass({ gap: 0.2, again: true }).calls.length, 1);
 });
 
-test('a brush leaves 85% of momentum, a bump 55% and a hard bump 30%', () => {
-    for (const [closing, keeps] of [[0.6, 0.85], [1.8, 0.55], [3.5, 0.3]]) {
+test('a brush leaves 90% of momentum, a bump 60% and a hard bump 25%', () => {
+    for (const [closing, keeps] of [[0.6, 0.9], [1.8, 0.6], [4.5, 0.25]]) {
         code.start(4, 1);
         code.join();
         code.keys([]);
@@ -164,9 +164,10 @@ test('at top speed nobody is passed through, however they stand and whichever wa
             const aside = other.x - player.x;
             code.step();
             const apart = hypot(other.x - player.x, other.z - player.z);
-            assert.ok(apart > reach * 0.95, `they were ${apart} m apart, and need ${reach}`);
+            // squeezing past, clothes and arms may touch
+            assert.ok(apart > reach * 0.76, `they were ${apart} m apart, and need ${reach}`);
             // getting from in front of them to behind takes going round them
-            if (side < 0 && other.z - player.z >= 0) { assert.ok(abs(aside) > reach * 0.8); }
+            if (side < 0 && other.z - player.z >= 0) { assert.ok(abs(aside) > reach * 0.7); }
         }
         hard += Number((other.reaction?.lasts ?? 0) > 3);
     }

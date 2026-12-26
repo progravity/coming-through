@@ -16,11 +16,10 @@ export const turnTo = ({ x, z, head }: Pick<CrowdPerson, 'x' | 'z' | 'head'>, at
 /** How far down someone looks at a phone, whatever the rest of the party is looking at. */
 const PHONE_PITCH = 0.5;
 
+export const isOnPhone = ({ act, habit }: CrowdPerson): boolean => act?.kind === 'phone' || (act === habit && habit?.R === 'phone');
+
 /** Busy with a phone, or still surprised by a bump: won't see the player coming. */
-export function isDistracted({ act, habit, reaction }: CrowdPerson): boolean {
-    const onPhone = act?.kind === 'phone' || (act === habit && habit?.R === 'phone');
-    return onPhone || (reaction !== null && reaction.age < SURPRISED_FOR);
-}
+export const isDistracted = (person: CrowdPerson): boolean => isOnPhone(person) || (person.reaction !== null && person.reaction.age < SURPRISED_FOR);
 
 export function payAttention(person: CrowdPerson, dt: number, time: number): void {
     const { party } = person;

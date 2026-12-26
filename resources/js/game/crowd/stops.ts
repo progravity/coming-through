@@ -8,6 +8,7 @@ import { type CrowdPerson, habitGaze } from './person.ts';
 import { putDown } from './person-walk.ts';
 import { clearSpot, type Solids } from './solids.ts';
 import type { Surroundings } from './surroundings.ts';
+import { goWithParty } from './tasks.ts';
 import { PARTY, PATH, SIGHT, STANDING, STOP, SURROUNDINGS, TALK } from './tuning.ts';
 
 const { abs, floor, PI } = Math;
@@ -81,7 +82,7 @@ export function beginStop(party: Party, { surroundings, solids }: StopTools): vo
     party.sight = rollSight(party, x, z);
 
     people.forEach((person, i) => {
-        person.still = true;
+        goWithParty(person, 'pause');
         person.gestureIn = 0;
         if (alone) {
             standAlone(person, kind as ActivityName, party.sight!, solids);
@@ -156,7 +157,7 @@ function moveOn(party: Party, { surroundings }: StopTools): void {
     party.x = average(people, ({ x }) => x);
     party.speed = 0;
     for (const person of people) {
-        person.still = false;
+        goWithParty(person, 'walk');
         person.act = person.habit;
         person.gaze = habitGaze(person.habit);
     }
