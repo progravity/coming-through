@@ -8,7 +8,7 @@ import type { Stage } from './stage.ts';
 
 const { cos, max, sin } = Math;
 
-/** How wide it sees, in degrees, and how far behind it stays. Tall screens, such as phones, see less to the sides. */
+/** How wide it sees, in degrees, and how far behind it stays before pulling back for speed. Tall screens, such as phones, see less to the sides. */
 const WIDE = { fov: 40, behind: 4.5 };
 const TALL = { fov: 46, behind: 5.6 };
 const TALL_SCREEN = 0.8;
@@ -26,8 +26,8 @@ export class PlayerCamera {
     private readonly seeThrough: SeeThrough;
     private readonly middle = new Vector3();
     /** The view before the latest step, and between the two as it's shown. */
-    private readonly before = { x: 0, z: 0, shake: 0 };
-    private readonly shown = { x: 0, z: 0, shake: 0, yaw: 0, pitch: 0 };
+    private readonly before = { x: 0, z: 0, back: 0, shake: 0 };
+    private readonly shown = { x: 0, z: 0, back: 0, shake: 0, yaw: 0, pitch: 0 };
 
     constructor(stage: Stage, seeThrough: SeeThrough) {
         this.stage = stage;
@@ -35,9 +35,10 @@ export class PlayerCamera {
     }
 
     /** Call this before each step. */
-    remember({ x, z, shake }: PlayerView): void {
+    remember({ x, z, back, shake }: PlayerView): void {
         this.before.x = x;
         this.before.z = z;
+        this.before.back = back;
         this.before.shake = shake;
     }
 
@@ -46,6 +47,7 @@ export class PlayerCamera {
         const { before, shown } = this;
         shown.x = lerp(before.x, view.x, share);
         shown.z = lerp(before.z, view.z, share);
+        shown.back = lerp(before.back, view.back, share);
         shown.shake = lerp(before.shake, view.shake, share);
         shown.yaw = view.yaw - view.swung * (1 - share);
         shown.pitch = view.pitch;
@@ -53,9 +55,10 @@ export class PlayerCamera {
 
     aim(player: Actor, time: number, shakes: boolean): void {
         const { camera } = this.stage;
-        const { pitch, x: atX, yaw, z: atZ } = this.shown;
+        const { back, pitch, x: atX, yaw, z: atZ } = this.shown;
         const shake = shakes ? this.shown.shake : 0;
-        const { fov, behind } = camera.aspect < TALL_SCREEN ? TALL : WIDE;
+        const { fov, behind: usual } = camera.aspect < TALL_SCREEN ? TALL : WIDE;
+        const behind = usual + back;
         const x = sin(yaw);
         const z = cos(yaw);
         camera.clearViewOffset();

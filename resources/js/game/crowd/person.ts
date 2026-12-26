@@ -73,6 +73,10 @@ export interface CrowdPerson extends Mover {
     /** What they're still doing about a bump, and when the last one was. */
     reaction: Reaction | null;
     lastBump?: number;
+    /** When the player last touched them, and last went past them closely, and whether the two are getting nearer each other. Only the player goes by these. */
+    lastTouch?: number;
+    lastCloseCall?: number;
+    nearing?: boolean;
 
     /** Where they were a moment ago, to measure how fast they really go. */
     wasX: number;

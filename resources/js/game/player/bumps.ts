@@ -9,6 +9,7 @@ import { BODY_TYPES } from '../people/body-types.ts';
 import { clamp } from '../shared/math.ts';
 import { pick, type Random } from '../shared/seeded-random.ts';
 import { cross } from '../shared/vectors.ts';
+import type { PlayerAnnouncer } from './announcements.ts';
 import { BUMPED, SORRY } from './lines.ts';
 import type { Player } from './player.ts';
 import {
@@ -26,6 +27,7 @@ export interface BumpTools {
     crowd: Crowd;
     view: PlayerView;
     say: Say;
+    announcer: PlayerAnnouncer;
 }
 
 const bodyType = ({ body }: Mover) => BODY_TYPES[body.o.type];
@@ -35,7 +37,8 @@ export function weigh(who: Mover): number {
     return (sex === 'f' ? WEIGHT.female : WEIGHT.male) * (1 + heavy * WEIGHT.heavy) * who.size;
 }
 
-const girth = (who: Mover): number => GIRTH.least + GIRTH.byWidth * who.body.B.wide * (1 + max(0, bodyType(who).heavy) * GIRTH.heavy);
+/** From the middle of someone's body to its side, in meters. */
+export const girth = (who: Mover): number => GIRTH.least + GIRTH.byWidth * who.body.B.wide * (1 + max(0, bodyType(who).heavy) * GIRTH.heavy);
 
 export function strengthOf(closing: number): Strength {
     if (closing < CLOSING.bump) { return 'brush'; }
@@ -61,6 +64,7 @@ function touch(player: Player, other: CrowdPerson, playerReach: number, time: nu
     const distance = hypot(dx, dz);
     const reach = playerReach + girth(other);
     if (distance >= reach || distance < 1e-4) { return; }
+    other.lastTouch = time;
     // from the player to them
     const nx = dx / distance;
     const nz = dz / distance;
@@ -91,6 +95,7 @@ function bump(player: Player, other: CrowdPerson, nx: number, nz: number, closin
     const side = sideOf(other.head, -nx, -nz);
     const playerSide = sideOf(player.head, nx, nz);
     shove(player, other, nx, nz, closing, strength, side, playerSide);
+    tools.announcer.announce('bump', { time, strength });
     tools.view.shake = clamp(closing * BUMP.shake, 0, BUMP.mostShake);
 
     other.act = null;
@@ -135,6 +140,7 @@ function shove(player: Player, other: CrowdPerson, nx: number, nz: number, closi
     player.kx -= nx * back * BUMP.playerPush;
     player.kz -= nz * back * BUMP.playerPush;
     player.speed *= PLAYER_BUMPED[strength].keeps;
+    player.momentum *= PLAYER_BUMPED[strength].keeps;
     player.stagger = PLAYER_BUMPED[strength].staggersFor;
 }
 

@@ -191,7 +191,7 @@ function handling(game) {
         return steps / RATE;
     };
     const result = {};
-    for (const [name, keys] of [['walking', ['KeyW']], ['hurrying', ['KeyW', 'ShiftLeft']]]) {
+    for (const [name, keys] of [['walking', ['KeyW']]]) {
         begin(keys, 3);
         const { speed, z } = game.player;
         go(1);
@@ -229,7 +229,7 @@ function handling(game) {
     return result;
 }
 
-const weave = (time) => ['KeyW', 'ShiftLeft', ...(time % 6 < 2 ? ['KeyA'] : time % 6 >= 3 && time % 6 < 5 ? ['KeyD'] : [])];
+const weave = (time) => ['KeyW', ...(time % 6 < 2 ? ['KeyA'] : time % 6 >= 3 && time % 6 < 5 ? ['KeyD'] : [])];
 
 function table(now, was) {
     const show = ({ average, give }) => `${average.toFixed(3).padStart(9)} ± ${give.toFixed(3).padEnd(6)}`;
@@ -296,7 +296,7 @@ if (isMainThread || !workerData?.measuring) {
                 result: {
                     ...watchCrowd(game, seed, count),
                     ...walkThrough(game, seed, count, 'strolling straight on', () => ['KeyW']),
-                    ...walkThrough(game, seed, count, 'hurrying from side to side', weave),
+                    ...walkThrough(game, seed, count, 'from side to side', weave),
                 },
             });
         }

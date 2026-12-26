@@ -3,7 +3,7 @@ import { hypot } from '../core/dmath.ts';
 import type { Walkable } from '../places/park/walkable.ts';
 import { OBSTACLES } from './tuning.ts';
 
-const { abs, max, sign } = Math;
+const { abs, max, min, sign, sqrt } = Math;
 
 /** What the player needs to know about the park. */
 export type Ground = Pick<Walkable, 'open' | 'solidsNear'>;
@@ -44,6 +44,36 @@ export function wayFrom(x: number, z: number, toX: number, toZ: number, ground: 
         });
     }
     return [goX, goZ, hypot(goX, goZ)];
+}
+
+/** How finely walls ahead are felt for, in meters. */
+const FEEL = 0.1;
+
+/**
+ * How much room there is to slow down in before something they'd walk straight into, rather than slide along, or null if there's
+ * nothing within `far` meters of where they'd stop.
+ */
+export function roomAhead(x: number, z: number, toX: number, toZ: number, far: number, ground: Ground): number | null {
+    const { blocked, radius, stopAway } = OBSTACLES;
+    let room = far;
+    ground.solidsNear(x, z, far + radius + stopAway.solid, (dx, dz, r) => {
+        const ahead = dx * toX + dz * toZ;
+        const aside = abs(dx * toZ - dz * toX);
+        const reach = r + radius;
+        if (ahead > 0 && aside < reach * blocked) {
+            room = min(room, ahead - sqrt(reach * reach - aside * aside) - stopAway.solid);
+        }
+    });
+    // a wall runs along the path or across it
+    if (min(abs(toX), abs(toZ)) < blocked) {
+        for (let felt = FEEL; felt < room + stopAway.wall; felt += FEEL) {
+            if (!ground.open(x + toX * felt, z + toZ * felt)) {
+                room = felt - FEEL - stopAway.wall;
+                break;
+            }
+        }
+    }
+    return room < far ? max(0, room) : null;
 }
 
 /** How far someone standing here would overlap the nearest thing. */

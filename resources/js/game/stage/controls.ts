@@ -8,8 +8,8 @@ const { hypot, min } = Math;
 
 /** How far a drag turns the camera, in radians for each pixel, and how far up and down it can go. */
 const DRAG = { across: 0.006, up: 0.004, highest: 1, lowest: -0.6 };
-/** A thumb this many pixels from where it went down walks at full speed. Past `hurry` times that it hurries. */
-const THUMB = { full: 46, hurry: 1.35, farthest: 1.5 };
+/** A thumb this many pixels from where it went down goes at full speed. Its mark never gets further than `farthest` times that. */
+const THUMB = { full: 46, farthest: 1.5 };
 
 export interface ControlParts {
     /** What's played on. */
@@ -49,7 +49,6 @@ export function addControls({ surface, stick, input, view, playing, paused, star
         stick.style.left = `${x}px`;
         stick.style.top = `${y}px`;
         thumbMark.style.transform = '';
-        stick.dataset.fast = '';
         started();
     };
     const moveThumb = (from: { x: number; y: number }, { clientX, clientY }: PointerEvent) => {
@@ -59,11 +58,9 @@ export function addControls({ surface, stick, input, view, playing, paused, star
         const { thumbLean } = input;
         thumbLean.x = far > 1 ? x / far : x;
         thumbLean.y = far > 1 ? y / far : y;
-        thumbLean.hurry = far > THUMB.hurry;
         // the mark follows the thumb, but not all the way
         const share = far > 0 ? min(far, THUMB.farthest) / Math.max(far, 0.01) : 0;
         thumbMark.style.transform = `translate(${(clientX - from.x) * share}px,${(clientY - from.y) * share}px)`;
-        stick.dataset.fast = thumbLean.hurry ? '1' : '';
     };
 
     surface.addEventListener('pointerdown', (event) => {

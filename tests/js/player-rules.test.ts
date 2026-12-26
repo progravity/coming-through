@@ -115,13 +115,12 @@ test('opposite keys cancel out, walking diagonally is no faster, and a thumb cou
     input.keys.add('KeyW').add('ArrowDown');
     assert.equal(input.lean.far, 0);
     input.keys.clear();
-    input.keys.add('KeyW').add('ArrowRight').add('ShiftLeft');
+    input.keys.add('KeyW').add('ArrowRight');
     assert.ok(abs(input.lean.far - 1) < 1e-9);
     assert.ok(abs(input.lean.x - Math.SQRT1_2) < 1e-9);
-    assert.equal(input.lean.hurry, true);
     input.thumb = { x: 0, y: 0, id: 1 };
     Object.assign(input.thumbLean, { x: 0, y: -0.5 });
-    assert.deepEqual(input.lean, { x: 0, y: -0.5, far: 0.5, hurry: false });
+    assert.deepEqual(input.lean, { x: 0, y: -0.5, far: 0.5 });
     input.release();
     assert.equal(input.lean.far, 0);
 });

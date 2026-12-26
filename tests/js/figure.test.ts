@@ -2,6 +2,7 @@
 // be seen flying there.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { SPEED } from '../../resources/js/game/player/tuning.ts';
 import { runCode } from './crowd/code.ts';
 import { makeScene } from './crowd/scene.ts';
 
@@ -15,13 +16,14 @@ for (const rate of [30, 60, 75, 120, 144]) {
         code.start(1, 1);
         code.join();
         code.keys(['KeyW']);
-        for (let i = 0; i < 3 * rate; i++) { promenade.move(1 / rate); }
+        // until they're at top speed
+        for (let i = 0; i < 9 * rate; i++) { promenade.move(1 / rate); }
         const player = cast.actors.at(-1)!;
         let { z } = player;
         let cameraZ = camera.position.z;
         for (let i = 0; i < rate; i++) {
             promenade.move(1 / rate);
-            const expected = 1.9 / rate;
+            const expected = SPEED.top / rate;
             assert.ok(abs((z - player.z) / expected - 1) < 0.03, `the player moved ${z - player.z} m in a frame, not ${expected}`);
             assert.ok(abs((cameraZ - camera.position.z) / expected - 1) < 0.03);
             ({ z } = player);

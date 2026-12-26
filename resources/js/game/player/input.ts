@@ -7,7 +7,6 @@ const KEYS = {
     right: ['KeyD', 'ArrowRight'],
     forward: ['KeyW', 'ArrowUp'],
     back: ['KeyS', 'ArrowDown'],
-    hurry: ['ShiftLeft', 'ShiftRight'],
 };
 
 const KNOWN = new Set(Object.values(KEYS).flat());
@@ -35,9 +34,8 @@ export interface Thumb {
 export interface Lean {
     x: number;
     y: number;
-    /** 0 to 1: how far. */
+    /** 0 to 1: how far. Less than all the way walks slower. */
     far: number;
-    hurry: boolean;
 }
 
 export class Input {
@@ -45,7 +43,7 @@ export class Input {
     readonly keys = new Set<string>();
     thumb: Thumb | null = null;
     /** How far the thumb has moved, up to 1. */
-    readonly thumbLean = { x: 0, y: 0, hurry: false };
+    readonly thumbLean = { x: 0, y: 0 };
     drag: Drag | null = null;
 
     /** Lets go of everything but a drag of the camera. */
@@ -58,22 +56,20 @@ export class Input {
         this.thumb = null;
         this.thumbLean.x = 0;
         this.thumbLean.y = 0;
-        this.thumbLean.hurry = false;
     }
 
     /** A thumb counts over any keys. */
     get lean(): Lean {
         let x = 0;
         let y = 0;
-        let hurry = this.holds(KEYS.hurry);
         if (this.thumb) {
-            ({ x, y, hurry } = this.thumbLean);
+            ({ x, y } = this.thumbLean);
         } else {
             x = Number(this.holds(KEYS.right)) - Number(this.holds(KEYS.left));
             y = Number(this.holds(KEYS.forward)) - Number(this.holds(KEYS.back));
         }
         const far = hypot(x, y);
-        return far > 1 ? { x: x / far, y: y / far, far: 1, hurry } : { x, y, far, hurry };
+        return far > 1 ? { x: x / far, y: y / far, far: 1 } : { x, y, far };
     }
 
     private holds(codes: string[]): boolean {

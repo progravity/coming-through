@@ -35,8 +35,8 @@ export interface RunCode {
     setWalking(on: boolean): void;
     /** The keys held down, by code. */
     keys(codes: string[]): void;
-    /** A thumb on the screen: how far it leans, up to 1, and whether it hurries. null lets go. */
-    stick(lean: { x: number; y: number; hurry: boolean } | null): void;
+    /** A thumb on the screen: how far it leans, up to 1. null lets go. */
+    stick(lean: { x: number; y: number } | null): void;
     /** Turns the camera, as dragging does. */
     look(yaw: number): void;
     putPlayer(x: number, z: number, head: number): void;
@@ -134,19 +134,19 @@ export async function record({ name, count, seed, seconds = 0 }: Run, code: RunC
 
 type Go = (seconds: number) => Promise<void>;
 
-/** Past the point where the park repeats and back again: strolling, hurrying, stopping, turning on the spot and doubling back. */
+/** Past the point where the park repeats and back again: at a stretch, stopping, turning on the spot and doubling back. */
 export async function longWalk(code: RunCode, go: Go): Promise<void> {
     const { cos, sin } = code.exact;
     code.join();
     await go(1);
     const plan: [seconds: number, keys: string[]][] = [
-        [4, ['KeyW']], [1.2, []], [3, ['KeyW', 'KeyD']], [3, ['KeyW', 'KeyA']], [7, ['KeyW', 'ShiftLeft']], [0.8, []],
-        [1.5, ['KeyS']], [1, ['KeyA']], [2.5, ['ArrowUp', 'ShiftRight']], [0.6, ['ArrowLeft', 'ArrowRight']], [5, ['ArrowUp', 'ShiftRight']],
+        [4, ['KeyW']], [1.2, []], [3, ['KeyW', 'KeyD']], [3, ['KeyW', 'KeyA']], [7, ['KeyW']], [0.8, []],
+        [1.5, ['KeyS']], [1, ['KeyA']], [2.5, ['ArrowUp']], [0.6, ['ArrowLeft', 'ArrowRight']], [5, ['ArrowUp']],
     ];
     for (const yaw of [Math.PI, Math.PI, Math.PI, 0]) {
         for (const [seconds, keys] of plan) {
             code.keys(keys);
-            if (keys.includes('ShiftLeft')) { code.look(yaw + 0.1); }
+            if (seconds === 7) { code.look(yaw + 0.1); }
             await go(seconds);
             if (!keys.length) { code.look(yaw); }
         }
@@ -155,7 +155,7 @@ export async function longWalk(code: RunCode, go: Go): Promise<void> {
     code.keys([]);
     for (let i = 0; i < 24; i++) {
         const lean = i < 6 ? 0.4 : 1;
-        code.stick({ x: sin(i / 3) * lean, y: cos(i / 3) * lean, hurry: i > 15 });
+        code.stick({ x: sin(i / 3) * lean, y: cos(i / 3) * lean });
         await go(0.5);
     }
     code.stick(null);
@@ -177,7 +177,7 @@ export async function alongTheEdges(code: RunCode, go: Go, count: (what: string)
         const startZ = z - (i % 2) * 120 + cos(from) * away - sin(from) * off;
         code.putPlayer(startX, startZ, from + Math.PI);
         code.look(from + Math.PI);
-        code.keys(i % 5 === 4 ? ['KeyW', 'ShiftLeft'] : ['KeyW']);
+        code.keys(['KeyW']);
         await go(2.2);
         code.keys([]);
         await go(0.5);
@@ -186,7 +186,7 @@ export async function alongTheEdges(code: RunCode, go: Go, count: (what: string)
         for (const turn of [0.4, 0.9, 1.4]) {
             code.putPlayer(side * 4.6, -36 + turn * 10, Math.PI);
             code.look(Math.PI - side * turn);
-            code.keys(['KeyW', 'ShiftLeft']);
+            code.keys(['KeyW']);
             await go(3);
         }
         // the middles of the patios
@@ -255,7 +255,7 @@ export async function bumpEveryWay(code: RunCode, go: Go, count: (what: string) 
     }
     for (const doing of kinds) {
         for (const side of [0, 1, 7]) {
-            for (const speed of [0, 2]) { await meet(doing, side, speed, ['KeyW', 'ShiftLeft']); }
+            for (const speed of [0, 2]) { await meet(doing, side, speed, ['KeyW']); }
         }
     }
     // through the middle of people who are talking
@@ -278,7 +278,7 @@ export async function comeAndGo(code: RunCode, go: Go, start: (people: number) =
     code.join();
     code.keys(['KeyW']);
     await go(16);
-    code.keys(['KeyW', 'KeyA', 'ShiftLeft']);
+    code.keys(['KeyW', 'KeyA']);
     await go(8);
     code.quit();
     code.keys([]);

@@ -96,13 +96,11 @@ export class Figure<M extends Mover = Mover, A extends OnPathActor = OnPathActor
 
 export class PlayerFigure extends Figure<Player, PlayerActor> {
     private speedBefore = 0;
-    private slipBefore = 0;
 
     constructor(actor: Actor, player: Player, ground: Ground) {
         super(actor, player);
         this.actor.brisk = true;
         this.actor.speed = 0;
-        this.actor.slip = 0;
         this.actor.wish = player.wish;
         this.actor.ahead = (seconds, out) => lookAheadOfPlayer(this.actor, seconds, out, ground);
     }
@@ -110,14 +108,12 @@ export class PlayerFigure extends Figure<Player, PlayerActor> {
     override remember(): void {
         super.remember();
         this.speedBefore = this.person.speed;
-        this.slipBefore = this.person.slip;
     }
 
     override show(share: number): void {
         super.show(share);
         const { actor, person } = this;
         actor.speed = lerp(this.speedBefore, person.speed, share);
-        actor.slip = lerp(this.slipBefore, person.slip, share);
         actor.wish = person.wish;
     }
 }

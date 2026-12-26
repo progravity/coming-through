@@ -42,8 +42,9 @@ export function runCode({ promenade, park, pool, join, quit, doing, exact }: Cro
     };
     const addPlayer = (hasher: Hasher, p: Player) => {
         addMover(hasher, p);
-        for (const value of [p.speed, p.slip, p.askedFor, p.lastAsked, p.stagger, p.made, p.limit, p.handUntil, p.lookUntil, p.bumps, p.meters]) { hasher.f64(value ?? NaN); }
-        for (const value of [view.yaw, view.pitch, view.x, view.z, view.shake]) { hasher.f64(value); }
+        for (const value of [p.speed, p.momentum, p.asked, p.swung, p.stagger, p.made, p.short, p.limit, p.handUntil, p.lookUntil, p.bumps, p.meters]) { hasher.f64(value ?? NaN); }
+        for (const value of [view.yaw, view.swung, view.pitch, view.x, view.z, view.back, view.shake]) { hasher.f64(value); }
+        for (const { lastTouch, lastCloseCall, nearing } of crowd.people) { hasher.f64(lastTouch ?? NaN).f64(lastCloseCall ?? NaN).bool(nearing ?? false); }
     };
 
     return {
@@ -64,11 +65,11 @@ export function runCode({ promenade, park, pool, join, quit, doing, exact }: Cro
         },
         stick(lean) {
             input.thumb = lean ? { x: 0, y: 0, id: 1 } : null;
-            Object.assign(input.thumbLean, lean ?? { x: 0, y: 0, hurry: false });
+            Object.assign(input.thumbLean, lean ?? { x: 0, y: 0 });
         },
         look(yaw) { view.yaw = wrap(yaw); },
         putPlayer(x, z, head) {
-            Object.assign(promenade.player!, { x, z, head: wrap(head), speed: 0, spin: 0, kx: 0, kz: 0, stagger: 0, slip: 0 });
+            Object.assign(promenade.player!, { x, z, head: wrap(head), speed: 0, momentum: 0, spin: 0, kx: 0, kz: 0, stagger: 0, made: 0, short: 0, limit: undefined });
             Object.assign(view, { x, z });
         },
         putPerson(i, { x, z, head, speedX, speedZ, doing: activity }) {

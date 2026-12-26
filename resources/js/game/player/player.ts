@@ -9,18 +9,21 @@ import { START } from './tuning.ts';
 export interface Player extends Mover {
     /** What tells them from someone in the crowd. */
     party: null;
-    /** How fast they're going, and how far the path leads their body into a turn. */
+    /** How fast they're going, in meters a second: always the way they face. */
     speed: number;
-    slip: number;
+    /** How much faster than when starting out they can go for having moved cleanly, in meters a second. */
+    momentum: number;
     /** Where they've been asked to go. */
     wish: Wish;
-    /** How long they've been asked for about the same direction, and which one, from where the camera faces. */
-    askedFor: number;
-    lastAsked?: number;
+    /** The direction being asked for, from where the camera faces, while one is. */
+    asked?: number;
+    /** How far the camera has swung round by itself since they were asked for it, which mustn't change where they go. */
+    swung: number;
     /** Seconds of staggering left. */
     stagger: number;
-    /** How fast they're really getting on, and the limit while something holds them up. */
-    made?: number;
+    /** How fast they're really getting on, how far short of their speed that falls, and the limit while something holds them up. */
+    made: number;
+    short: number;
     limit?: number;
     /** When their raised hand comes down. */
     handUntil?: number;
@@ -47,8 +50,8 @@ export function makePlayer(newcomer: Newcomer, behavior: Rng): Player {
         headTo: heading,
         v: 0,
         speed: 0,
+        momentum: 0,
         spin: 0,
-        slip: 0,
         wx: 0,
         wz: 0,
         rx: 0,
@@ -57,8 +60,10 @@ export function makePlayer(newcomer: Newcomer, behavior: Rng): Player {
         kz: 0,
         hit: null,
         wish: { heading, view: heading, going: false, speed: 0, staggering: false },
-        askedFor: 0,
+        swung: 0,
         stagger: 0,
+        made: 0,
+        short: 0,
         act: null,
         gaze: null,
         bumps: 0,

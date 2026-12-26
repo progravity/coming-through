@@ -4,17 +4,19 @@ import { SIM_DT } from '../core/time.ts';
 import { turnTo } from '../crowd/attention.ts';
 import type { Party } from '../crowd/party.ts';
 import { lookRound } from '../crowd/reactions.ts';
-import { lerp, smoothstep } from '../shared/math.ts';
+import { clamp, lerp } from '../shared/math.ts';
 import { pick } from '../shared/seeded-random.ts';
 import { type BumpTools, meetPeople } from './bumps.ts';
 import type { Input, Lean } from './input.ts';
 import { CUT } from './lines.ts';
 import { advance, type Ground } from './obstacles.ts';
+import { buildMomentum, findCloseCalls, fullSpeed, payForTurn } from './momentum.ts';
 import type { Player } from './player.ts';
 import { steer } from './steering.ts';
 import { CUT_THROUGH, HELD_UP, SHOVED, SPEED, STEER, TURN } from './tuning.ts';
+import type { PlayerView } from './view.ts';
 
-const { abs, max, min } = Math;
+const { abs, max, sign } = Math;
 
 /** What the player's step needs to know, and may change. */
 export interface PlayerTools extends BumpTools {
@@ -22,23 +24,21 @@ export interface PlayerTools extends BumpTools {
     ground: Ground;
 }
 
-/** More than anyone's speed. */
-const NO_LIMIT = 9;
-
 /** `time` is the seconds since the run began. */
 export function stepPlayer(player: Player, time: number, tools: PlayerTools): void {
     const dt = SIM_DT;
     const { crowd, ground, input, view } = tools;
-    const lean = input.lean;
+    const { lean } = input;
     const going = lean.far > STEER.deadZone;
     player.stagger = max(0, player.stagger - dt);
-    ask(player, lean, going, view.yaw, dt);
+    ask(player, lean, going, view);
 
-    const { x: fromX, z: fromZ } = player;
-    steer(player, player.wish, dt, ground);
-    const path = player.head + player.slip;
-    player.wx = sin(path) * player.speed;
-    player.wz = cos(path) * player.speed;
+    const { x: fromX, z: fromZ, wish } = player;
+    const leftBefore = turnLeft(player);
+    steer(player, wish, dt, ground);
+    if (going) { payForTurn(player, leftBefore, turnLeft(player)); }
+    player.wx = sin(player.head) * player.speed;
+    player.wz = cos(player.head) * player.speed;
     slide(player, dt, ground);
     player.v = player.speed < SPEED.still && !going ? 0 : player.speed;
     player.pv = max(player.v, hypot(player.kx, player.kz));
@@ -50,32 +50,36 @@ export function stepPlayer(player: Player, time: number, tools: PlayerTools): vo
         player.x = fromX;
         player.z = fromZ;
     }
+    findCloseCalls(player, time, tools);
     limitSpeed(player, fromX, fromZ, dt);
+    buildMomentum(player, going ? lean.far : 0, dt);
     for (const party of crowd.parties) { cutThrough(player, party, time, tools); }
     finishGestures(player, time);
 }
 
-/** Turns what the player asks for into somewhere to go. */
-function ask(player: Player, lean: Lean, going: boolean, yaw: number, dt: number): void {
+const turnLeft = ({ head, wish }: Player): number => abs(wrapAngle(wish.heading - head));
+
+/**
+ * Turns what the player asks for into somewhere to go. A direction counts from where the camera faced when it was first asked for:
+ * the camera swings round behind them, and what they're holding must go on meaning the same.
+ */
+function ask(player: Player, lean: Lean, going: boolean, view: PlayerView): void {
     const asked = atan2(-lean.x, lean.y);
-    if (going) {
-        const { lastAsked } = player;
-        const same = lastAsked !== undefined && abs(wrapAngle(asked - lastAsked)) < STEER.newDirection;
-        if (!same) {
-            player.askedFor = player.speed < STEER.fromStanding ? 1 : 0;
-        }
-        player.askedFor += dt;
-        // not the short way round, unlike above: past straight back it begins again
-        const near = lastAsked !== undefined && abs(asked - lastAsked) <= STEER.newDirection;
-        player.lastAsked = lerp(near ? lastAsked : asked, asked, STEER.follow);
+    const moved = player.asked === undefined ? Infinity : wrapAngle(asked - player.asked);
+    if (!going || abs(moved) > STEER.newDirection) {
+        player.asked = going ? asked : undefined;
+        player.swung = 0;
     } else {
-        player.askedFor = 0;
+        // a thumb that moves takes the way the camera faces now into account by as much as it moves, so that nothing ever jumps
+        const further = max(0, abs(moved) - STEER.heldStill);
+        player.asked = wrapAngle(player.asked! + sign(moved) * further);
+        player.swung += view.swung;
+        player.swung -= clamp(player.swung, -further, further);
     }
-    const share = abs(asked) > STEER.always ? 1 : lerp(STEER.firstShare, 1, smoothstep(STEER.growFrom, STEER.growTo, player.askedFor));
-    const heading = yaw + asked * share;
-    const top = (lean.hurry ? SPEED.hurrying : SPEED.walking) * (player.stagger > 0 ? SPEED.staggering : 1);
+    const heading = wrapAngle(view.yaw - player.swung + asked);
+    const speed = lean.far * fullSpeed(player) * (player.stagger > 0 ? SPEED.staggering : 1);
     player.headTo = going ? heading : player.head;
-    player.wish = { heading, view: yaw, going, speed: lean.far * top, staggering: player.stagger > TURN.staggeringFrom, limit: player.limit };
+    player.wish = { heading, view: view.yaw, going, speed, staggering: player.stagger > TURN.staggeringFrom, limit: player.limit };
 }
 
 /** Slides on from a shove as it wears off. */
@@ -94,13 +98,16 @@ function slide(player: Player, dt: number, ground: Ground): void {
 
 /** Held up by someone standing there: slows to the pace the player is really making, so that the feet don't walk on without them. */
 function limitSpeed(player: Player, fromX: number, fromZ: number, dt: number): void {
-    const path = player.head + player.slip;
-    const made = ((player.x - fromX) * sin(path) + (player.z - fromZ) * cos(path)) / max(dt, 1e-4);
-    player.made = lerp(player.made ?? player.speed, made, 1 - exp(-dt * HELD_UP.ease));
-    const heldUp = player.stagger <= 0 && player.made < player.speed - HELD_UP.by;
-    player.limit = heldUp ? max(0, player.made + HELD_UP.allowed) : min(NO_LIMIT, (player.limit ?? NO_LIMIT) + dt * HELD_UP.recover);
-    if (player.limit > HELD_UP.free) {
-        player.limit = NO_LIMIT;
+    const { head, speed, wish } = player;
+    const made = ((player.x - fromX) * sin(head) + (player.z - fromZ) * cos(head)) / dt;
+    player.short = lerp(player.short, speed - made, 1 - exp(-dt * HELD_UP.ease));
+    player.made = speed - player.short;
+    const heldUp = player.stagger <= 0 && player.short > max(HELD_UP.by, speed * HELD_UP.byShare);
+    if (heldUp) {
+        player.limit = max(0, player.made) + HELD_UP.allowed;
+    } else if (player.limit !== undefined) {
+        player.limit += dt * HELD_UP.recover;
+        if (player.limit > wish.speed) { player.limit = undefined; }
     }
 }
 

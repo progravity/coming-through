@@ -6,10 +6,12 @@ import { SIM_DT, StepClock } from './core/time.ts';
 import { Crowd } from './crowd/crowd.ts';
 import type { Mover } from './crowd/person.ts';
 import type { Park } from './places/park/park.ts';
+import type { PlayerAnnouncements } from './player/announcements.ts';
 import { Input } from './player/input.ts';
 import { stepPlayer, type PlayerTools } from './player/player-step.ts';
 import { makePlayer, type Player } from './player/player.ts';
 import { PlayerView } from './player/view.ts';
+import { Announcer } from './shared/announcer.ts';
 import type { SeeThrough } from './shared/see-through.ts';
 import { pick, type Random, rollsOf } from './shared/seeded-random.ts';
 import { type Actor, type ActorBody, inFullThroughout } from './stage/actor.ts';
@@ -31,6 +33,8 @@ export class Promenade {
     readonly crowd: Crowd;
     readonly view = new PlayerView();
     readonly input = new Input();
+    /** Says when the player bumps into someone or only just misses them. Nothing that listens can change the run. */
+    readonly announcer = new Announcer<PlayerAnnouncements>();
     /** Steps since the crowd came to the path. */
     steps = 0;
     /** Called before each step, for input from a script. */
@@ -64,6 +68,7 @@ export class Promenade {
             view: this.view,
             input: this.input,
             ground: park.walkable,
+            announcer: this.announcer,
             say: (who, lines, delay) => cast.bubbles.say(this.actors.get(who)!, pick(this.words, lines), delay),
         };
     }
@@ -169,6 +174,7 @@ export class Promenade {
         stepPlayer(player, time, this.tools);
         view.follow(player, SIM_DT, input.drag !== null);
         crowd.surroundings.follow(view.crowdCenter(player), SIM_DT);
+        this.announcer.tell();
     }
 
     /** Stops everything while the options menu is open, and lets go of everything that's pressed. */

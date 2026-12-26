@@ -16,13 +16,12 @@ export interface Showing {
     before?: (scene: Scene, i: number) => void;
 }
 
-/** What's pressed at each step: walking, hurrying, turning aside and round, stopping, and looking elsewhere. */
+/** What's pressed at each step: walking, turning aside and round, stopping, and looking elsewhere. */
 function press({ promenade }: Scene, step: number): void {
     const { input, view } = promenade;
     const time = step / RATE;
     input.keys.clear();
     if (time < 9 || time > 10) { input.keys.add('KeyW'); }
-    if (time > 5) { input.keys.add('ShiftLeft'); }
     if (time % 4 > 3) { input.keys.add('KeyD'); }
     if (time % 6 > 5) { input.keys.add('KeyA'); }
     if (time > 12) { input.keys.add('KeyS').delete('KeyW'); }
@@ -52,8 +51,8 @@ export function play(scene: Scene, seed: number, { frame = () => 1 / RATE, befor
     return hashes;
 }
 
-/** A run with plenty of bumps in it. */
-export const SEED = 7;
+/** A run with plenty of bumps in it, and some close calls. */
+export const SEED = 10;
 
 export function applyOptions({ cast, park, promenade }: Scene, options: GameOptions): void {
     const { look } = options;

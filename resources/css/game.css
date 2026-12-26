@@ -2,7 +2,7 @@
 @import './game/shared.css';
 
 #hud,#hint{position:fixed;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;border-radius:99px;font-weight:700;pointer-events:none}#hud{top:20px;left:auto!important;right:24px;transform:none!important;background:var(--paper);padding:10px 20px;font-size:17px;font-variant-numeric:tabular-nums}#hint{top:84px;background:var(--ink);color:#fff;padding:8px 18px}
-#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#fffdf755;border:3px solid #fffdf7aa;pointer-events:none;z-index:3}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper)}#stick[data-fast="1"] i{background:var(--hot)}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#fffdf755;border:3px solid #fffdf7aa;pointer-events:none;z-index:3}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper)}
 @media(hover:none){#hint .k{display:none}}@media(hover:hover){#hint .t{display:none}}
 @media(max-width:760px){#busy{top:112px}#hud{top:112px;right:16px;font-size:15px;padding:8px 16px}#hint{top:158px;font-size:13px}}
 

@@ -4,77 +4,73 @@
 /** Where the player starts, facing down the path. */
 export const START = { x: 0, z: 11, heading: Math.PI };
 
-/** Meters a second. */
+/** Meters a second, and how quickly that changes, in meters a second each second. */
 export const SPEED = {
-    walking: 1.9,
-    hurrying: 2.45,
+    /** Without any momentum, and with all of it. */
+    starting: 2.5,
+    top: 5.5,
     /** The share of it left while staggering from a bump. */
     staggering: 0.4,
-    speedUp: 7,
-    slowDown: 8,
+    speedUp: 18,
+    slowDown: 18,
     /** Slower than this with nothing pressed, they stand. */
     still: 0.03,
     /** Stopping for something in the way. */
-    stopShort: 16,
+    stopShort: 22,
 };
 
-/** Turning on the move and on the spot. */
+/** What moving cleanly adds to their speed. It's kept in meters a second above the starting speed. */
+export const MOMENTUM = {
+    /** Seconds of moving without a bump to build all of it, and of standing still to lose it. */
+    buildsIn: 6,
+    losesIn: 1,
+    /** Getting on more slowly than this, in meters a second, is standing still. */
+    still: 0.5,
+    /** Turning by less than the first angle is free. From there the cost grows, up to this share of it for turning right round. */
+    freeTurn: Math.PI / 3,
+    fullTurn: Math.PI,
+    turnLoses: 0.8,
+};
+
+/** Passing someone closely without touching them. */
+export const CLOSE_CALL = {
+    /** The widest gap between the two bodies, in meters, and the meters a second it adds. */
+    gap: 0.4,
+    adds: 0.3,
+    /** Only at more than this share of the top speed. */
+    fromShare: 0.5,
+    /** The same person can't give another this soon, nor for this long after being touched. */
+    again: 3,
+    touched: 1,
+    /** Going past each other more slowly than this is walking side by side. */
+    passing: 1.5,
+};
+
+/** Turning, on the move and on the spot. */
 export const TURN = {
-    /** The fastest turn at full speed, for small and for big changes of direction, and standing still, in radians a second. */
-    small: 1.4,
-    big: 1.6,
-    standing: 3.4,
-    /** The changes of direction that count as small and big. */
-    smallAngle: 0.7,
-    bigAngle: 1.4,
-    /** At this speed the moving turn rates apply in full. */
-    fullSpeed: 1.5,
-    /** How quickly a turn builds up and how closely it follows the direction asked for. */
-    snap: 12,
-    gain: 5,
-    /** The path leads the body into a turn by a share of what's left of it, up to this much. */
-    slip: 0.17,
-    slipShare: 0.5,
-    slipEase: 10,
-    /** Big turns are slower: how much speed is lost, and over which angles. */
-    slowerFrom: 0.7,
-    slowerTo: 1.5,
-    slowerBy: 0.35,
-    muchSlowerFrom: 1.7,
-    muchSlowerTo: 2.6,
-    muchSlowerBy: 0.45,
-    /** With more than this much staggering left, a turn dies away. */
+    /** The fastest turn, in radians a second, and how quickly it gets there. */
+    fastest: 11,
+    snap: 170,
+    /** How closely it follows what's left of the turn, so that it ends without going past. */
+    gain: 17,
+    /** Big turns are taken slower, so that turning right round doesn't swing out wide: the share of speed lost, and over which angles. */
+    slowerBy: 0.6,
+    slowerFrom: 1.6,
+    slowerTo: 2.8,
+    /** With more than this much staggering left, they can only turn at this share of the rate. */
     staggeringFrom: 0.3,
-    staggerEase: 8,
+    staggering: 0.15,
+    /** Turning by more than this could go either way round. They go on the way they're turning, or else by way of where the camera faces. */
+    eitherWay: 2.8,
 };
 
-/** Which way round to turn when it could be either. */
-export const TURN_ROUND = {
-    /** Turning by more than this, they go by way of where the camera faces, if that's this far off and the goal is near enough to it. */
-    byView: 1.9,
-    viewFrom: 0.1,
-    viewTo: 2,
-    goalWithin: 2,
-    /** Nearly right round, they keep turning the way they already are, if they're turning this fast. */
-    keepOn: 2.7,
-    keepOnSpin: 0.3,
-};
-
-/** Sideways and diagonal walking bends the path rather than setting off at an angle, until it's been asked for a while. */
+/** What counts as asking for something. */
 export const STEER = {
     /** Leaning less than this is standing still. */
     deadZone: 0.05,
-    /** Asking for a direction this different counts as a new one. */
+    /** Asking for a direction this different counts as a new one, and a thumb that moves less than the second is being held still. */
     newDirection: 0.35,
-    follow: 0.1,
-    /** Slower than this, a new direction is taken in full at once. */
-    fromStanding: 0.5,
-    /** The share of the angle that counts at first, and when it begins and finishes growing to all of it. */
-    firstShare: 0.85,
-    growFrom: 0.2,
-    growTo: 0.6,
-    /** Asked for more than this far round, they turn in full. */
-    always: 2,
+    heldStill: 0.08,
 };
 
 /** The player and solid things. */
@@ -88,6 +84,8 @@ export const OBSTACLES = {
     blocked: 0.34,
     clear: 0.995,
     slideSpeed: 0.65,
+    /** They slow down for what's straight ahead so as to stop this far from it. */
+    stopAway: { solid: 0.12, wall: 0.28 },
     /** Overlapping by more than this counts as stuck, and the step is taken back. */
     stuck: 0.02,
     /** How much at a time someone stuck is moved toward the middle of the path. */
@@ -96,13 +94,13 @@ export const OBSTACLES = {
 
 /** Being held up by someone standing there. */
 export const HELD_UP = {
-    /** Falling this far short of their own speed, they slow to little more than what they make. */
+    /** Falling short of their own speed by more than this, and this share of it, they slow to little more than what they make. */
     by: 0.25,
+    byShare: 0.13,
     allowed: 0.1,
     ease: 14,
-    /** How quickly they pick up again, and the speed at which there's no limit left. */
-    recover: 5,
-    free: 2.6,
+    /** How quickly they pick up again. */
+    recover: 14,
     /** Slower than this, they stop as if at a wall. */
     stopsAt: 1,
 };
@@ -113,7 +111,7 @@ export const CLOSING = { any: 0.22, bump: 0.95, hard: 2.6 };
 /** The strengths of a bump. */
 export type Strength = 'brush' | 'bump' | 'hard';
 
-/** What it does to the player: the share of speed they keep, and how long they stagger. */
+/** What it does to the player: the share of speed and momentum they keep, and how long they stagger. */
 export const PLAYER_BUMPED: Record<Strength, { keeps: number; staggersFor: number }> = {
     brush: { keeps: 0.85, staggersFor: 0.06 },
     bump: { keeps: 0.55, staggersFor: 0.28 },
@@ -176,13 +174,20 @@ export const RUBBING = 0.5;
 export const FOLLOW = {
     /** It swings round only while they walk faster than this. */
     from: 0.4,
-    swing: 0.6,
-    /** It starts for a change of direction between the first two, and leaves it between the others: they may be coming back toward it. */
-    startAt: 0.6,
-    fullAt: 1.4,
-    lessFrom: 2,
-    noneAt: 2.7,
+    /** How fast it swings round behind them, in radians a second. */
+    swing: 1.5,
+    /** It leaves a direction this near its own alone, and swings at its fastest from the second on. */
+    behind: 0.08,
+    fullAt: 0.9,
+    /** It starts only once they've kept to one side for this long, in seconds, so that stepping round someone doesn't move it. */
+    waits: 0.2,
+    fullAfter: 0.55,
+    /** This nearly toward it, it keeps swinging the way it was. */
+    eitherWay: 2.6,
     ease: 9,
+    /** How many meters it pulls back by at top speed, and how quickly. */
+    pullBack: 0.9,
+    pullEase: 1.6,
     shakeFade: 7,
     /** The crowd's surroundings are centered this far ahead of the player. */
     crowdAhead: 20,
