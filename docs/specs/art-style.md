@@ -1,20 +1,10 @@
 # Coming Through! - Art Style Spec
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
-Everything in the game is built by its own code, in the look of the Crowd Cast demo. There are no model files, no image files and no Meshy.
+Everything in the game is built by its own code. There are no model files and no image files.
 
-This set replaces the specs written for Meshy models:
-
-| New spec | Replaces |
-| --- | --- |
-| [Art Style](art-style.md) | Art Style Spec |
-| [People](people.md) | Person Model Spec, and the worn and carried parts of the Item Model Spec |
-| [Places](places.md) | Nothing; places never had a spec |
-| [Crowd](crowd.md) | Nothing; behavior was still to be written |
-| [Graphics Options](graphics-options.md) | Nothing; this is new |
-
-The [Setting Spec](setting.md) stays. Its rules still hold, but where it says "model" it will need to say "person" or "outfit".
+The other specs build on this one: [People](people.md), [Places](places.md), [Crowd](crowd.md) and [Graphics Options](graphics-options.md). The [Setting Spec](setting.md) is on hold.
 
 ## The look
 
@@ -43,4 +33,4 @@ Cartoony and believable: rounded shapes, bright flat colors and crisp cel shadin
 
 ## Reference
 
-The Crowd Cast demo is the reference for how things should look. Its source is in `docs/reference/crowd-cast/`. Until the game matches the demo, the demo wins wherever the two disagree. After that, this spec does.
+The look began with the Crowd Cast demo, kept in `docs/reference/crowd-cast/`. The game matched it when the move was finished on December 25, 2026. These specs decide from here on, and the game no longer has to match the demo.

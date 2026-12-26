@@ -1,6 +1,6 @@
 # Coming Through! - Places Spec
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 Everything that isn't a person is generated in code from a small set of shapes and painted surfaces. It keeps the game's three categories.
 
@@ -19,7 +19,7 @@ Everything that isn't a person is generated in code from a small set of shapes a
 
 ## Placement
 
-The park starts as the demo's layout: one 120 m stretch that repeats, placed along the game's path. Later layouts, made from a run's seed, follow the same rules in this order.
+The park is one 120 m stretch that repeats, the same in every run. Any new layout, including ones made from a run's seed, follows the same rules in this order.
 
 1. Buildings and carts are placed first.
 2. Each doorway is kept clear.
@@ -39,5 +39,5 @@ The park starts as the demo's layout: one 120 m stretch that repeats, placed alo
 
 ## Open questions
 
-- **What the player can do at shops and carts.** Nothing, to begin with, as in the demo.
+- **What the player can do at shops and carts.** Nothing yet.
 - **How many different buildings a run needs** before the repeats are noticeable.

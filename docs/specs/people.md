@@ -1,6 +1,6 @@
 # Coming Through! - People Spec
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 Every person, the player included, is generated from a recipe: a body, a face, hair, an outfit and a walk, all chosen from the run's seed. The same recipe always gives the same person. Any body can wear any outfit made for it, so new clothes work on everyone without extra files.
 
@@ -47,7 +47,7 @@ Movement is calculated, not played back from clips. That's what lets people stop
 - **No one is seen starting up.** People are already in mid-walk, or standing naturally, when they first appear.
 - **Blocked people stop or slide.** Legs never keep walking against something solid.
 - **Gestures:** hands on hips, hands in pockets, using a phone, taking a photo, holding bag straps, checking a watch, shading eyes, pointing, talking, and three reactions to being bumped.
-- **Running** is still to be designed. The run tried in the demo was rejected.
+- **Running** is still to be designed. The first attempt, in the demo, was rejected because it looked like tiptoeing.
 
 ## Detail and limits
 
@@ -59,12 +59,12 @@ Movement is calculated, not played back from clips. That's what lets people stop
 | 4 | 850 | Under 95 pixels | About 21 times a second |
 
 - One 1024×1024 texture per design, and one draw per person.
-- About 36 designs are generated for a run and reused through the crowd.
+- 36 designs are generated for each run, from its seed, and reused through the crowd.
 - People off screen aren't posed or drawn, but they keep moving through the park.
 
 These limits are starting targets, to be settled on a phone.
 
 ## Open questions
 
-- **Who is the player?** The demo uses whoever is in the Wardrobe. I recommend one fixed character for now, with choosing your own as a later feature.
+- **Choosing your own character.** The player is one fixed character for now. The People lab's Wardrobe already does most of what choosing would need.
 - **Staff:** what the park uniform looks like, and where staff stand.
