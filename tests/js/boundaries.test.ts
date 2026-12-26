@@ -50,6 +50,14 @@ test('only the start-up code uses the code that measures the game', () => {
     assert.deepEqual(users, ['main.ts']);
 });
 
+test('the panel that adjusts the game is only downloaded when it’s asked for', () => {
+    const users = (readdirSync(GAME, { recursive: true }) as string[]).filter((name) => name.endsWith('.ts') && !name.startsWith('tune/')
+        && imports(readFileSync(new URL(name, GAME), 'utf8')).some((path) => /\btune\//.test(path)));
+    assert.deepEqual(users, []);
+    const main = readFileSync(new URL('main.ts', GAME), 'utf8');
+    assert.match(main, /get\('tune'\) === '1'\) \{\s*const \{ addTunePanel \} = await import\('\.\/tune\/panel\.ts'\)/);
+});
+
 test('the game is all TypeScript', () => {
     const others = (readdirSync(GAME, { recursive: true }) as string[]).filter((name) => /\.[cm]?jsx?$/.test(name));
     assert.deepEqual(others, []);

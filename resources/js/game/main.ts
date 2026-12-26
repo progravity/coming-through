@@ -6,7 +6,7 @@ import { Measuring } from './measuring/measuring.ts';
 import { addFrameRate, addOptionsMenu } from './options-menu.ts';
 import { browserStorage, GameOptions } from './options.ts';
 import { Promenade } from './promenade.ts';
-import { chooseRun } from './run.ts';
+import { chooseRun, describeRun } from './run.ts';
 import { Busy } from './shared/busy.ts';
 import { findElement } from './shared/element.ts';
 import { rng } from './shared/seeded-random.ts';
@@ -15,6 +15,7 @@ import { addControls } from './stage/controls.ts';
 import { PlayDisplay } from './stage/display.ts';
 import { type FrameCalls, FrameLoop } from './stage/frame-loop.ts';
 import { Graphics } from './stage/graphics.ts';
+import type { TunePanel } from './tune/panel.ts';
 import { makeEngine, readDevice } from './engine.ts';
 
 const search = new URLSearchParams(location.search);
@@ -40,6 +41,8 @@ const measuring = import.meta.env.VITE_MEASURE_TO ? new Measuring(import.meta.en
 const bodies: ActorBody[] = [];
 /** The frame rate display, once there is one. */
 let meter: ((seconds: number) => void) | null = null;
+/** The panel at ?tune=1, which only downloads when it's asked for. */
+let tune: TunePanel | null = null;
 
 /** Fits the view to the window. */
 function fit(): void {
@@ -70,6 +73,7 @@ function hold(on: boolean): void {
 function step(seconds: number): void {
     promenade.move(seconds);
     if (promenade.player) { display.update(promenade.player); }
+    tune?.update();
 }
 
 const draw = () => screen.draw(stage);
@@ -113,6 +117,10 @@ async function open(): Promise<void> {
     busy.hide();
     addOptionsMenu(options, hold, run);
     meter = addFrameRate(options);
+    if (search.get('tune') === '1') {
+        const { addTunePanel } = await import('./tune/panel.ts');
+        tune = addTunePanel({ announcer: promenade.announcer, player: () => promenade.player }, describeRun(run));
+    }
     measuring?.ready();
 }
 
