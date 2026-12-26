@@ -1,7 +1,8 @@
-// The People lab, /lab/people: one of each body type side by side, and the Wardrobe, where one person can be changed bit by bit.
+// The People lab, /lab/people: one of each body type side by side, the Wardrobe, where one person can be changed bit by bit, and
+// someone running.
 import { Vector3 } from 'three';
 import { randomSeed } from '../core/rng.ts';
-import { BODY_TYPES, type BodyTypeName } from '../people/body-types.ts';
+import { BODY_TYPES } from '../people/body-types.ts';
 import { doing } from '../people/movement/activities.ts';
 import { WALKS } from '../people/movement/walks.ts';
 import { rollPerson, type WalkName } from '../people/recipe.ts';
@@ -11,8 +12,9 @@ import { rng } from '../shared/seeded-random.ts';
 import type { Actor, ActorBody } from '../stage/actor.ts';
 import { Address } from './address.ts';
 import type { LabCamera, Room } from './camera.ts';
-import { addSwitch, describeFigures, Lab, markChosen, showRows } from './lab.ts';
-import { CASTS, PEOPLE_ADDRESS, type PeopleShown, SEEDS } from './people-address.ts';
+import { addSwitch, describeFigures, Lab, markChosen, showRows, SLOW } from './lab.ts';
+import { CASTS, PEOPLE_ADDRESS, type PeopleShown, RUN_SPEEDS, type RunningShown, SEEDS, TYPES } from './people-address.ts';
+import { runnerRecipe, RunningView } from './running-view.ts';
 import { dress, pick, PLAYER, ROW_NAMES, ROWS, type Someone, withOutfit } from './someone.ts';
 
 /** How wide the camera sees, in degrees, and the farthest it can be moved by hand. */
@@ -38,7 +40,6 @@ const SLOW_DOWN = 1.5;
 const TURN = 0.55;
 
 /** One of each, with walks as different as they come. */
-const TYPES = Object.keys(BODY_TYPES) as BodyTypeName[];
 const TYPE_WALKS: WalkName[] = ['light', 'easy', 'march', 'amble', 'stroll', 'bouncy', 'sway', 'brisk', 'loose', 'bustle'];
 
 let walking = true;
@@ -46,6 +47,7 @@ let turning = false;
 /** What each view goes back to when it's switched to. */
 let cast = CASTS.otherwise;
 let someone: Someone = PLAYER;
+let run: RunningShown = { view: 'running', speed: RUN_SPEEDS.otherwise, from: 'side', type: null };
 const labels: { actor: Actor; label: HTMLElement }[] = [];
 const spot = new Vector3();
 
@@ -53,18 +55,31 @@ const lab = new Lab({ move, aim, drawn: placeLabels, rated: showFigures });
 const { stage, cast: actors, buildPerson } = lab.engine;
 const address = new Address<PeopleShown>(PEOPLE_ADDRESS, () => void show());
 
-function move(dt: number): void {
+const running = new RunningView(lab, run, (shown) => address.go(shown));
+const isRunning = (): boolean => address.shown.view === 'running';
+
+function move(real: number): void {
+    const dt = isRunning() ? running.timeFor(real) : real;
     actors.time += dt;
     for (const actor of actors.actors) {
+        if (isRunning()) {
+            running.move(actor, dt);
+            continue;
+        }
         actor.v += clamp((walking ? actor.style.pace : 0) - actor.v, -SLOW_DOWN * dt, SPEED_UP * dt);
         if (turning) { actor.mesh.rotation.y += dt * TURN; }
     }
     actors.show(dt, null);
+    if (isRunning() && actors.actors[0]) { running.follow(actors.actors[0]); }
 }
 
 const isNarrow = (): boolean => innerWidth < NARROW && innerHeight > innerWidth;
 
 function aim(camera: LabCamera, room: Room): void {
+    if (isRunning()) {
+        running.aim(camera, room, actors.actors[0]);
+        return;
+    }
     const alone = address.shown.view === 'wardrobe';
     const { width, height, middle, above } = alone ? FRAMES.one : isNarrow() ? FRAMES.rows : FRAMES.row;
     camera.fit(room, FOV);
@@ -82,10 +97,16 @@ async function show(): Promise<void> {
     document.body.dataset.view = view;
     findElement('wardrobe').hidden = view !== 'wardrobe';
     markChosen(document.querySelectorAll<HTMLElement>('[data-show]'), (button) => button.dataset.show === view);
-    lab.fit(before !== view);
+    running.show(shown.view === 'running' ? shown : null);
+    lab.fit(before !== view || (shown.view === 'running' && shown.from !== run.from));
     if (shown.view === 'types') {
         cast = shown.cast;
         await showTypes(wanted);
+    } else if (shown.view === 'running') {
+        const again = before === view && shown.type === run.type && actors.actors.length > 0;
+        run = shown;
+        if (!again) { await showRunner(shown, before === view, wanted); }
+        lab.tell('');
     } else {
         someone = shown.someone;
         showChoices();
@@ -164,6 +185,18 @@ async function showSomeone(carriesOn: boolean, wanted: () => boolean): Promise<v
     lab.tell('');
 }
 
+/** Someone else running goes on at the same speed, if `carriesOn`. */
+async function showRunner(shown: RunningShown, carriesOn: boolean, wanted: () => boolean): Promise<void> {
+    const recipe = runnerRecipe(shown);
+    lab.tell('Building a runner');
+    const body = await buildPerson({ recipe, close: true, simpler: false, wanted });
+    if (!body) { return; }
+    const before = carriesOn ? actors.actors[0] : undefined;
+    clear();
+    stage.lightAround(0, 0, 3);
+    running.begin(add(body, recipe.seed + 3), before);
+}
+
 function showChoices(): void {
     const { look } = dress(someone);
     showRows(findElement('rows'), ROW_NAMES.map((name) => {
@@ -184,6 +217,12 @@ function showChoices(): void {
 
 const wear = (next: Someone): void => address.go({ view: 'wardrobe', someone: next });
 
+/** What each view was showing last. */
+function switchTo(view: string | undefined): PeopleShown {
+    if (view === 'running') { return run; }
+    return view === 'wardrobe' ? { view, someone } : { view: 'types', cast };
+}
+
 function placeLabels(): void {
     const { viewport, camera } = stage;
     for (const { actor, label } of labels) {
@@ -195,18 +234,19 @@ function placeLabels(): void {
 }
 
 function showFigures(framesPerSecond: number): void {
-    findElement('figures').textContent = describeFigures(lab.engine, framesPerSecond);
+    const [first] = actors.actors;
+    findElement('figures').textContent = isRunning() && first ? running.describe(first) : describeFigures(lab.engine, framesPerSecond);
 }
 
 addSwitch('walk', walking, (on) => { walking = on; });
-addSwitch('slow', lab.slow, (on) => { lab.slow = on; });
+addSwitch('slow', false, (on) => { lab.rate = on ? SLOW : 1; });
 addSwitch('turn', turning, (on) => {
     turning = on;
     if (!on) { for (const { mesh } of actors.actors) { mesh.rotation.y = 0; } }
 });
 addSwitch('outlines', false, (on) => { actors.detail.outlines = on; });
 for (const button of document.querySelectorAll<HTMLElement>('[data-show]')) {
-    button.addEventListener('click', () => address.go(button.dataset.show === 'wardrobe' ? { view: 'wardrobe', someone } : { view: 'types', cast }));
+    button.addEventListener('click', () => address.go(switchTo(button.dataset.show)));
 }
 findElement('new-cast').addEventListener('click', () => address.go({ view: 'types', cast: cast < CASTS.most ? cast + 1 : CASTS.least }));
 findElement('new-person').addEventListener('click', () => wear({ ...PLAYER, seed: randomSeed() % SEEDS }));

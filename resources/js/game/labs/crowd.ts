@@ -10,7 +10,7 @@ import { Address } from './address.ts';
 import { chipName, measure, reportOf, type Result, ROUNDS, tableOf, verdict } from './benchmark.ts';
 import type { LabCamera, Room } from './camera.ts';
 import { CROWD_ADDRESS, type CrowdShown, type SeenFrom } from './crowd-address.ts';
-import { addSwitch, describeFigures, Lab, markChosen } from './lab.ts';
+import { addSwitch, describeFigures, Lab, markChosen, SLOW } from './lab.ts';
 
 /** How wide the camera sees, in degrees, and the farthest it can be moved by hand. */
 const FOV = 28;
@@ -112,12 +112,12 @@ async function runBenchmark(): Promise<Result[] | null> {
     if (measuring || !filled) { return null; }
     const { detail } = cast;
     const { seed } = filled;
-    const before = { savings: detail.savings, walking: promenade.crowd.walking, slow: lab.slow };
+    const before = { savings: detail.savings, walking: promenade.crowd.walking, rate: lab.rate };
     const controls = document.querySelectorAll<HTMLElement>('footer');
     const results: Result[] = [];
     measuring = true;
     lab.held = true;
-    lab.slow = false;
+    lab.rate = 1;
     promenade.crowd.walking = true;
     findElement('result').hidden = true;
     for (const part of controls) { part.inert = true; }
@@ -132,7 +132,7 @@ async function runBenchmark(): Promise<Result[] | null> {
     } finally {
         detail.savings = before.savings;
         promenade.crowd.walking = before.walking;
-        lab.slow = before.slow;
+        lab.rate = before.rate;
         lab.held = false;
         measuring = false;
         filled = null;
@@ -191,7 +191,7 @@ findElement('seed-form').addEventListener('submit', (event) => {
     goToRun(seed ? { seed } : {});
 });
 addSwitch('walk', promenade.crowd.walking, (on) => { promenade.crowd.walking = on; });
-addSwitch('slow', lab.slow, (on) => { lab.slow = on; });
+addSwitch('slow', false, (on) => { lab.rate = on ? SLOW : 1; });
 addSwitch('outlines', false, (on) => { cast.detail.outlines = on; });
 addSwitch('savings', cast.detail.savings, (on) => { cast.detail.savings = on; });
 findElement('benchmark').addEventListener('click', () => void runBenchmark());

@@ -11,7 +11,7 @@ import { type Engine, makeEngine, readDevice } from '../engine.ts';
 import { LabCamera, type Room } from './camera.ts';
 
 /** With Slow on, time goes by at this rate. */
-const SLOW = 0.25;
+export const SLOW = 0.25;
 /** The blinks and glances of people shown one at a time are rolled from this seed. */
 const COSMETIC_SEED = 1;
 
@@ -39,7 +39,8 @@ export interface Choice {
 export class Lab {
     readonly engine: Engine;
     readonly camera: LabCamera;
-    slow = false;
+    /** How fast time goes by: 1 is as it really does. */
+    rate = 1;
     /** Something else is drawing. */
     held = false;
     private readonly parts: LabParts;
@@ -124,8 +125,7 @@ export class Lab {
     }
 
     private move(dt: number, real: number): void {
-        const rate = this.slow ? SLOW : 1;
-        this.parts.move(dt * rate, real * rate);
+        this.parts.move(dt * this.rate, real * this.rate);
     }
 
     private loop(): void {

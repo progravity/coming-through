@@ -9,13 +9,13 @@ import type { Stage } from './stage.ts';
 const { cos, max, sin } = Math;
 
 /** How wide it sees, in degrees, and how far behind it stays before pulling back for speed. Tall screens, such as phones, see less to the sides. */
-const WIDE = { fov: 40, behind: 4.5 };
-const TALL = { fov: 46, behind: 5.6 };
-const TALL_SCREEN = 0.8;
+export const WIDE = { fov: 40, behind: 4.5 };
+export const TALL = { fov: 46, behind: 5.6 };
+export const TALL_SCREEN = 0.8;
 /** How high it is, and how much dragging it moves that. */
-const HEIGHT = { usual: 2.45, dragged: 2.2, least: 0.9 };
+export const HEIGHT = { usual: 2.45, dragged: 2.2, least: 0.9 };
 /** It looks at a spot this far ahead of the player and this high. */
-const TARGET = { ahead: 2.2, height: 1.12 };
+export const TARGET = { ahead: 2.2, height: 1.12 };
 /** How quickly it shakes, to the side and up and down. */
 const SHAKING = { across: 61, up: 47 };
 /** The part of the player that has to stay in sight. */
