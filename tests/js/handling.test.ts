@@ -3,20 +3,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Ground } from '../../resources/js/game/player/obstacles.ts';
-import { SPEED } from '../../resources/js/game/player/tuning.ts';
+import { SPEED, STAGES } from '../../resources/js/game/player/tuning.ts';
 import { AHEAD, turned, Walk } from './crowd/walk.ts';
 
 const { abs, hypot, PI } = Math;
 const degrees = (angle: number): number => angle * 180 / PI;
 
-/** Speeds to try things at: just setting off, without momentum, halfway, and at the top. */
-const SPEEDS = [0, 1, SPEED.starting, 4, SPEED.top];
+/** Speeds to try things at: just setting off, and each of the five stages. */
+const SPEEDS = [0, 1, ...STAGES.map(({ speed }) => speed)];
 
-test('from standing to 2.5 m/s in 0.2 seconds', () => {
+test('from standing to 1.4 m/s in 0.1 seconds', () => {
     const walk = new Walk();
     walk.press('KeyW');
-    const seconds = walk.until(() => walk.player.speed >= 2.5);
-    assert.ok(seconds <= 0.2, `it took ${seconds} s`);
+    const seconds = walk.until(() => walk.player.speed >= 1.4);
+    assert.ok(seconds <= 0.1, `it took ${seconds} s`);
 });
 
 test('from top speed to a stop in 0.4 seconds', () => {
@@ -123,11 +123,7 @@ test('a step to the side for a moment leaves the camera alone', () => {
     assert.ok(abs(turned(walk.view.yaw, AHEAD)) < 0.02);
 });
 
-test('a thumb pushed partway walks slower, and Shift does nothing', () => {
-    const walk = new Walk();
-    walk.lean(0, 0.5);
-    walk.go(0.5);
-    assert.ok(abs(walk.player.speed / ((SPEED.starting + walk.player.momentum) / 2) - 1) < 0.02);
+test('Shift does nothing', () => {
     const plain = new Walk();
     plain.press('KeyW');
     plain.go(1);

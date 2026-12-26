@@ -11,7 +11,7 @@ export interface Player extends Mover {
     party: null;
     /** How fast they're going, in meters a second: always the way they face. */
     speed: number;
-    /** How much faster than when starting out they can go for having moved cleanly, in meters a second. */
+    /** How much faster than when starting out they can go for having moved cleanly, in meters a second. It's how far along the curve in stages.ts they are. */
     momentum: number;
     /** Where they've been asked to go. */
     wish: Wish;

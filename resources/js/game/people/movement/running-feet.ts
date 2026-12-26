@@ -20,7 +20,8 @@ export const HIPS_LEAN = 0.12;
 /** A foot that let go early still moves as the ground did, and turns as it did. This is how it catches up with the body. */
 const CATCHES_UP: Feel = { frequency: 24, damping: 1 };
 const TURNS_BACK: Feel = { frequency: 20, damping: 1 };
-/** Letting go before this share of its time on the ground is early. */
+/** Letting go before this share of its time on the ground is early. How far through it was is known from the frame before, so what a frame
+    adds counts too: at a sprint, that's a seventh of it. */
 const EARLY = 0.9;
 /** A foot lands turned toward where the body will face halfway through its time on the ground: for so many seconds of the turn, up to an angle. */
 const TURNED_IN = { seconds: 0.05, most: 0.45 };
@@ -50,7 +51,7 @@ export function mustLetGo(motion: Motion, { plant, side, yaw }: Foot): boolean {
 /** Leaving the ground, notes where the foot is from the body, and what it has to make up for if it's early. */
 export function leaveGround(walker: Walker, motion: Motion, foot: Foot): void {
     const { ankle: was, catching, from } = foot;
-    const { dt, rate, running, speedX, speedZ, turned } = motion.now;
+    const { dt, duty, rate, running, speedX, speedZ, turned } = motion.now;
     const { facing } = motion;
     const { x, z } = fromBody(motion, from, place);
     from.aside = x;
@@ -62,7 +63,7 @@ export function leaveGround(walker: Walker, motion: Motion, foot: Foot): void {
         spring.v = 0;
     }
     if (!foot.mix) { return; }
-    if (foot.stance > EARLY) {
+    if (foot.stance + rate * dt / duty > EARLY) {
         // the ankle goes on as it was going, or the knee would kick
         from.ahead = was.ahead + was.aheadSpeed * dt;
         from.y = lerp(from.y, was.height + was.upSpeed * dt, foot.mix);

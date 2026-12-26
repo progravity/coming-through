@@ -6,9 +6,10 @@ export const START = { x: 0, z: 11, heading: Math.PI };
 
 /** Meters a second, and how quickly that changes, in meters a second each second. */
 export const SPEED = {
-    /** Without any momentum, and with all of it. */
-    starting: 2.5,
-    top: 5.5,
+    /** Without any momentum, at a slow jog, and with all of it. */
+    starting: 1.4,
+    jogging: 2.5,
+    top: 6.5,
     /** The share of it left while staggering from a bump. */
     staggering: 0.4,
     speedUp: 18,
@@ -19,10 +20,20 @@ export const SPEED = {
     stopShort: 22,
 };
 
+/** What to call how someone is moving, by the speed each is at its most typical. stages.ts has the curve that leads through them. */
+export const STAGES = [
+    { name: 'Normal walk', speed: 1.4 },
+    { name: 'Brisk walk', speed: 2 },
+    { name: 'Slow jog', speed: 2.5 },
+    { name: 'Run', speed: 4 },
+    { name: 'Sprint', speed: 6.5 },
+] as const;
+
 /** What moving cleanly adds to their speed. It's kept in meters a second above the starting speed. */
 export const MOMENTUM = {
-    /** Seconds of moving without a bump to build all of it, and of standing still to lose it. */
-    buildsIn: 6,
+    /** Seconds of moving without a bump to get to a slow jog and to build all of it, and of standing still to lose it. */
+    jogsIn: 1,
+    buildsIn: 7,
     losesIn: 1,
     /** Getting on more slowly than this, in meters a second, is standing still. */
     still: 0.5,
@@ -72,6 +83,16 @@ export const STEER = {
     newDirection: 0.35,
     heldStill: 0.08,
 };
+
+/** How far a thumb is pushed, from 0 to 1, and what that keeps them to. In between it's smooth. */
+export const THUMB = {
+    /** A light push, from and to: a normal walk. Less is slower. */
+    walks: [0.2, 0.35],
+    /** About halfway: a slow jog. */
+    jogs: [0.45, 0.55],
+    /** From here on nothing holds them back. */
+    free: 0.75,
+} as const;
 
 /** The player and solid things. */
 export const OBSTACLES = {

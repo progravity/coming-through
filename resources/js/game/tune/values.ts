@@ -37,8 +37,10 @@ export const GROUPS: { title: string; values: TunedValue[] }[] = [
     {
         title: 'Speed',
         values: [
-            ...valuesIn('SPEED', SPEED, [['starting', 'Starting speed', 'm/s', 1, 4, 0.1], ['top', 'Top speed', 'm/s', 4, 8, 0.1]]),
-            ...valuesIn('MOMENTUM', MOMENTUM, [['buildsIn', 'Time to top speed', 's', 1, 15, 0.5]]),
+            ...valuesIn('SPEED', SPEED, [['starting', 'Starting speed', 'm/s', 1, 2.4, 0.1]]),
+            ...valuesIn('MOMENTUM', MOMENTUM, [['jogsIn', 'Time to a slow jog', 's', 0.2, 3, 0.1]]),
+            ...valuesIn('SPEED', SPEED, [['top', 'Top speed', 'm/s', 4, 8, 0.1]]),
+            ...valuesIn('MOMENTUM', MOMENTUM, [['buildsIn', 'Time to top speed', 's', 4, 15, 0.5]]),
         ],
     },
     {

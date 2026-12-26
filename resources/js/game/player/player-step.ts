@@ -12,11 +12,12 @@ import { CUT } from './lines.ts';
 import { advance, type Ground } from './obstacles.ts';
 import { buildMomentum, findCloseCalls, fullSpeed, payForTurn } from './momentum.ts';
 import type { Player } from './player.ts';
+import { thumbLimit } from './stages.ts';
 import { steer } from './steering.ts';
 import { CUT_THROUGH, HELD_UP, SHOVED, SPEED, STEER, TURN } from './tuning.ts';
 import type { PlayerView } from './view.ts';
 
-const { abs, max, sign } = Math;
+const { abs, max, min, sign } = Math;
 
 /** What the player's step needs to know, and may change. */
 export interface PlayerTools extends BumpTools {
@@ -52,7 +53,7 @@ export function stepPlayer(player: Player, time: number, tools: PlayerTools): vo
     }
     findCloseCalls(player, time, tools);
     limitSpeed(player, fromX, fromZ, dt);
-    buildMomentum(player, going ? lean.far : 0, dt);
+    buildMomentum(player, going ? thumbLimit(lean.far) : 0, dt);
     for (const party of crowd.parties) { cutThrough(player, party, time, tools); }
     finishGestures(player, time);
 }
@@ -77,7 +78,7 @@ function ask(player: Player, lean: Lean, going: boolean, view: PlayerView): void
         player.swung -= clamp(player.swung, -further, further);
     }
     const heading = wrapAngle(view.yaw - player.swung + asked);
-    const speed = lean.far * fullSpeed(player) * (player.stagger > 0 ? SPEED.staggering : 1);
+    const speed = min(fullSpeed(player), thumbLimit(lean.far)) * (player.stagger > 0 ? SPEED.staggering : 1);
     player.headTo = going ? heading : player.head;
     player.wish = { heading, view: view.yaw, going, speed, staggering: player.stagger > TURN.staggeringFrom, limit: player.limit };
 }

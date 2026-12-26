@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SPEED } from '../../resources/js/game/player/tuning.ts';
+import { FADED_BY } from '../../resources/js/game/promenade.ts';
 import { runCode } from './crowd/code.ts';
 import { makeScene } from './crowd/scene.ts';
 
@@ -80,4 +81,37 @@ test('nobody is drawn in between when they’re put down somewhere else', () => 
         before = cast.actors.map(({ x, z }) => ({ x, z }));
     }
     assert.ok(returned > 10);
+});
+
+test('at top speed, turning back and forth, nobody is moved to the other end of the crowd until they’ve faded away', () => {
+    let moved = 0;
+    for (const seed of [1, 2]) {
+        code.start(seed, 200);
+        code.join();
+        promenade.move(1 / 60);
+        const { crowd: { people, surroundings } } = promenade;
+        const player = promenade.player!;
+        const from = people.map(({ z }) => z);
+        code.keys(['KeyW']);
+        for (let i = 0; i < 20 * 60; i++) {
+            // five seconds one way and then two back, along the middle of the path
+            code.look(i % 420 < 300 ? Math.PI : 0);
+            player.x *= 0.9;
+            player.momentum = SPEED.top - SPEED.starting;
+            const { center } = surroundings;
+            promenade.move(1 / 60);
+            for (const [k, { z }] of people.entries()) {
+                if (abs(z - from[k]) > 20) {
+                    moved++;
+                    const [left, arrived] = [abs(from[k] - center), abs(z - surroundings.center)];
+                    // the last of them is gone half a meter before that, and a few specks are left a meter before. The crowd is moved
+                    // that far in one step only when the player turns right round.
+                    const give = abs(surroundings.center - center) > 0.2 ? 1 : 0.5;
+                    assert.ok(left > FADED_BY - give && arrived > FADED_BY - give, `someone was moved from ${left} m to ${arrived} m from the middle`);
+                }
+                from[k] = z;
+            }
+        }
+    }
+    assert.ok(moved > 100, `only ${moved} were moved`);
 });

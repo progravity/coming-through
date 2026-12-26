@@ -23,7 +23,7 @@ test('a change counts at once, in the middle of a run', () => {
     walk.press('KeyW');
     walk.go(0.5);
     adjust(named('SPEED.top'), 7);
-    adjust(named('MOMENTUM.buildsIn'), 1);
+    adjust(named('MOMENTUM.buildsIn'), 4);
     walk.go(1.5);
     assert.equal(walk.player.speed, 7);
     adjust(named('SPEED.top'), 4);
@@ -46,8 +46,8 @@ test('the values are copied as text that names each one, and says which were cha
     const lines = valuesAsText('Seed pier').split('\n');
     assert.equal(lines.length, VALUES.length + 1);
     assert.equal(lines[0], 'Coming Through! Seed pier');
-    assert.ok(lines.includes('SPEED.starting = 2.5  // Starting speed, 2.5 m/s'));
-    assert.ok(lines.includes('SPEED.top = 6  // Top speed, 6.0 m/s  (was 5.5 m/s)'));
+    assert.ok(lines.includes('SPEED.starting = 1.4  // Starting speed, 1.4 m/s'));
+    assert.ok(lines.includes('SPEED.top = 6  // Top speed, 6.0 m/s  (was 6.5 m/s)'));
     assert.ok(lines.includes('CLOSE_CALL.gap = 0.25  // Widest gap, 0.25 m  (was 0.40 m)'));
     assert.equal(describeValue(named('CLOSE_CALL.gap'), 0.4), '0.40 m');
 });

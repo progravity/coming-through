@@ -58,6 +58,7 @@ function moveFoot(walker: Walker, motion: Motion, foot: Foot, other: Foot, rando
             land(foot);
             foot.ran = foot.mix > 0;
             motion.hurries = false;
+            motion.firstStep = false;
             if (foot.ran) { landRunning(walker, motion, foot); }
         }
         if (walker.brisk && running < 1) { bringAlong(motion, foot); }
@@ -67,6 +68,7 @@ function moveFoot(walker: Walker, motion: Motion, foot: Foot, other: Foot, rando
     if (foot.planted) {
         foot.leftAt = foot.phase;
         foot.lastBase = undefined;
+        foot.turnsBy = 0;
         liftOff(walker, motion, foot, random);
     }
     swing(walker, motion, foot, other);
@@ -280,7 +282,7 @@ function glide(t: number, a: number, b: number, leaving: number, landing: number
 }
 
 /** Carries the ankle from where it left the ground to where it's going to land. */
-function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number): void {
+function fly({ legs, runs, style }: Walker, { now }: Motion, foot: Foot, done: number): void {
     const { effort, legSize, rate, speed } = now;
     const strike = foot.aimStrike;
     const { aim, aimYaw, air, from } = foot;
@@ -296,7 +298,13 @@ function fly({ legs, style }: Walker, { now }: Motion, foot: Foot, done: number)
         + lift * (sin(PI * done ** 0.8) ** 2)
         + 0.042 * min(1, effort) * legSize * sin(PI * done ** 0.62) ** 2;
     foot.pitch = glide(done, from.pitch, -strike, from.pitchSpeed * seconds * 0.5, 0.3 * seconds);
-    foot.airYaw = lerp(from.yaw, from.yaw + wrapAngle(aimYaw - from.yaw), smoothstep(0, 1, done));
+    let turn = wrapAngle(aimYaw - from.yaw);
+    if (runs) {
+        // it goes on round with the body, and never snaps back the shorter way
+        foot.turnsBy += wrapAngle(turn - foot.turnsBy);
+        turn = foot.turnsBy;
+    }
+    foot.airYaw = lerp(from.yaw, from.yaw + turn, smoothstep(0, 1, done));
     foot.toe = -(max(0, from.pitch) - from.tip) * (1 - smoothstep(0, 0.35, done));
 }
 

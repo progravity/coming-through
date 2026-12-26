@@ -25,7 +25,7 @@ const LEANS = { back: 0.2, forward: 0.2 };
 /** How much lower braking puts the hips, in meters. */
 const SINKS = 0.03;
 /** The furthest in front of the body a braking foot lands, for the common leg, and how far past where they'll stop, in meters. */
-const BRAKING_FOOT = { ahead: 0.46, past: 0.05 };
+const BRAKING_FOOT = { ahead: 0.46, past: -0.01 };
 /** How quickly that comes and goes. */
 const REACHES = 30;
 

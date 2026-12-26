@@ -34,7 +34,7 @@ export interface Thumb {
 export interface Lean {
     x: number;
     y: number;
-    /** 0 to 1: how far. Less than all the way walks slower. */
+    /** 0 to 1: how far. Pushed only partway they keep to a slower stage: see stages.ts. */
     far: number;
 }
 

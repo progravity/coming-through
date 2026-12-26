@@ -7,9 +7,10 @@
 import { clamp, lerp, smoothstep, TAU } from '../../shared/math.ts';
 import type { Legs } from './legs.ts';
 import type { Motion } from './motion.ts';
+import { easing } from './spring.ts';
 import type { Walker } from './walker.ts';
 
-const { acos, atan2, cos, hypot, max, PI, sin, sqrt } = Math;
+const { abs, acos, atan2, cos, hypot, max, PI, sin, sqrt } = Math;
 
 const DEGREES = PI / 180;
 
@@ -17,8 +18,8 @@ const DEGREES = PI / 180;
 export const BREAKS_INTO_RUN = 2.2;
 export const BACK_TO_WALK = 1.9;
 /** How long changing over takes, in seconds: usually, for someone already far too fast to walk, for someone who has all but stopped,
-    and for someone who sets off or stops at once. */
-const CHANGES_IN = { moving: 0.6, bolting: 0.4, stopping: 0.25, atOnce: 0.13 };
+    for someone coming to rest, and for someone who sets off at once. */
+const CHANGES_IN = { moving: 0.6, bolting: 0.4, stopping: 0.25, resting: 0.16, atOnce: 0.13 };
 /** Gaining or losing more speed than this, in meters a second each second, is setting off or stopping at once. */
 export const AT_ONCE = 5;
 /** Someone who means to go on running can be slower than that for this many seconds, in a turn or after a bump, but not slower than this. */
@@ -26,39 +27,44 @@ const SLOWED = { seconds: 0.4, least: 0.7 };
 /** Someone held up again within the first, in seconds, has to have been fast enough to run for the second before they do. */
 const GETS_AWAY = { again: 0.5, fast: 0.12 };
 
+/** Whirling round, faster than the first in radians a second and on the move, takes a few light running steps, even at a walk: a walker's
+    foot stays down for too long, and would be dragged. They go on until the turn is slower than the second. */
+const WHIRLS = { from: 5, until: 1, least: 0.3 };
+
+/** The arms only come up for a real run: between these speeds, in meters a second, and this quickly. */
+const ARMS = { from: 1.4, to: 2.1, ease: 14 };
+
 /** The leg these numbers are for, in meters. Longer legs take longer, slower steps. */
 const USUAL_LEG = 0.854;
-/** The speeds they're for: the slowest jog, an easy jog and a fast run. */
-const SLOWEST = 2.2;
-const JOG = 3;
-const FAST = 5.5;
-/** Past this share of the way from a jog to a fast run nothing changes but the steps, which have to come quicker. */
-const MOST = 1.15;
+/** The speeds they're for: the slowest jog, an easy jog, a fast run and running flat out. Past that only the steps change, which have to come quicker. */
+const SPEEDS = [2.2, 3, 5.5, 6.5];
+const [SLOWEST, JOG] = SPEEDS;
+const FLAT_OUT = SPEEDS[SPEEDS.length - 1];
 
-/** What each of these is at the slowest jog, at an easy jog and at a fast run. Everything in between is in between. */
+/** What each of these is at those speeds. Everything in between is in between. */
 const STRIDE = {
     /** Steps a minute, for both feet. */
-    steps: [159, 166, 188],
+    steps: [159, 166, 188, 200],
     /** The share of a stride each foot is on the ground. */
-    duty: [0.45, 0.37, 0.28],
+    duty: [0.45, 0.37, 0.28, 0.25],
     /** How far in front of the hips the ankle lands, in meters. */
-    lands: [0.19, 0.22, 0.292],
+    lands: [0.19, 0.22, 0.292, 0.3],
     /** How bent the knee is when the body is at its lowest, and how far the hips rise from there. */
-    kneeLow: [38 * DEGREES, 41.5 * DEGREES, 38 * DEGREES],
-    rise: [0.05, 0.065, 0.054],
+    kneeLow: [38 * DEGREES, 41.5 * DEGREES, 38 * DEGREES, 37 * DEGREES],
+    rise: [0.05, 0.065, 0.054, 0.05],
     /** How far the toes are up as the foot lands, and the heel as it leaves. */
-    strike: [9 * DEGREES, 9 * DEGREES, 6 * DEGREES],
-    pushOff: [58 * DEGREES, 68 * DEGREES, 76 * DEGREES],
+    strike: [9 * DEGREES, 9 * DEGREES, 6 * DEGREES, 4 * DEGREES],
+    pushOff: [58 * DEGREES, 68 * DEGREES, 76 * DEGREES, 77 * DEGREES],
     /** The most the knee folds while the foot swings through, and the highest the thigh comes. */
-    kneeFold: [68 * DEGREES, 86 * DEGREES, 106 * DEGREES],
-    thighUp: [25 * DEGREES, 31 * DEGREES, 47 * DEGREES],
+    kneeFold: [68 * DEGREES, 86 * DEGREES, 106 * DEGREES, 112 * DEGREES],
+    thighUp: [25 * DEGREES, 31 * DEGREES, 47 * DEGREES, 52 * DEGREES],
     /** How far the trunk leans forward. */
-    lean: [3 * DEGREES, 4 * DEGREES, 7 * DEGREES],
+    lean: [3 * DEGREES, 4 * DEGREES, 7 * DEGREES, 8.5 * DEGREES],
     /** How far the hips turn with the legs. */
-    hipTwist: [0.07, 0.08, 0.12],
+    hipTwist: [0.07, 0.08, 0.12, 0.13],
     /** How far an arm swings each way, and how much its elbow opens and closes with that. */
-    armSwing: [0.32, 0.46, 0.8],
-    elbowSwing: [0.14, 0.18, 0.3],
+    armSwing: [0.32, 0.46, 0.8, 0.88],
+    elbowSwing: [0.14, 0.18, 0.3, 0.33],
 } as const;
 
 /** Those numbers for the speed someone is going at now. */
@@ -116,15 +122,16 @@ export function chooseGait(walker: Walker, motion: Motion): void {
     const { dt, gaining, speed } = motion.now;
     motion.runner = runsOn(walker, motion);
     if (motion.runner || motion.changed > 0) {
-        const { atOnce, bolting, moving, stopping } = CHANGES_IN;
-        const usual = lerp(lerp(stopping, moving, smoothstep(0.6, 1.8, speed)), bolting, smoothstep(3.3, 5, speed));
-        const seconds = motion.runner && gaining > AT_ONCE && speed < BREAKS_INTO_RUN * 1.3 ? atOnce : usual;
+        const { atOnce, bolting, moving, resting, stopping } = CHANGES_IN;
+        const usual = lerp(lerp(walker.vTo === 0 ? resting : stopping, moving, smoothstep(0.6, 1.8, speed)), bolting, smoothstep(3.3, 5, speed));
+        const seconds = motion.runner && speed < BREAKS_INTO_RUN * 1.3 && (gaining > AT_ONCE || abs(walker.spin) > WHIRLS.from) ? atOnce : usual;
         motion.changed = clamp(motion.changed + (motion.runner ? dt : -dt) / seconds);
     }
     motion.now.running = smoothstep(0, 1, motion.changed);
+    motion.armsRun += (motion.now.running * smoothstep(ARMS.from, ARMS.to, speed) - motion.armsRun) * easing(ARMS.ease, dt);
 }
 
-function runsOn({ heldUp = false, size, vTo }: Walker, motion: Motion): boolean {
+function runsOn({ heldUp = false, size, spin = 0, vTo }: Walker, motion: Motion): boolean {
     const { dt, gaining, speed } = motion.now;
     if (heldUp) {
         motion.heldAgain ||= motion.heldAgo > 0 && motion.heldAgo < GETS_AWAY.again;
@@ -133,6 +140,7 @@ function runsOn({ heldUp = false, size, vTo }: Walker, motion: Motion): boolean 
         motion.heldAgo += dt;
         motion.heldAgain &&= motion.heldAgo < GETS_AWAY.again;
     }
+    if (vTo !== 0 && speed > WHIRLS.least && abs(spin) > (motion.runner ? WHIRLS.until : WHIRLS.from)) { return true; }
     const goal = vTo === undefined ? speed : vTo / size;
     if (motion.runner) {
         motion.slowFor = speed < BACK_TO_WALK ? motion.slowFor + dt : 0;
@@ -149,12 +157,10 @@ function runsOn({ heldUp = false, size, vTo }: Walker, motion: Motion): boolean 
 export function findStride(stride: Stride, legs: Legs, speed: number): void {
     const size = legs.reach / USUAL_LEG;
     const paced = speed / sqrt(size);
-    const share = clamp((paced - JOG) / (FAST - JOG), 0, MOST);
-    const slower = clamp((JOG - paced) / (JOG - SLOWEST));
-    for (const name of NAMES) {
-        const [slowest, jog, fast] = STRIDE[name];
-        stride[name] = slower > 0 ? lerp(jog, slowest, slower) : lerp(jog, fast, share);
-    }
+    let i = 0;
+    while (i < SPEEDS.length - 2 && paced > SPEEDS[i + 1]) { i++; }
+    const share = clamp((paced - SPEEDS[i]) / (SPEEDS[i + 1] - SPEEDS[i]));
+    for (const name of NAMES) { stride[name] = lerp(STRIDE[name][i], STRIDE[name][i + 1], share); }
     // slower still, as in a turn or up against someone, they hardly leave the spot
     const little = clamp(paced / SLOWEST);
     stride.thighUp *= lerp(0.6, 1, little);
@@ -162,7 +168,7 @@ export function findStride(stride: Stride, legs: Legs, speed: number): void {
     stride.lands *= lerp(0.2, 1, little);
     stride.size = size;
     stride.speed = speed;
-    stride.rate = stride.steps / 120 / sqrt(size) * max(1, paced / (JOG + (FAST - JOG) * MOST));
+    stride.rate = stride.steps / 120 / sqrt(size) * max(1, paced / FLAT_OUT);
     stride.lands *= size;
     stride.rise *= size;
     const under = stride.lands - speed * stride.duty * LOWEST / stride.rate;

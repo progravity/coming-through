@@ -1,8 +1,10 @@
-// Momentum and close calls, for a reader who wants to know the rules: what builds the player's speed, and what costs it.
+// Momentum and close calls, for a reader who wants to know the rules: what adds to the player's speed, and what costs it.
+// stages.test.ts has the curve that it builds along.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { girth } from '../../resources/js/game/player/bumps.ts';
 import { keptInTurn } from '../../resources/js/game/player/momentum.ts';
+import { speedAfter } from '../../resources/js/game/player/stages.ts';
 import { SPEED } from '../../resources/js/game/player/tuning.ts';
 import type { Strength } from '../../resources/js/game/player/tuning.ts';
 import { runCode } from './crowd/code.ts';
@@ -16,19 +18,6 @@ const near = (value: number, expected: number, give: number, what: string) => as
 const scene = await makeScene();
 const { promenade } = scene;
 const code = runCode(scene);
-
-test('speed starts at 2.5 m/s and builds to 5.5 over 6 seconds of moving', () => {
-    const walk = new Walk();
-    walk.press('KeyW');
-    walk.go(0.2);
-    near(walk.player.speed, 2.5, 0.1, 'speed when starting out');
-    walk.go(2.8);
-    near(walk.player.speed, 4, 0.1, 'speed halfway');
-    walk.go(3.2);
-    near(walk.player.speed, 5.5, 1e-9, 'speed after 6 seconds');
-    walk.go(5);
-    near(walk.player.speed, 5.5, 1e-9, 'speed from then on');
-});
 
 test('standing still loses all of it within about a second, and a short stop only some', () => {
     const walk = new Walk().at(SPEED.top);
@@ -56,7 +45,10 @@ test('a turn costs that much when it’s made, once', () => {
         walk.press(...keys);
         walk.go(0.5);
         // it has been building again since
-        near(walk.player.momentum, Math.min(MOST, MOST * keptInTurn(way) + MOST / 6 * 0.25), MOST / 6 * 0.27, `momentum after ${keys.join(' and ')}`);
+        const least = MOST * keptInTurn(way);
+        const most = speedAfter(SPEED.starting + least, 0.5) - SPEED.starting;
+        const { momentum } = walk.player;
+        assert.ok(momentum > least - 1e-9 && momentum < most + 1e-9, `momentum after ${keys.join(' and ')}: ${momentum}, not ${least} to ${most}`);
     }
 });
 
@@ -113,7 +105,8 @@ test('passing someone within 0.4 meters without touching them is a close call, a
     assert.equal(calls.length, 1);
     near(calls[0], 0.2, 0.1, 'the gap that’s told');
     assert.deepEqual(bumps, []);
-    near(gained, 0.3 + MOST / 6 / 60, 1e-9, 'what it adds');
+    // with what the step itself builds
+    near(gained, 0.3 + speedAfter(4, 1 / 60) - 4, 0.001, 'what it adds');
 });
 
 test('it isn’t one with more room than that, at half of top speed or less, or when they touch', () => {

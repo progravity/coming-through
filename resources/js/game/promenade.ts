@@ -23,7 +23,7 @@ import { PlayerCamera } from './stage/player-camera.ts';
 import type { Stage } from './stage/stage.ts';
 
 /** People this far from the middle of the crowd have faded from view. Nobody nearer is ever moved to the other end. */
-const FADED_BY = SURROUNDINGS.length / 2 - 2;
+export const FADED_BY = SURROUNDINGS.length / 2 - 2;
 
 /** The parts of engine.ts it needs. */
 export interface PromenadeParts {

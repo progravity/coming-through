@@ -7,9 +7,10 @@ import { clamp, smoothstep } from '../shared/math.ts';
 import type { PlayerAnnouncer } from './announcements.ts';
 import { girth } from './bumps.ts';
 import type { Player } from './player.ts';
+import { speedAfter } from './stages.ts';
 import { CLOSE_CALL, MOMENTUM, SPEED } from './tuning.ts';
 
-const { max } = Math;
+const { max, min } = Math;
 
 const mostMomentum = (): number => max(0, SPEED.top - SPEED.starting);
 
@@ -20,12 +21,21 @@ function setMomentum(player: Player, momentum: number): void {
     player.momentum = clamp(momentum, 0, mostMomentum());
 }
 
-/** Builds while they get on, and fades while they don't. Staggering does neither: the bump has cost them already. `lean` is how far they lean, 0 to 1. */
-export function buildMomentum(player: Player, lean: number, dt: number): void {
+/**
+ * Builds along the curve in stages.ts while they get on, from wherever on it they are, and fades while they don't. A thumb pushed only
+ * partway builds it up to its `limit`, in meters a second, and lets whatever is above that fade. Staggering does neither: the bump has
+ * cost them already.
+ */
+export function buildMomentum(player: Player, limit: number, dt: number): void {
     if (player.stagger > 0) { return; }
-    const gettingOn = lean > 0 && player.made > MOMENTUM.still;
-    const change = gettingOn ? lean / MOMENTUM.buildsIn : -1 / MOMENTUM.losesIn;
-    setMomentum(player, player.momentum + change * mostMomentum() * dt);
+    const now = fullSpeed(player);
+    const gettingOn = player.made > MOMENTUM.still;
+    if (gettingOn && now <= limit) {
+        setMomentum(player, min(speedAfter(now, dt), limit) - SPEED.starting);
+        return;
+    }
+    const least = gettingOn ? limit - SPEED.starting : 0;
+    setMomentum(player, max(least, player.momentum - mostMomentum() / MOMENTUM.losesIn * dt));
 }
 
 /** The share of their momentum that a turn of this many radians leaves. */

@@ -13,6 +13,7 @@ const TYPES = Object.keys(BODY_TYPES) as BodyTypeName[];
 const SIDES = ['L', 'R'] as const;
 const JOINTS = ['hips', 'neck', 'head', 'handL', 'handR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'] as const;
 const FAST = 5.5;
+const SPRINT = 6.5;
 
 type Limits = Partial<Record<keyof Measured, [least: number, most: number]>>;
 
@@ -54,6 +55,15 @@ test('someone of average build runs the way people do', () => {
         thighInFront: [44, 50], hipsRise: [5, 8], landsAhead: [8, 30],
     }, 'running fast');
     within({ ...fast, lean: fast.lean - upright }, { lean: [6, 8.5] }, 'running fast');
+
+    // flat out, which goes only a little further
+    const sprint = measure(runner('average', 1 / 240), SPRINT, 8);
+    within(sprint, {
+        stepsAMinute: [195, 205], onGround: [23, 28], inAir: [20, 26], kneeSwinging: [109, 115], kneeLanding: [15, 30], kneeLoaded: [38, 48],
+        thighInFront: [49, 55], hipsRise: [4, 8], landsAhead: [8, 32],
+    }, 'sprinting');
+    within({ ...sprint, lean: sprint.lean - upright }, { lean: [7, 9.5] }, 'sprinting');
+    assert.ok(sprint.arm[1] - sprint.arm[0] > fast.arm[1] - fast.arm[0], 'the arms swing a little further');
 });
 
 test('everybody runs, whatever their build', () => {
@@ -85,7 +95,7 @@ test('everybody runs, whatever their build', () => {
 
 test('a runner lands on the heel or a flat foot, and what is planted stays put', () => {
     for (const type of TYPES) {
-        for (const speed of [2.3, 3.2, 4.2, FAST]) {
+        for (const speed of [2.3, 3.2, 4.2, FAST, SPRINT]) {
             const mover = runner(type, 1 / 120);
             mover.go(speed, 2);
             const from: Record<string, { toe: Vector3; x: number; z: number } | null> = { L: null, R: null };
@@ -132,16 +142,16 @@ function worstJerk(mover: Mover, frames: number, speedAt: (i: number) => number)
 }
 
 test('nothing jumps, at any speed or while changing either way', () => {
-    // running fast gets to about 6 by itself
-    const most = 9.2;
+    // a sprint gets to about 9 by itself
+    const most = 10.5;
     for (const type of ['average', 'big', 'petite', 'plus'] as const) {
-        for (let speed = 0.5; speed <= FAST; speed += 0.5) {
+        for (let speed = 0.5; speed <= SPRINT; speed += 0.5) {
             const mover = runner(type);
             mover.go(speed, 2);
             const [jerk, what] = worstJerk(mover, 90, () => speed);
             assert.ok(jerk < most, `${type} at ${speed}: ${what}`);
         }
-        for (const [from, to, rate] of [[0, FAST, 1], [0, FAST, 3], [0, FAST, 18], [1.9, 2.8, 0.5], [FAST, 0, 1.5], [FAST, 0, 18], [2.6, 1.5, 0.8]]) {
+        for (const [from, to, rate] of [[0, SPRINT, 1], [0, SPRINT, 3], [0, SPRINT, 18], [1.9, 2.8, 0.5], [SPRINT, 0, 1.5], [SPRINT, 0, 18], [2.6, 1.5, 0.8]]) {
             for (let into = 0; into < 5; into++) {
                 const mover = runner(type);
                 mover.go(from, 1.5 + into * 0.13);

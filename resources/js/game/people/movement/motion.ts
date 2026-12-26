@@ -77,6 +77,8 @@ export interface Foot {
     landing: number;
     /** `aimBase` a moment ago in this swing. undefined when it has just begun. */
     lastBase: number | undefined;
+    /** For someone who runs: how far it turns in this swing, which can be more than half way round. */
+    turnsBy: number;
     /** Where its ankle is now, and which way it points. */
     air: Flat;
     airHeight: number;
@@ -190,6 +192,10 @@ export interface Motion {
     stride: Stride;
     /** They set off from standing at a run, and haven't quite changed over to it. Their feet are a runner's already. */
     setsOff: boolean;
+    /** Someone who runs is taking their first step out of standing, at a walk. */
+    firstStep: boolean;
+    /** How much their arms run, 0 to 1. A few quick steps at a walk don't bring them up. */
+    armsRun: number;
     /** A runner's foot let go early, so the other one has to be quick, and how quick that has made it, 0 to 1. */
     hurries: boolean;
     hurried: number;
@@ -263,6 +269,7 @@ const newFoot = (side: 1 | -1): Foot => ({
     aimStrike: 0,
     landing: 0,
     lastBase: undefined,
+        turnsBy: 0,
     air: { x: 0, z: 0 },
     airHeight: 0,
     airYaw: 0,
@@ -325,6 +332,8 @@ export function startMotion(walker: Walker, random: Random): Motion {
         fastFor: 0,
         stride: newStride(),
         setsOff: false,
+        firstStep: false,
+        armsRun: 0,
         hurries: false,
         hurried: 0,
         roll: newSpring(),
