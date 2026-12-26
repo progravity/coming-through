@@ -41,12 +41,16 @@ puts the game together and starts it.
 Pages for looking closely at what the game builds, through the game's own modules, never copies. They need a login, but
 not a verified email address. What's shown is in the address, so it can be reloaded or shared, and back and
 forward work. Anything wrong in an address becomes something sensible, and `labs/*-address.ts` says what. Walk, Slow, Turn,
-Outlines and Savings aren't in the address.
+Outlines and Savings, and the running view's pause and slow motion, aren't in the address.
 
 - `/lab` lists them. The app's sidebar links to them all.
 - `/lab/people?cast=2` shows one of each body type. `/lab/people?view=wardrobe` is the Wardrobe, starting with the player.
   `&person=<number>` is someone else, `&outfit=f77` another outfit (from the `f` or `m` clothes), and each choice made by hand
   has its own name, such as `&hat=cap`.
+- `/lab/people?view=running&speed=4.2&from=back&type=petite` shows someone walking or running on the spot, with marks on the ground
+  going by underneath: 0 to 5.5 m/s, from the `side`, `back`, `front` or `game` camera, and the player without a `type`.
+  "Build up speed" goes from standing to full speed and back. **Only this view runs so far:** in the game the player still
+  walks at every speed, until `runs` is set on them.
 - `/lab/places?object=cart-popcorn&colors=4` shows one object, with a person beside it.
 - `/lab/crowd?seed=pier&people=200&from=above` shows the crowd of `/play?seed=pier&people=200`, without the player. It has the benchmark.
 
@@ -105,11 +109,13 @@ Outlines and Savings aren't in the address.
     in about 10 seconds, with the site running. It builds everyone twice, in background workers and on the page, and both must match. Run it after any change to `people/` or `shared/`. It
     compares with `scripts/people-fingerprints.json`, recorded on James's Mac. Another machine or Chrome
     version may differ for the same code: there, record from the older code first with `--record`.
-- **People must keep moving exactly the same** too. 40 routines, in `tests/js/people/routines.ts`, put
+- **People must keep moving exactly the same** too. 43 routines, in `tests/js/people/routines.ts`, put
   people through every way of walking, body type and gesture, with turns, stops, shoves and time out of
   view, led like the crowd, the player and the People lab. What was recorded from the demo's own code
   is where every bone and both feet are, and how many random numbers had been used. The same rule applies:
   find out why, don't record again. They cover moving a person. What the crowd and the player do is next in this list.
+  - The `player` and `runner` routines were recorded from this code, not the demo's. Theirs change when the player's own walk or run
+    is meant to change. Everyone else's don't.
   - `npm test` checks them against `tests/js/people/movement.arm64.json` or `movement.x64.json`.
   - `node scripts/movement-fingerprints.mjs` checks them in headless Chrome, in about 10 seconds, against
     `scripts/movement-fingerprints.json`. Run it, with the site running, after any change to
@@ -127,6 +133,10 @@ Outlines and Savings aren't in the address.
   - `node scripts/crowd-fingerprints.mjs` checks them in headless Chrome. Run it, with the site running, after any change to
     `crowd/`, `player/`, `stage/`, `promenade.ts` or `core/`. `--record` writes the recording.
   - `crowd-rules.test.ts` and `player-rules.test.ts` say what the rules are, such as party sizes and bump strengths.
+- **How someone runs is measured** in `running.test.ts`, the way a runner on a treadmill is: steps, time in the air, knees, lean, hips
+  and arms, for every body type. It also checks that planted feet stay put, nobody lands on the toes, and nothing jumps at any speed or while
+  changing between walking and running. `tests/js/people/mover.ts` moves someone for such tests, and `stride.ts` measures them.
+  Numbers can't say whether it looks right: look in the running view too, from the side and a frame at a time.
 - **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
   never pass through anything at top speed. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
   they're announced, and `quick-turns.test.ts` where the feet go in quick turns. `tests/js/crowd/walk.ts` is the player on
@@ -180,7 +190,7 @@ The app is the Livewire starter kit, plus:
   - `lab.ts` is what they share: the loop, messages, buttons and rows of choices. `camera.ts` fits what's shown into `#room`,
     the part of the page that no control covers, and turns it with the arrow keys.
   - `address.ts` keeps what's shown in the address, and `people-address.ts`, `places-address.ts` and `crowd-address.ts` say how
-    each is written. `someone.ts` is the person in the Wardrobe: every row, its choices, and what goes with what.
+    each is written. `running-view.ts` is the People lab's running view. `someone.ts` is the person in the Wardrobe: every row, its choices, and what goes with what.
 - `resources/js/game/run.ts`: which run to show: the seed, the number of people and the link to it.
 - `resources/js/game/promenade.ts`: the game. `move(seconds)` does whatever steps are due and then shows everyone part of the way through
   the latest one. `step` is one step of the run, and nothing in it may depend on drawing.
@@ -234,6 +244,9 @@ The app is the Livewire starter kit, plus:
     `travel.ts` (speed, sidesteps, shoves), `turning.ts`, `rhythm.ts` (step length and rate), `stepping.ts`
     (where feet land), `weight.ts` (balance and hips), `leg-pose.ts`, `trunk.ts`, `arms.ts` and
     `head-pose.ts`. `run-up.ts` makes up for time out of view.
+  - `running.ts` is the run, a motion of its own: every number, by speed, and how a leg swings through. Someone with `runs` breaks into it at
+    3 m/s and walks again below 2.6. The files above mix it with the walk by `motion.now.running`, from 0 to 1. At 0 nothing of it
+    may be used, because the crowd's walk has to stay exactly as it is.
   - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
     clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
     their habits.
