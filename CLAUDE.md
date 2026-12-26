@@ -24,6 +24,9 @@ puts the game together and starts it.
 - `/play?seed=<number or word>` repeats a run, and every other visit gets a new seed. `&people=<1 to 300>` sets how many
   people there are. Without it a run with a seed has 100 on every device; a visit without one has 60 on a small screen.
   The options menu shows the seed, with a button that copies a link to the run. `run.ts` decides all this.
+- `/play?tune=1` adds a panel of sliders that adjust the numbers in `player/tuning.ts` while playing: speed, handling, close calls,
+  the power walk and the camera. "Copy values" copies them as text. Nothing is saved: reloading puts them back. Only that address
+  downloads it.
 - `?test=1`, on `/play` and the labs, stops the animation loop and exposes `window.D`, for
   scripted checks: wait for `window.done`, then call `D.step(1 / 60)` and `D.draw()`. `D.step(seconds)` lets that much
   time go by on screen, camera included. `D.promenade.step()` does one step of the run without drawing, and
@@ -85,7 +88,7 @@ Outlines and Savings aren't in the address.
 
 - **`npm test`** type-checks the TypeScript in `resources/js/game/` and its tests, runs the determinism
   check, and runs `tests/js/` with `node --test`. `npm run lint` is the first two on their own. No automated test
-  covers `main.ts`, the options menu, `stage/controls.ts`, the labs' pages or how anything looks: check changes to them in a
+  covers `main.ts`, the options menu, the panel at `?tune=1`, `stage/controls.ts`, the labs' pages or how anything looks: check changes to them in a
   browser, the labs at computer and phone sizes. The labs' addresses and the Wardrobe's choices are tested.
 - **How the Chrome scripts get in:** the fingerprint scripts open `/play?test=1&seed=1`, which is public, and use the code
   that `test-hooks.ts` gives them. They never sign in, so there's no way around the login to look after. Don't add one. `scripts/chrome.mjs`
@@ -124,6 +127,10 @@ Outlines and Savings aren't in the address.
   - `node scripts/crowd-fingerprints.mjs` checks them in headless Chrome. Run it, with the site running, after any change to
     `crowd/`, `player/`, `stage/`, `promenade.ts` or `core/`. `--record` writes the recording.
   - `crowd-rules.test.ts` and `player-rules.test.ts` say what the rules are, such as party sizes and bump strengths.
+- **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
+  never pass through anything at top speed. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
+  they're announced, and `power-walk.test.ts` what keeps the walk from looking like a run. `tests/js/crowd/walk.ts` is the player on
+  ground made up for a test.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
   object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
   is drawn from places along the whole stretch, with and without reduced scenery and shadows. The same rule
@@ -187,7 +194,10 @@ The app is the Livewire starter kit, plus:
   - `surroundings.ts` keeps the crowd around the player, `neighbors.ts` finds who is near whom, and `solids.ts` keeps
     people out of solid things.
 - `resources/js/game/player/`: what the player does.
-  - `tuning.ts` has all the numbers: handling, bump strengths and the camera's swing.
+  - `tuning.ts` has all the numbers: speeds, handling, momentum, bump strengths and the camera's swing. `/play?tune=1` changes them
+    during a run, so read them where they're used, never into a constant.
+  - `momentum.ts` is the speed that moving cleanly builds, and close calls. `announcements.ts` lists what the player announces: bumps
+    and close calls.
   - `player.ts` says what is kept about them, and `player-step.ts` moves them on. `input.ts` is what's asked for,
     `steering.ts` how the path bends, `obstacles.ts` what's in the way, `bumps.ts` bumping into people, `lines.ts` what
     people say, and `view.ts` which way the camera faces, which decides what "forward" means.
@@ -227,6 +237,8 @@ The app is the Livewire starter kit, plus:
   - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
     clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
     their habits.
+  - `power-walk.ts` is the player's walk, more ridiculous with speed. It's only for walkers told to be `brisk`: for anyone else its
+    `power` is 0, which must leave them exactly as they were.
   - `walks.ts` is the twelve ways of walking and rolling someone's own. `legs.ts`, `tilt.ts`, `spring.ts`,
     `angles.ts` and `wobble.ts` are small parts the others share.
 - `resources/js/game/places/`: the park. Nothing here touches the page or `Math.random`; `engine.ts` passes in
@@ -247,9 +259,12 @@ The app is the Livewire starter kit, plus:
   - `materials.ts`, `material.ts`, `ground-shadow.ts`, `levels.ts`, `moving-copies.ts` and `showcase.ts` are
     how it's drawn; the Places lab uses `showcase.ts`, and `spinner.ts` is a cart's spinning part. Keep the order in `materials.ts`: three.js draws in that order.
 - `resources/js/game/shared/`: what the other folders share: `math.ts`, `vectors.ts`, `colors.ts`,
-  `canvas.ts`, `element.ts` (making and finding elements on the page), `busy.ts` (the message and bar while something is built), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player), and
+  `canvas.ts`, `element.ts` (making and finding elements on the page), `busy.ts` (the message and bar while something is built), `cel-ramp.ts`, `see-through.ts` (thinning out whatever is in front of the player, and
+  people at the ends of the crowd), `announcer.ts` (telling whoever listens that something happened), and
   `seeded-random.ts`, the seeded random function that people and the park are rolled with. Changing that
   to `core/rng.ts` would change everyone.
+- `resources/js/game/tune/`: the panel at `/play?tune=1`. `values.ts` lists what it can adjust, without the page, and `panel.ts` is
+  the panel, with its styles in `resources/css/game/tune.css`. Only `main.ts` may load it, and only with `import()`.
 - `resources/js/game/options.ts`: the graphics options, without the page: choices, presets, checking
   saved values and saving them in the browser. `docs/specs/graphics-options.md` is its spec.
 - `resources/js/game/options-menu.ts`: the menu, its button and the frame rate display.
@@ -328,6 +343,8 @@ decides what "forward" means. Only blinks, glances, stray steps and the exact wo
   only on the seed and its name, so one person's rolls never shift another's.
 - **Simulation runs in fixed steps** of `SIM_DT` (`core/time.ts`) and never reads the clock. A slow device does up to
   five steps a frame and then runs slower; no step is ever skipped or stretched.
+- **Listeners can't change the run.** `promenade.announcer` tells them about bumps and close calls once a step is over, with plain
+  values only. `player/` and `crowd/` never know who listens.
 - **Rules never read what's drawn**: no actor, bone, camera position, detail level or window size.
 - **Simulation math uses `core/dmath.ts`** for `sin`, `cos`, `atan2`, `asin`, `exp` and `hypot`. The built-in
   versions, and others such as `pow` and `**`, can differ in the last bit between devices. `npm run lint` refuses them in
