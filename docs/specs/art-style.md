@@ -4,7 +4,7 @@ Last updated: 2026-12-25
 
 Everything in the game is built by its own code. There are no model files and no image files.
 
-The other specs build on this one: [People](people.md), [Places](places.md), [Crowd](crowd.md) and [Graphics Options](graphics-options.md). The [Setting Spec](setting.md) is on hold.
+The other specs build on this one: [People](people.md), [Places](places.md), [Crowd](crowd.md) and [Graphics Options](graphics-options.md). [Gameplay](gameplay.md) covers how the game is played. The [World Spec](world.md) is on hold.
 
 ## The look
 

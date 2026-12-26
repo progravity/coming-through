@@ -11,7 +11,7 @@ under `resources/js/game/`: `people/`, `places/`, `crowd/`, `player/` and `stage
 puts the game together and starts it.
 
 - **`docs/specs/` decides** how the game looks, feels and behaves: `art-style.md`, `people.md`, `places.md`, `crowd.md` and
-  `graphics-options.md`. `setting.md` is on hold. Where a spec says the demo wins, that has ended.
+  `graphics-options.md`. `gameplay.md` decides how it plays, and `world.md` is on hold. Where a spec says the demo wins, that has ended.
 - **The demo is only a reference**, in `docs/reference/crowd-cast/`: `index.html` is the finished demo in one file, `src/` its source,
   and `README.md` says what each source file does. The game no longer has to match it. Nothing there ships. Don't edit it.
 - An earlier game is kept in history at the tag `before-crowd-cast`.

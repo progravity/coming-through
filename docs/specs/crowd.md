@@ -1,6 +1,6 @@
 # Coming Through! - Crowd Spec
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The crowd is made of small groups of people who walk, talk, stop and react to being bumped. The numbers came from the demo and can be tuned from here.
 
@@ -44,7 +44,7 @@ How hard a bump is depends on how fast the two people close on each other. Each 
 - **Their group** looks round to see what happened.
 - **The player** staggers too, raises a hand, and usually says sorry.
 - **The same person** can't be bumped again for 1.3 seconds.
-- **What a bump costs in the game,** such as time or stamina, is decided with the other gameplay features. Until then, bumps are only counted.
+- **What a bump costs in the game** is in the [Gameplay Spec](gameplay.md). Until that's built, bumps are only counted.
 
 ## Speech bubbles
 
@@ -65,7 +65,9 @@ Anyone or anything between the camera and the player fades to a fine dot pattern
 
 ## Player movement
 
-- **Speed:** 1.9 m/s, or 2.45 m/s hurrying, until running is designed.
+This is how the player moves today. The [Gameplay Spec](gameplay.md) replaces it as it's built.
+
+- **Speed:** 1.9 m/s, or 2.45 m/s hurrying.
 - **Obstacles:** the player slides along things at an angle, and stops and stands naturally when walking straight in.
 - **Feel:** starts, stops and turns are quick, arcade style. Fine-tuning continues over time.
 

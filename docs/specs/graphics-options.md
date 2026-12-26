@@ -1,8 +1,8 @@
 # Coming Through! - Graphics Options Spec
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-Players can turn graphics features on, off or down from a menu in the game. They're called options because "setting" already means the kind of place a run happens in.
+Players can turn graphics features on, off or down from a menu in the game. They're called options, never settings.
 
 ## The options
 
@@ -41,6 +41,6 @@ Two more options aren't part of any preset, so changing them doesn't switch it t
 - **One button resets everything,** including camera shake and the frame rate display.
 - **The menu opens with Esc or a small button on the screen,** and pauses the game while it's open. It works by keyboard and by touch.
 
-## Open question
+## Crowd size
 
-**Crowd size** is 60 people on phones and 100 on computers, or 100 everywhere for a link with a seed. A bigger crowd is also a harder game, so I recommend keeping it out of this menu and deciding it with difficulty later.
+**Crowd size isn't a graphics option.** A bigger crowd is a harder game, so difficulty sets it, the same on every device (see the [Gameplay Spec](gameplay.md)). Until difficulty is built, it's 60 people on phones and 100 on computers, or 100 everywhere for a link with a seed.

@@ -6,7 +6,7 @@ Every person, the player included, is generated from a recipe: a body, a face, h
 
 ## Bodies
 
-There are ten adult body types, from about 1.62 to 1.86 m tall. Build matches the Setting Spec's average and heavy-set shares.
+There are ten adult body types, from about 1.62 to 1.86 m tall. Build matches the World Spec's average and heavy-set shares.
 
 | Body type | Sex | Build |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ There are ten adult body types, from about 1.62 to 1.86 m tall. Build matches th
 | Bag | None, backpack, crossbody, waist pack |
 | Held | Phone |
 
-- **Outfits are picked as whole looks,** so the pieces go together. A setting chooses which looks it prefers or leaves out.
+- **Outfits are picked as whole looks,** so the pieces go together. A world chooses which looks it prefers or leaves out.
 - **Colors come from small matched palettes,** with patterns limited to the garments they suit.
 - **Groups never contain two people of the same design.**
 
