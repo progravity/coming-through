@@ -10,7 +10,7 @@ import type { Promenade } from '../../../resources/js/game/promenade.ts';
 import type { ActorBody } from '../../../resources/js/game/stage/actor.ts';
 import type { Exact, RunCode } from './runs.ts';
 
-/** What main.js gives us in window.D, and scene.ts in Node. */
+/** What test-hooks.ts gives us in window.D, and scene.ts in Node. */
 export interface CrowdParts {
     promenade: Promenade;
     park: Park;

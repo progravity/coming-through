@@ -1,5 +1,5 @@
-// One object on its own, for the Places view.
-import { Box3, type Group, Mesh } from 'three';
+// One object on its own, for the Places lab.
+import { Box3, type Group } from 'three';
 import { rng } from '../shared/seeded-random.ts';
 import type { Cart } from './carts/cart.ts';
 import { COLLECTIONS } from './catalog.ts';
@@ -8,6 +8,7 @@ import type { ParkMaterials } from './materials.ts';
 import { makeMovingCopies } from './moving-copies.ts';
 import type { ParkObject } from './park-object.ts';
 import { ShapeKit } from './shape-kit.ts';
+import { makeSpinner } from './spinner.ts';
 
 export interface Showcase {
     group: Group;
@@ -59,10 +60,4 @@ export function makeShowcase(name: string, seed: number, { near, studioShadow }:
         box.max.y = height;
     }
     return { group, box, triangles, move: (time) => moves.forEach((move) => move(time)) };
-}
-
-export function makeSpinner(spinner: NonNullable<Cart['spinner']>, material: ParkMaterials['near']): Mesh {
-    const kit = new ShapeKit();
-    spinner.build(kit);
-    return new Mesh(kit.toGeometry(), material);
 }

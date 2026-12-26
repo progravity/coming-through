@@ -6,7 +6,7 @@ import { makeWalker, type Walker } from '../people/movement/walker.ts';
 import type { Person } from '../people/person.ts';
 import type { Random } from '../shared/seeded-random.ts';
 
-/** People in the crowd have detail levels. Those in the demo's other views are always drawn in full. */
+/** People in the crowd have detail levels. Those in the People and Places labs are always drawn in full. */
 export type ActorBody = Person & Partial<Levels>;
 
 export interface Actor extends Walker {

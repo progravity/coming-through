@@ -30,7 +30,7 @@ export interface TilePainter {
 
 /** The park being recorded, whichever version of it that is. */
 export interface ParkCode {
-    /** Everything the Places view lists, in order. */
+    /** Everything the Places lab lists, in order. */
     objects: { list: string; key: string; name: string }[];
     tiles: TilePainter[];
     shape(key: string, random: Random, simple: boolean): BufferGeometry;

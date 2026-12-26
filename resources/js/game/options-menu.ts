@@ -4,6 +4,7 @@
 import { CHOICES, PRESETS, fitSharpness, sharpnessChoices } from './options.ts';
 import type { GameOptions, OptionKey, Picks, Preset } from './options.ts';
 import { describeRun, linkToRun, type Run } from './run.ts';
+import { element } from './shared/element.ts';
 
 const LABELS: Record<OptionKey, string> = { shadows: 'Shadows', sharpness: 'Sharpness', people: 'People detail', scenery: 'Scenery', surface: 'Surface detail', outlines: 'Outlines' };
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h7M18 7h3M3 17h3M14 17h7"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg>';
@@ -13,12 +14,6 @@ const times = (ratio: number) => `${Math.round(ratio * 100) / 100}×`;
 
 type Choice = { value: string; label: string };
 type Group = { root: HTMLElement; show: (value: string) => void };
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]): HTMLElementTagNameMap[K] {
-    const made = Object.assign(document.createElement(tag), props);
-    made.append(...children);
-    return made;
-}
 
 /** A row of buttons where one is chosen. They are radio buttons underneath, so keys and screen readers work as usual. */
 function choiceGroup(name: string, label: string, choices: Choice[], pick: (value: string) => void): Group {

@@ -28,7 +28,7 @@ export function chooseRun(search: URLSearchParams, smallScreen: boolean): Run {
     return { seed, name: String(seed), people: people ?? usualPeople(smallScreen) };
 }
 
-export const usualPeople = (smallScreen: boolean): number => (smallScreen ? PEOPLE.small : PEOPLE.usual);
+const usualPeople = (smallScreen: boolean): number => (smallScreen ? PEOPLE.small : PEOPLE.usual);
 
 /** What to call a run in the menu. */
 export const describeRun = ({ name, people }: Run): string => (people === PEOPLE.usual ? `Seed ${name}` : `Seed ${name}, ${people} people`);

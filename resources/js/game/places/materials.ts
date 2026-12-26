@@ -10,7 +10,7 @@ export interface ParkMaterials {
     far: MeshToonMaterial;
     /** Shadows on the path and grass. */
     shadow: MeshBasicMaterial;
-    /** Shadows on the plain floor of the Places view. */
+    /** Shadows on the plain floor of the Places lab. */
     studioShadow: MeshBasicMaterial;
     ground: MeshToonMaterial;
 }

@@ -6,6 +6,7 @@ import type { makeMovingCopies } from '../../../resources/js/game/places/moving-
 import type { Park } from '../../../resources/js/game/places/park/park.ts';
 import type { PlacedObject } from '../../../resources/js/game/places/park/site.ts';
 import type { ShapeKit } from '../../../resources/js/game/places/shape-kit.ts';
+import type { makeShowcase } from '../../../resources/js/game/places/showcase.ts';
 import type { TILES } from '../../../resources/js/game/places/tiles/tiles.ts';
 import type { ParkCode } from './record.ts';
 
@@ -15,9 +16,10 @@ interface PlacesCode {
     TILES: typeof TILES;
     ShapeKit: typeof ShapeKit;
     makeMovingCopies: typeof makeMovingCopies;
+    makeShowcase: typeof makeShowcase;
 }
 
-export function parkCode({ park, COLLECTIONS: collections, TILES: tiles, ShapeKit: Kit, makeMovingCopies: makeCopies }: PlacesCode): ParkCode {
+export function parkCode({ park, COLLECTIONS: collections, TILES: tiles, ShapeKit: Kit, makeMovingCopies: makeCopies, makeShowcase: showOff }: PlacesCode): ParkCode {
     const objects = Object.assign({}, ...collections.map((collection) => collection.objects)) as (typeof collections)[number]['objects'];
     const placed: PlacedObject[] = [];
     const { walkable } = park;
@@ -41,7 +43,7 @@ export function parkCode({ park, COLLECTIONS: collections, TILES: tiles, ShapeKi
             };
         }),
         showcase(key, seed) {
-            const { group, box, triangles, move } = park.showcase(key, seed);
+            const { group, box, triangles, move } = showOff(key, seed, park.prepare());
             return { group, box, triangles, tick: move };
         },
         build: (tell) => park.build(tell, (object) => placed.push(object)),

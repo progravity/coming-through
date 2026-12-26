@@ -19,6 +19,7 @@ import { Figure, PlayerFigure } from './stage/figure.ts';
 import { PlayerCamera } from './stage/player-camera.ts';
 import type { Stage } from './stage/stage.ts';
 
+/** The parts of world.ts it needs. */
 export interface PromenadeParts {
     stage: Stage;
     cast: Cast;

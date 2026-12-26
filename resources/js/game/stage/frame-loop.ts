@@ -1,7 +1,7 @@
 // The main loop's timing. It only says how long each frame took: the crowd and the player turn that into the fixed steps of
 // core/time.ts.
 
-/** The longest moment the demo's other views move on by, in seconds. After a longer wait, such as another browser tab, time simply stands still. */
+/** The longest moment the People and Places labs move on by, in seconds. After a longer wait, such as another browser tab, time simply stands still. */
 const LONGEST_MOMENT = 0.05;
 /** The frame rate is worked out this often, in seconds of moments. Frames this long don't count: the page was hidden. */
 const RATE_EVERY = 0.6;

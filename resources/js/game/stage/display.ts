@@ -29,9 +29,4 @@ export class PlayDisplay {
     hideHint(): void {
         this.hint.hidden = true;
     }
-
-    hide(): void {
-        this.tally.hidden = true;
-        this.hideHint();
-    }
 }

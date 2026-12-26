@@ -11,7 +11,7 @@ export type GestureName = 'hips' | 'pocket' | 'phone' | 'tap' | 'photo' | 'strap
     | 'whatup' | 'rub' | 'palm' | 'talk';
 
 interface Hand {
-    /** What the Wardrobe calls it, for the ones it offers. */
+    /** What the People lab calls it, for the ones it offers. */
     name?: string;
     /** Which way the palm faces and the elbow goes. `side` is 1 for the left arm: +x is to the person's left. */
     palm(side: SideSign): Vec3;

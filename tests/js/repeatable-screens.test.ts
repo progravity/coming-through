@@ -1,4 +1,4 @@
-// The same seed and the same input give the same run on every size of screen, with the demo's Savings off, and with the camera
+// The same seed and the same input give the same run on every size of screen, with the Crowd lab's Savings off, and with the camera
 // looking elsewhere.
 import assert from 'node:assert/strict';
 import test from 'node:test';

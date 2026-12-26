@@ -1,0 +1,10 @@
+/* What the game and the labs share: colors, font, and the stage they are drawn on. It began as the styles of the Crowd Cast demo, docs/reference/crowd-cast/src/page.html. */
+:root{color-scheme:light;--ink:#1d2f3d;--soft:#52646f;--paper:#fffdf7;--hot:#e8503a;--line:#dfe3dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#79c7c1;color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#busy{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 18px;font-weight:700;z-index:4;white-space:nowrap}

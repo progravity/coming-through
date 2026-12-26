@@ -16,8 +16,6 @@ export interface GraphicsParts {
     stage: Stage;
     screen: Screen;
     cast: Cast;
-    /** The demo has a button of its own for outlines. */
-    choosesOutlines: boolean;
     /** Paints at once, for scripted checks. */
     paintsAtOnce: boolean;
 }
@@ -47,14 +45,12 @@ export class Graphics {
     }
 
     private apply(): void {
-        const { cast, choosesOutlines, paintsAtOnce, park, screen, stage: { sun } } = this.parts;
+        const { cast, paintsAtOnce, park, screen, stage: { sun } } = this.parts;
         const { sharpness: before } = this.look;
         const { look } = this.options;
         this.look = look;
         cast.detail.look = look;
-        if (choosesOutlines) {
-            cast.detail.outlines = look.outlines;
-        }
+        cast.detail.outlines = look.outlines;
         park.setScenery(look.scenery === 'reduced');
         park.setShadows(look.shadows !== 'off');
         if (look.sharpness !== before) {

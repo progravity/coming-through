@@ -18,7 +18,7 @@ const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 /** Tabs working at once. Each does its share of the routines. */
 const TABS = 4;
 
-/** Run in the page, where main.js gives us its movement as D.moves. */
+/** Run in the page, where test-hooks.ts gives us its movement as D.moves. */
 function doRoutine(routine) {
     return perform(routine, window.D.moves, { ...window.D, digest });
 }
@@ -34,7 +34,7 @@ const jobs = [
 
 const chrome = await openChrome();
 try {
-    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openDemo(site, helpers)));
+    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openGame(site, helpers)));
     const prints = new Array(jobs.length);
     let next = 0;
     await Promise.all(tabs.map(async (run) => {

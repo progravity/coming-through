@@ -7,7 +7,7 @@ import { type Levels, makeLevels } from '../levels.ts';
 import { makeParkMaterials, type ParkMaterials } from '../materials.ts';
 import { makeMovingCopies } from '../moving-copies.ts';
 import { ShapeKit } from '../shape-kit.ts';
-import { makeShowcase, makeSpinner, type Showcase } from '../showcase.ts';
+import { makeSpinner } from '../spinner.ts';
 import { type NewCanvas, TileTexture } from '../tiles/tile-texture.ts';
 import { makeGround, makeHills, makeSky } from './backdrop.ts';
 import { FAR_RIDES, NEAR_RIDES, type RideSpot } from './layout.ts';
@@ -84,6 +84,9 @@ export class Park {
     private movers: Mover[] = [];
     /** Set once everything is built. */
     private backdrop: Backdrop | null = null;
+    /** Building it, or having built it. */
+    private building: Promise<void> | null = null;
+    private tell: (message: string) => void = () => {};
     private shadows = true;
     private reduced = false;
     /** With reduced scenery, the time that rides stopped at. */
@@ -95,8 +98,8 @@ export class Park {
         this.tiles = new TileTexture(studio.newCanvas, tileSize);
     }
 
-    /** Paints the tiles the first time anything is drawn. */
-    private prepare(): ParkMaterials {
+    /** What everything is drawn with. Paints the tiles the first time. */
+    prepare(): ParkMaterials {
         if (!this.materials) {
             this.tiles.paint();
             this.materials = makeParkMaterials(this.tiles, this.studio.ramp, this.studio.seeThrough);
@@ -105,12 +108,20 @@ export class Park {
         return this.materials;
     }
 
-    /** Builds the park, if it hasn't been. `tell` is given messages for the player, and an empty one at the end. */
-    async build(tell: (message: string) => void, onPlaced?: (object: PlacedObject) => void): Promise<void> {
-        if (this.backdrop) { return; }
+    /**
+     * Builds the park once, however often it's asked for, and even if it's asked again before it's finished. `tell` is given
+     * messages for the player, and an empty one at the end. Whoever asked last gets them.
+     */
+    build(tell: (message: string) => void, onPlaced?: (object: PlacedObject) => void): Promise<void> {
+        this.tell = tell;
+        this.building ??= this.buildAll(onPlaced);
+        return this.building;
+    }
+
+    private async buildAll(onPlaced?: (object: PlacedObject) => void): Promise<void> {
         const materials = this.prepare();
         const say = (message: string) => {
-            tell(message);
+            this.tell(message);
             return pause();
         };
         const site = new Site(this.walkable, onPlaced);
@@ -134,12 +145,7 @@ export class Park {
         this.group.add(ground, ...hills, sky);
         this.backdrop = { ground, hills, sky };
         this.applyScenery();
-        tell('');
-    }
-
-    /** One object on its own, for the Places view. */
-    showcase(name: string, seed: number): Showcase {
-        return makeShowcase(name, seed, this.prepare());
+        this.tell('');
     }
 
     /** Moves everything on to a time in seconds, with the crowd's middle at `middle` along z. */

@@ -18,7 +18,7 @@ import { Stage } from '../../../resources/js/game/stage/stage.ts';
 import { recordingCanvas } from '../people/recording-canvas.ts';
 import type { CrowdParts } from './code.ts';
 
-/** What main.js starts with: this many bodies in the crowd, and its player. */
+/** What dress-crowd.ts makes: this many bodies in the crowd, and its player. */
 const BODIES = 36;
 const PLAYER_SEED = 23;
 
@@ -66,7 +66,7 @@ export interface Scene extends CrowdParts {
     stage: Stage;
 }
 
-/** The game as main.js puts it together, in a window of 1280 by 800 or another size. Everyone is dressed from one seed. */
+/** The game as main.ts puts it together, in a window of 1280 by 800 or another size. Everyone is dressed from one seed. */
 export async function makeScene({ seed = 1, width = 1280, height = 800 } = {}): Promise<Scene> {
     const seeThrough = { value: new Vector4() };
     const viewport = { clientWidth: width, clientHeight: height };

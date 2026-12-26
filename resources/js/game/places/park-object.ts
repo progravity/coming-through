@@ -4,13 +4,13 @@ import type { Random } from '../shared/seeded-random.ts';
 import type { ShapeKit } from './shape-kit.ts';
 
 export interface ParkObject {
-    /** What the Places view calls it. */
+    /** What the Places lab calls it. */
     name: string;
     /** Makes its shape. Objects that vary draw what they need from `random`. */
     build(kit: ShapeKit, random: Random): void;
     /** The pieces that move by themselves. */
     moving?: MovingPart[];
-    /** How far from the middle, and how high, its moving pieces reach, so that the Places view can fit them in. */
+    /** How far from the middle, and how high, its moving pieces reach, so that the Places lab can fit them in. */
     reach?: { radius?: number; height?: number };
 }
 

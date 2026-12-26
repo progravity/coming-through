@@ -6,7 +6,7 @@ import { problems } from '../../scripts/check-determinism.mjs';
 const count = (name: string, code: string): number => problems(name, code).length;
 
 test('Math.random is refused everywhere but in the seeded random numbers', () => {
-    assert.equal(count('main.js', 'const x = Math.random();'), 1);
+    assert.equal(count('main.ts', 'const x = Math.random();'), 1);
     assert.equal(count('core/rng.ts', 'const x = Math.random();'), 0);
 });
 

@@ -16,16 +16,15 @@ const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 /** Tabs working at once. Each does its share of the runs. */
 const TABS = 4;
 
-/** Run in the page, where main.js gives us the crowd and the player in D. */
-async function doRun(run) {
-    if (window.D.state.view !== 'crowd') { await window.D.show('crowd'); }
+/** Run in the page, where test-hooks.ts gives us the crowd and the player in D. */
+function doRun(run) {
     return record(run, runCode(window.D));
 }
 const helpers = [recordRun, longWalk, alongTheEdges, bumpEveryWay, comeAndGo, runCode, doRun];
 
 const chrome = await openChrome();
 try {
-    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openDemo(site, helpers)));
+    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openGame(site, helpers)));
     const recordings = {};
     // the slowest first
     const waiting = RUNS.toSorted((a, b) => b.count - a.count);

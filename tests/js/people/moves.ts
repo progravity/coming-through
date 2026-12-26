@@ -11,7 +11,7 @@ import type { Moves } from './routines.ts';
 
 const inkMaterial = new MeshBasicMaterial();
 
-/** Where a foot is and is going. main.js gives the browser's recordings the same numbers in the same order. */
+/** Where a foot is and is going. test-hooks.ts gives the browser's recordings the same numbers in the same order. */
 const footNow = ({ planted, plant, yaw, base, pitch, toe, air, airHeight, airYaw, aim }: Foot): number[] => [
     planted ? 1 : 0, plant.x, plant.z, yaw, base, pitch, toe,
     ...(planted ? [0, 0, 0, 0, 0, 0] : [air.x, airHeight, air.z, airYaw, aim.x, aim.z]),

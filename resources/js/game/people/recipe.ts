@@ -100,7 +100,7 @@ const EYE_COLORS = ['#5a3820', '#7a4e26', '#3f7ba8', '#4d8a5a', '#6d7a83', '#3a2
 const BROWN_EYES = ['#5a3820', '#3a2a22', '#7a4e26'];
 export const DENIMS = ['#3c5f93', '#2c4468', '#6f97c4', '#2b2f3a'];
 
-/** The hairstyles the Wardrobe offers. */
+/** The hairstyles the People lab offers. */
 export const HAIR_M: HairName[] = ['buzz', 'crop', 'quiff', 'sidepart', 'messy', 'curls', 'bald'];
 export const HAIR_F: HairName[] = ['pixie', 'bob', 'long', 'wavy', 'ponytail', 'bun', 'afro', 'curls'];
 

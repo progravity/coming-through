@@ -23,19 +23,13 @@ export interface ControlParts {
     paused(): boolean;
     /** Someone has begun to walk, so they know how. */
     started(): void;
-    /** What Escape does, if anything. */
-    escape: (() => void) | null;
 }
 
-export function addControls({ surface, stick, input, view, playing, paused, started, escape }: ControlParts): void {
+export function addControls({ surface, stick, input, view, playing, paused, started }: ControlParts): void {
     const thumbMark = stick.firstElementChild as HTMLElement;
 
     addEventListener('keydown', (event) => {
         if (!playing() || paused()) { return; }
-        if (event.code === 'Escape' && escape) {
-            escape();
-            return;
-        }
         if (!isKnownKey(event.code)) { return; }
         input.keys.add(event.code);
         if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); }

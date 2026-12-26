@@ -1,4 +1,4 @@
-// Everyone on stage, whichever view they're in: putting them there, moving their bodies on and drawing what goes with them.
+// Everyone on stage, in the game or a lab: putting them there, moving their bodies on and drawing what goes with them.
 import type { Material } from 'three';
 import { posePerson } from '../people/movement/pose.ts';
 import { catchUp, runUp } from '../people/movement/run-up.ts';
@@ -84,7 +84,7 @@ export class Cast {
         mesh.skeleton.dispose();
     }
 
-    /** Shows everyone where they've moved to. `onPath` is for the crowd, and null for the demo's other views. */
+    /** Shows everyone where they've moved to. `onPath` is for the crowd, and null in the People and Places labs. */
     show(dt: number, onPath: OnPath | null): void {
         this.detail.choose(this.actors, onPath);
         for (const actor of this.actors) { this.moveBody(actor, dt); }

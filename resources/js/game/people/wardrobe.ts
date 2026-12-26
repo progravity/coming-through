@@ -74,7 +74,7 @@ interface Named {
 /** Nothing worn there is 'none', which is null here. */
 type Optional<Name extends string, Item> = Record<'none', null> & Record<Name, Item>;
 
-// The Wardrobe lists these in this order.
+// The People lab lists these in this order.
 export const TOPS: Record<TopName, Upper> = {
     tee: { name: 'T-shirt', ease: 0.013, fall: 0.28, hem: 0.875, sleeve: 0.19, wide: 0.015, neck: 'crew' },
     vneck: { name: 'V-neck tee', ease: 0.009, fall: 0.5, hem: 0.89, sleeve: 0.15, wide: 0.01, neck: 'v' },

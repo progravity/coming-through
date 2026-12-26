@@ -19,7 +19,7 @@ const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 /** Tabs working at once. Each builds its share of the people. */
 const TABS = 4;
 
-/** Runs in the page. Builds one person the way the Wardrobe does, close up, and the way the crowd does. */
+/** Runs in the page. Builds one person the way the People lab does, close up, and the way the crowd does. */
 async function fingerprintPerson(member) {
     const { D } = window;
     const recipe = castRecipe(member, D);
@@ -52,7 +52,7 @@ async function fingerprintPerson(member) {
 const helpers = [castRecipe, digest, recipePrint, geometryPrint, skeletonPrint, fingerprintPerson];
 const chrome = await openChrome();
 try {
-    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openDemo(site, helpers)));
+    const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openGame(site, helpers)));
     const prints = new Array(CAST.length);
     let next = 0;
     await Promise.all(tabs.map(async (run) => {

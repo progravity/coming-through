@@ -1,4 +1,4 @@
-// Everything there is in the park. To add something, write its file and list it here; the Places view then shows it. To put it in
+// Everything there is in the park. To add something, write its file and list it here; the Places lab then shows it. To put it in
 // the park, add it to layout.ts.
 import type { Building } from './buildings/building.ts';
 import { burger } from './buildings/burger.ts';
@@ -98,12 +98,12 @@ export type PlantName = keyof typeof PLANTS;
 /** Fixtures that stand along the edge of the path. */
 export type EdgeFixtureName = { [Name in FixtureName]: (typeof FIXTURES)[Name] extends EdgeFixture ? Name : never }[FixtureName];
 
-/** What the Places view lists, in order. Every key is different, so one is enough to find an object. */
+/** What the Places lab lists, in order, in the groups of docs/specs/places.md. Every key is different, so one is enough to find an object. */
 export const COLLECTIONS: { title: string; objects: Record<string, ParkObject> }[] = [
     {
-        title: 'On the path',
+        title: 'Fixtures',
         objects: { ...FIXTURES, ...Object.fromEntries(Object.entries(CARTS).map(([name, cart]) => [`cart-${name}`, cart])) },
     },
-    { title: 'Beside the path', objects: BUILDINGS },
-    { title: 'In the background', objects: { ...RIDES, ...PLANTS } },
+    { title: 'Buildings', objects: BUILDINGS },
+    { title: 'Scenery', objects: { ...RIDES, ...PLANTS } },
 ];

@@ -17,7 +17,7 @@ const FILE = new URL('./places-fingerprints.json', import.meta.url);
 const record = process.argv.includes('--record');
 const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 
-/** Run in the page, where main.js gives us the park's code as D.places. */
+/** Run in the page, where test-hooks.ts gives us the park's code as D.places. */
 async function objectsInPage() {
     const { places, rng } = window.D;
     const code = parkCode(places);
@@ -34,7 +34,7 @@ const helpers = [parkCode, digest, shapePrint, materialPrint, scenePrint, object
 
 const chrome = await openChrome();
 try {
-    const tabs = await Promise.all([chrome.openDemo(site, helpers), chrome.openDemo(site, helpers)]);
+    const tabs = await Promise.all([chrome.openGame(site, helpers), chrome.openGame(site, helpers)]);
     const [objects, park] = await Promise.all([tabs[0]('objectsInPage()'), tabs[1]('parkInPage()')]);
     const prints = { ...objects, ...park };
     const madeWith = await chrome.describe(tabs[0]);

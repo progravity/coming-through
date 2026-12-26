@@ -23,7 +23,7 @@ const { abs } = Math;
 export class Crowd {
     people: CrowdPerson[] = [];
     parties: Party[] = [];
-    /** Whether anyone goes anywhere. The demo's Walk button stops them. */
+    /** Whether anyone goes anywhere. The Crowd lab's Walk button stops them. */
     walking = true;
     readonly surroundings = new Surroundings();
     readonly neighbors = new Neighbors(this.surroundings);
