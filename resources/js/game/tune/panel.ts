@@ -3,6 +3,8 @@
 import '../../../css/game/tune.css';
 import type { Promenade } from '../promenade.ts';
 import { isKnownKey } from '../player/input.ts';
+import { stageAt } from '../player/stages.ts';
+import { SPEED } from '../player/tuning.ts';
 import { element } from '../shared/element.ts';
 import { adjust, describeValue, GROUPS, resetAll, type TunedValue, valuesAsText } from './values.ts';
 
@@ -42,6 +44,7 @@ export function addTunePanel({ announcer, player }: Pick<Promenade, 'announcer'>
     const showAll = () => { for (const group of sliders) { for (const { show } of group.sliders) { show(); } } };
 
     const speed = element('b');
+    const stage = element('span');
     const calls = element('b');
     const reset = element('button', { type: 'button', textContent: 'Reset' });
     const copy = element('button', { type: 'button', textContent: 'Copy values' });
@@ -55,7 +58,7 @@ export function addTunePanel({ announcer, player }: Pick<Promenade, 'announcer'>
         text,
         status,
     );
-    const now = element('p', { id: 'tune-now' }, element('span', {}, speed, ' m/s'), element('span', {}, calls, ' close calls'));
+    const now = element('p', { id: 'tune-now' }, element('span', {}, speed, ' m/s ', stage), element('span', {}, calls, ' close calls'));
     const panel = element('section', { id: 'tune-panel' }, now, list);
     const fold = element('button', { id: 'tune-fold', type: 'button', textContent: 'Tune' });
     const root = element('div', { id: 'tune' }, fold, panel);
@@ -115,7 +118,9 @@ export function addTunePanel({ announcer, player }: Pick<Promenade, 'announcer'>
     const write = (to: HTMLElement, what: string) => { if (to.textContent !== what) { to.textContent = what; } };
     const update = () => {
         if (panel.hidden) { return; }
-        write(speed, (player()?.speed ?? 0).toFixed(1));
+        const now = player()?.speed ?? 0;
+        write(speed, now.toFixed(1));
+        write(stage, now < SPEED.still ? 'Standing' : stageAt(now));
         write(calls, String(closeCalls));
     };
     setOpen(!matchMedia(SMALL).matches);

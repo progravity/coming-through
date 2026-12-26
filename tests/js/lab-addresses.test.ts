@@ -14,7 +14,7 @@ test('an address that makes sense stays as it is', () => {
         [PEOPLE_ADDRESS as AddressFormat<never>, [
             'cast=1', 'cast=42', 'view=wardrobe', 'view=wardrobe&person=0', 'view=wardrobe&person=4821&outfit=f77',
             'view=wardrobe&body=plus&hair=bob&top=dress&pattern=dots&top-color=5&bag=waist&doing=point',
-            'view=running&speed=0&from=side', 'view=running&speed=5.5&from=game&type=petite',
+            'view=running&speed=0&from=side', 'view=running&speed=6.5&from=game&type=petite',
         ]],
         [PLACES_ADDRESS as AddressFormat<never>, ['object=bench&colors=0', 'object=cart-popcorn&colors=12', 'object=ferris&colors=999999']],
         [CROWD_ADDRESS as AddressFormat<never>, ['seed=1&people=100', 'seed=pier&people=300&from=above', 'seed=4294967295&people=7']],
@@ -32,7 +32,7 @@ test('the People lab falls back to the first cast, or the player', () => {
 });
 
 test('the running view falls back to the player from the side, at a jog', () => {
-    for (const bad of ['', 'speed=5.6', 'speed=-1', 'speed=fast', 'speed=3.25', 'speed=9', 'from=below', 'from=__proto__', 'type=giant', 'type=constructor']) {
+    for (const bad of ['', 'speed=6.6', 'speed=-1', 'speed=fast', 'speed=3.25', 'speed=9', 'from=below', 'from=__proto__', 'type=giant', 'type=constructor']) {
         assert.equal(tidied(PEOPLE_ADDRESS, `view=running&${bad}`), 'view=running&speed=4&from=side', bad);
     }
 });

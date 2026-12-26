@@ -3,6 +3,7 @@ import { Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { BODY_TYPES } from '../people/body-types.ts';
 import { rollPlayer } from '../dress-crowd.ts';
 import { type Recipe, rollPerson } from '../people/recipe.ts';
+import { speedAfter, stageAt } from '../player/stages.ts';
 import { FOLLOW, SPEED } from '../player/tuning.ts';
 import { findElement } from '../shared/element.ts';
 import { clamp } from '../shared/math.ts';
@@ -31,8 +32,9 @@ const FROM: Record<SideSeen, { name: string; x: number; z: number }> = {
 
 /** How fast they come to the slider's speed, in meters a second each second. */
 const KEEPS_UP = 3;
-/** Building up to full speed, holding it and slowing down again, in seconds. */
-const BUILD_UP = { rises: 6, holds: 3, falls: 4 };
+/** Building up speed: they stand for a moment, go as in the game, hold full speed and slow down again, in seconds. */
+const BUILD_UP = { stands: 0.7, holds: 3, falls: 4 };
+type BuildUp = 'stops' | 'builds' | 'holds' | 'falls';
 /** How long Next frame goes on for, in seconds. */
 const ONE_FRAME = 1 / 60;
 const RATES = [{ name: 'Full speed', rate: 1 }, { name: 'Half', rate: 0.5 }, { name: 'Quarter', rate: 0.25 }];
@@ -52,8 +54,9 @@ export class RunningView {
     private shown: RunningShown;
     private paused = false;
     private frames = 0;
-    /** Seconds since they began to build up speed, or null. */
-    private building: number | null = null;
+    /** What they're doing as they build up speed, or null, and for how many seconds they've stood or held it. */
+    private building: BuildUp | null = null;
+    private heldFor = 0;
     /** How fast time went by in the other views, to go back to, or null while they're shown. */
     private rateElsewhere: number | null = null;
     /** How far the game's camera has pulled back. */
@@ -68,7 +71,8 @@ export class RunningView {
         this.slider.addEventListener('input', () => this.setSpeed(Number(this.slider.value)));
         this.slider.addEventListener('change', () => this.go({ ...this.shown, speed: Number(this.slider.value) }));
         findElement('build-up').addEventListener('click', () => {
-            this.building = 0;
+            this.building = 'stops';
+            this.heldFor = 0;
             this.pause(false);
         });
         findElement('pause').addEventListener('click', () => this.pause(!this.paused));
@@ -126,14 +130,32 @@ export class RunningView {
 
     move(actor: Actor, dt: number): void {
         if (this.building !== null) {
-            const { rises, holds, falls } = BUILD_UP;
-            this.building += dt;
-            const share = min(this.building / rises, 1, (rises + holds + falls - this.building) / falls);
-            actor.v = RUN_SPEEDS.most * max(0, share);
-            if (share <= 0) { this.setSpeed(0); }
+            this.buildUp(actor, dt);
             this.slider.value = String(actor.v);
         } else {
             actor.v += clamp(this.shown.speed - actor.v, -KEEPS_UP * dt, KEEPS_UP * dt);
+        }
+    }
+
+    private buildUp(actor: Actor, dt: number): void {
+        const { falls, holds, stands } = BUILD_UP;
+        const { most } = RUN_SPEEDS;
+        if (this.building === 'stops') {
+            actor.v = max(0, actor.v - SPEED.slowDown * dt);
+            if (actor.v === 0) { this.heldFor += dt; }
+            if (this.heldFor > stands) { this.building = 'builds'; }
+        } else if (this.building === 'builds') {
+            actor.v = actor.v < SPEED.starting ? min(SPEED.starting, actor.v + SPEED.speedUp * dt) : speedAfter(actor.v, dt);
+            if (actor.v === most) {
+                this.building = 'holds';
+                this.heldFor = 0;
+            }
+        } else if (this.building === 'holds') {
+            this.heldFor += dt;
+            if (this.heldFor > holds) { this.building = 'falls'; }
+        } else {
+            actor.v = max(0, actor.v - most / falls * dt);
+            if (actor.v === 0) { this.setSpeed(0); }
         }
     }
 
@@ -148,7 +170,7 @@ export class RunningView {
             this.back = back;
             controls.update();
         }
-        findElement('speed-now').textContent = `${v.toFixed(1)} m/s`;
+        findElement('speed-now').textContent = `${v.toFixed(1)} m/s${motion && !motion.standing ? `, ${stageAt(v).toLowerCase()}` : ''}`;
     }
 
     describe({ motion }: Actor): string {

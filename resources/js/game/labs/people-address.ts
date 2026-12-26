@@ -1,5 +1,6 @@
 // The People lab's address: a cast of every body type, as ?cast=2, someone in the Wardrobe, as ?view=wardrobe&person=4821&hat=cap, or
 // someone running, as ?view=running&speed=4.2&from=back&type=petite.
+import { SPEED } from '../player/tuning.ts';
 import { BODY_TYPES, type BodyTypeName } from '../people/body-types.ts';
 import { type AddressFormat, readNumber } from './address.ts';
 import { dress, type Picks, PLAYER, ROW_NAMES, type Sex, type Someone } from './someone.ts';
@@ -21,7 +22,7 @@ export type PeopleShown = { view: 'types'; cast: number } | { view: 'wardrobe'; 
 
 export const TYPES = Object.keys(BODY_TYPES) as BodyTypeName[];
 /** The speeds the running view goes up to, and starts at. */
-export const RUN_SPEEDS = { most: 5.5, otherwise: 4 };
+export const RUN_SPEEDS = { most: SPEED.top, otherwise: 4 };
 
 /** Seeds for people and outfits are below this. */
 export const SEEDS = 1_000_000;
