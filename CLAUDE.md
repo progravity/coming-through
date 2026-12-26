@@ -49,8 +49,8 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   has its own name, such as `&hat=cap`.
 - `/lab/people?view=running&speed=4.2&from=back&type=petite` shows someone walking or running on the spot, with marks on the ground
   going by underneath: 0 to 5.5 m/s, from the `side`, `back`, `front` or `game` camera, and the player without a `type`.
-  "Build up speed" goes from standing to full speed and back. **Only this view runs so far:** in the game the player still
-  walks at every speed, until `runs` is set on them.
+  "Build up speed" goes from standing to full speed and back. The player runs in the game through the same code, but turns, stops,
+  bumps and walls only happen there: look at those in the game, with `?test=1`.
 - `/lab/places?object=cart-popcorn&colors=4` shows one object, with a person beside it.
 - `/lab/crowd?seed=pier&people=200&from=above` shows the crowd of `/play?seed=pier&people=200`, without the player. It has the benchmark.
 
@@ -114,8 +114,8 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   view, led like the crowd, the player and the People lab. What was recorded from the demo's own code
   is where every bone and both feet are, and how many random numbers had been used. The same rule applies:
   find out why, don't record again. They cover moving a person. What the crowd and the player do is next in this list.
-  - The `player` and `runner` routines were recorded from this code, not the demo's. Theirs change when the player's own walk or run
-    is meant to change. Everyone else's don't.
+  - The `player` and `runner` routines were recorded from this code, not the demo's, and both run. Theirs change when the player's own
+    walk or run is meant to change. Everyone else's don't.
   - `npm test` checks them against `tests/js/people/movement.arm64.json` or `movement.x64.json`.
   - `node scripts/movement-fingerprints.mjs` checks them in headless Chrome, in about 10 seconds, against
     `scripts/movement-fingerprints.json`. Run it, with the site running, after any change to
@@ -137,9 +137,13 @@ Outlines and Savings, and the running view's pause and slow motion, aren't in th
   and arms, for every body type. It also checks that planted feet stay put, nobody lands on the toes, and nothing jumps at any speed or while
   changing between walking and running. `tests/js/people/mover.ts` moves someone for such tests, and `stride.ts` measures them.
   Numbers can't say whether it looks right: look in the running view too, from the side and a frame at a time.
+- **How the player's legs answer the handling is measured** in `player-legs.test.ts` (setting off, turning, weaving, stopping, a thumb
+  held partway, other top speeds) and `player-legs-meeting.test.ts` (bumps, being held up, railings, in the whole game). For several
+  moments of a stride they check that nothing jumps, legs don't cross, planted feet don't slide or twist, and hips don't sink.
+  `tests/js/people/watch.ts` does the measuring, and `played.ts` is the player with their body on open ground.
 - **How the player answers is measured** in `handling.test.ts`: how soon they start, stop and turn, and that they slide, stop and
   never pass through anything at top speed. `momentum.test.ts` has the rules of momentum and close calls, `announcer.test.ts` how
-  they're announced, and `quick-turns.test.ts` where the feet go in quick turns. `tests/js/crowd/walk.ts` is the player on
+  they're announced, and `quick-turns.test.ts` where the feet go in quick turns at a walk. `tests/js/crowd/walk.ts` is the player on
   ground made up for a test.
 - **The park must keep coming out exactly the same** too. What was recorded from the demo's own code is every
   object's shape, colors and moving parts, every tile, where everything stands, where people can go, and what
@@ -245,8 +249,12 @@ The app is the Livewire starter kit, plus:
     (where feet land), `weight.ts` (balance and hips), `leg-pose.ts`, `trunk.ts`, `arms.ts` and
     `head-pose.ts`. `run-up.ts` makes up for time out of view.
   - `running.ts` is the run, a motion of its own: every number, by speed, and how a leg swings through. Someone with `runs` breaks into it at
-    3 m/s and walks again below 2.6. The files above mix it with the walk by `motion.now.running`, from 0 to 1. At 0 nothing of it
-    may be used, because the crowd's walk has to stay exactly as it is.
+    2.2 m/s and walks again below 1.9, or sets off at a run when `vTo`, the speed they mean to get to, is more than that. The files above
+    mix it with the walk by `motion.now.running`, from 0 to 1. Without `runs` nothing of it may be used, because the crowd's walk has to
+    stay exactly as it is.
+  - `running-feet.ts` is where a runner's feet go. In the air they go with the body, so they land where it's going. On the ground they stay
+    put, and let go early rather than twist or drag. `swerving.ts` leans a runner into turns, back to brake and forward to drive off.
+    The body goes where the handling says, and the legs go by the speed really made: neither ever changes the handling.
   - `gestures.ts` says where hands go for each gesture, `body-guide.ts` finds that on one person's body and
     clothes, and `gesturing.ts` puts it on the arms. `activities.ts` is what people do when they stop, and
     their habits.
