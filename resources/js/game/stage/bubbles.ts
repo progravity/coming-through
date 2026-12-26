@@ -12,21 +12,25 @@ const MOST = 10;
 /** Older than any bubble gets. */
 const GONE = 99;
 /** The size of the picture a line is painted on. */
-const PICTURE = { width: 384, height: 160 };
+const PICTURE = { width: 512, height: 160 };
+/** The room around the letters. */
+const AROUND = 56;
 /** A bubble pops in, a little too large at first, and shrinks away. Each is how much a second. */
 const POP = { in: 9, extra: 0.18, settle: 6, out: 7 };
 /** Bubbles are this large up to this distance away. They grow with it after that, but not for ever, so they can still be read. */
-const SIZE = { scale: 0.78, distance: 5, smallest: 0.75, largest: 2 };
+const SIZE = { scale: 1.04, distance: 5, smallest: 0.75, largest: 2 };
 /** How far above the head they are, and how fast they rise. */
 const ABOVE = 0.34;
 const RISE = 0.04;
-/** The share of the picture a bubble covers, for keeping two apart. */
-const COVERS = { width: 0.47, height: 0.4 };
+/** The share of the picture that most bubbles cover, for keeping two apart. A long line covers more. */
+const COVERS = { width: 0.3525, height: 0.3 };
 
 interface Bubble {
     sprite: Sprite;
     speaker: Actor;
     text: string;
+    /** The share of the picture to each side of its middle that it covers. */
+    covers: number;
     /** Seconds since it appeared, below 0 until it does. */
     age: number;
     distance: number;
@@ -39,13 +43,18 @@ interface Bubble {
     depth: number;
 }
 
+interface Painted {
+    picture: CanvasTexture;
+    covers: number;
+}
+
 export class Bubbles {
     readonly list: Bubble[] = [];
     private readonly scene: Scene;
     private readonly camera: PerspectiveCamera;
     private readonly newCanvas: NewCanvas;
     /** Each line is painted the first time it's said. */
-    private readonly painted = new Map<string, CanvasTexture>();
+    private readonly painted = new Map<string, Painted>();
     private readonly seen = new Vector3();
 
     constructor(scene: Scene, camera: PerspectiveCamera, newCanvas: NewCanvas) {
@@ -56,7 +65,7 @@ export class Bubbles {
 
     /** Someone says something after `delay` seconds, in place of anything they were saying. With too many already, nobody hears it. */
     say(speaker: Actor, text: string, delay: number): void {
-        const picture = this.paint(text);
+        const { picture, covers } = this.paint(text);
         const bubble = this.list.find(({ age }) => age > LIFE) ?? this.add(speaker);
         if (!bubble) { return; }
         for (const other of this.list) {
@@ -64,6 +73,7 @@ export class Bubbles {
         }
         bubble.speaker = speaker;
         bubble.text = text;
+        bubble.covers = covers;
         bubble.age = -delay;
         bubble.sprite.material.map = picture;
         bubble.sprite.material.needsUpdate = true;
@@ -101,7 +111,7 @@ export class Bubbles {
             const { x, y, z } = this.seen.copy(bubble.sprite.position).applyMatrix4(this.camera.matrixWorldInverse);
             bubble.x = x / -z;
             bubble.y = y / -z;
-            bubble.width = bubble.scale * COVERS.width / -z;
+            bubble.width = bubble.scale * bubble.covers / -z;
             bubble.height = bubble.scale * COVERS.height / -z;
             bubble.depth = -z;
         }
@@ -124,39 +134,44 @@ export class Bubbles {
         sprite.renderOrder = 5;
         sprite.center.set(0.5, 0);
         this.scene.add(sprite);
-        const bubble: Bubble = { sprite, speaker, text: '', age: 0, distance: 0, scale: 0, x: 0, y: 0, width: 0, height: 0, depth: 0 };
+        const bubble: Bubble = { sprite, speaker, text: '', covers: 0, age: 0, distance: 0, scale: 0, x: 0, y: 0, width: 0, height: 0, depth: 0 };
         this.list.push(bubble);
         return bubble;
     }
 
-    private paint(text: string): CanvasTexture {
-        let picture = this.painted.get(text);
-        if (!picture) {
-            picture = new CanvasTexture(paintLine(this.newCanvas(PICTURE.width, PICTURE.height), text));
+    private paint(text: string): Painted {
+        let painted = this.painted.get(text);
+        if (!painted) {
+            const canvas = this.newCanvas(PICTURE.width, PICTURE.height);
+            const width = paintLine(canvas, text);
+            const picture = new CanvasTexture(canvas);
             picture.colorSpace = SRGBColorSpace;
-            this.painted.set(text, picture);
+            painted = { picture, covers: max(COVERS.width, width / 2 / PICTURE.width) };
+            this.painted.set(text, painted);
         }
-        return picture;
+        return painted;
     }
 }
 
-function paintLine(canvas: HTMLCanvasElement, text: string): HTMLCanvasElement {
+/** Paints a line in its bubble, and returns how wide that is. */
+function paintLine(canvas: HTMLCanvasElement, text: string): number {
     const context = canvas.getContext('2d')!;
+    const middle = PICTURE.width / 2;
     context.font = '800 54px Figtree, system-ui, sans-serif';
-    const width = min(360, context.measureText(text).width + 56);
+    const width = min(PICTURE.width - 8, context.measureText(text).width + AROUND);
     context.fillStyle = '#fffdf7';
     context.beginPath();
-    context.roundRect((PICTURE.width - width) / 2, 14, width, 98, 34);
+    context.roundRect(middle - width / 2, 14, width, 98, 34);
     context.fill();
     // the tail
     context.beginPath();
-    context.moveTo(172, 106);
-    context.lineTo(192, 148);
-    context.lineTo(216, 106);
+    context.moveTo(middle - 20, 106);
+    context.lineTo(middle, 148);
+    context.lineTo(middle + 24, 106);
     context.fill();
     context.fillStyle = '#1d2f3d';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillText(text, 192, 66, 330);
-    return canvas;
+    context.fillText(text, middle, 66, width - 24);
+    return width;
 }
