@@ -49,6 +49,7 @@ export function addControls({ surface, stick, input, view, playing, paused, star
         stick.style.left = `${x}px`;
         stick.style.top = `${y}px`;
         thumbMark.style.transform = '';
+        stick.dataset.fast = '';
         started();
     };
     const moveThumb = (from: { x: number; y: number }, { clientX, clientY }: PointerEvent) => {

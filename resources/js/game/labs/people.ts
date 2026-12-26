@@ -18,7 +18,7 @@ import { dress, pick, PLAYER, ROW_NAMES, ROWS, type Someone, withOutfit } from '
 /** How wide the camera sees, in degrees, and the farthest it can be moved by hand. */
 const FOV = 28;
 const FARTHEST = 40;
-/** A page narrower than this shows the body types in two rows of five. */
+/** A page narrower than this, unless it's wider than it's high, shows the body types in two rows of five. */
 const NARROW = 760;
 const COLUMN = 0.93;
 const ROW_DEPTHS = [-4.4, 1.6];
@@ -62,7 +62,7 @@ function move(dt: number): void {
     actors.show(dt, null);
 }
 
-const isNarrow = (): boolean => innerWidth < NARROW;
+const isNarrow = (): boolean => innerWidth < NARROW && innerHeight > innerWidth;
 
 function aim(camera: LabCamera, room: Room): void {
     const alone = address.shown.view === 'wardrobe';

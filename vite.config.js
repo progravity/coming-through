@@ -1,14 +1,13 @@
 import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
-import { networkInterfaces } from 'node:os';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import { lanAddress, refuseUnsafeVitePlus } from './scripts/lan.ts';
 
 /**
- * Phone testing over the local network (`composer run dev:lan`). Vite listens on every interface
- * and writes this machine's LAN address into public/hot, so a page served by
- * `php artisan serve --host=0.0.0.0` asks for its scripts somewhere a phone can reach. Set
- * VITE_LAN_HOST to choose the address when the machine has more than one.
+ * Phone testing with a dev server (`composer run dev:lan`). Vite listens on every interface and
+ * writes this machine's LAN address into public/hot, so a page served by
+ * `php artisan serve --host=0.0.0.0` asks for its scripts somewhere a phone can reach.
  *
  * Plain HTTP on purpose: with the site secured in Herd the Laravel plugin would otherwise serve
  * Vite with the coming-through.test certificate, which a phone reaching an IP address rejects.
@@ -18,14 +17,9 @@ function lanServer() {
         return {};
     }
 
-    const host = process.env.VITE_LAN_HOST
-        ?? Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+    refuseUnsafeVitePlus();
 
-    if (!host) {
-        throw new Error('VITE_LAN=1 but no LAN address was found; set VITE_LAN_HOST to this machine\'s IP.');
-    }
-
-    return { host: '0.0.0.0', https: false, hmr: { host } };
+    return { host: '0.0.0.0', https: false, hmr: { host: lanAddress() } };
 }
 
 export default defineConfig({

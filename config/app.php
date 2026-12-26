@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Built Assets
+    |--------------------------------------------------------------------------
+    |
+    | When this is on, pages always use the assets from `npm run build`, even
+    | while a Vite dev server is running or has left public/hot behind. It is
+    | how `composer run phone` serves the built game to a phone.
+    |
+    */
+
+    'use_build' => (bool) env('VITE_USE_BUILD', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

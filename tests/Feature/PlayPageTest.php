@@ -1,5 +1,6 @@
 <?php
 
+use App\Providers\AppServiceProvider;
 use Illuminate\Support\Facades\Vite;
 
 test('the game page is public and carries what the player sees', function () {
@@ -33,4 +34,13 @@ test('the game page loads the game script and stylesheet, and nothing of the lab
         ->assertDontSee('labs', false)
         ->assertDontSee('resources/css/app.css', false)
         ->assertDontSee('flux', false);
+});
+
+test('the built game is served in place of the dev server when only the build should be used', function () {
+    config(['app.use_build' => true]);
+
+    (new AppServiceProvider(app()))->boot();
+
+    expect(Vite::hotFile())->not->toBe(public_path('hot'))
+        ->and(Vite::isRunningHot())->toBeFalse();
 });

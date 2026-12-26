@@ -102,15 +102,28 @@ footer>.line{height:22px}
 #layout:has(.panel:not([hidden])) footer{padding-bottom:0}
 .acts{padding:10px 14px}
 }
-/* A phone on its side: one line above and below the view, which slide sideways if they have to. */
+/* A phone on its side: small controls, on as many lines as they need. The Crowd lab has too many for that, so they go in a column
+   beside the view, which scrolls. */
 @media(max-height:500px){
 #layout{padding:8px 12px;row-gap:6px}
 h1{font-size:20px}
-header,footer{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:14px}
-header>*,footer>*{flex:none}
 .lab nav{width:auto}
-.lab nav a{padding:8px 11px}
-footer>.line{flex:none;width:auto;height:44px;align-items:center}
+.lab nav a{flex:none;padding:8px 11px}
+footer{gap:6px;padding:0}
+.bar button{padding:8px 9px;font-size:14px}
+.go{min-height:48px;padding:0 14px}
+footer>.line{position:fixed;top:8px;right:12px;width:190px;height:52px;align-items:center;justify-content:flex-end}
+#figures{padding:4px 10px;font-size:11px;line-height:14px;white-space:normal}
 .panel{width:min(320px,42vw);margin-left:12px}
 .acts{padding:8px 10px}
+.over-park #layout{grid-template:"top bottom" auto "room bottom" minmax(0,1fr) / minmax(0,1fr) min(300px,42vw)}
+.over-park footer{align-content:flex-start;margin-left:12px;overflow-y:auto;overscroll-behavior:contain;border-radius:14px}
+.over-park footer>*{flex:1 1 auto}
+.over-park .bar button{flex:1}
+.over-park footer>.line{position:static;flex:0 0 100%;width:auto;height:auto;min-height:36px;justify-content:flex-start}
+.over-park .bar input{flex:1;width:60px}
+}
+@media(max-height:500px) and (max-width:760px){
+.lab h1{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.lab nav a{padding:8px 7px;font-size:13px}
 }
