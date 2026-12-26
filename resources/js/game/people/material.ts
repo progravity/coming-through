@@ -1,6 +1,6 @@
 // What people are drawn with: cel shading, a blink, and a way to see through whoever stands between the camera and the player.
 import { BackSide, DoubleSide, MeshBasicMaterial, MeshToonMaterial, type Texture } from 'three';
-import { type SeeThrough, THIN_OUT } from '../shared/see-through.ts';
+import { DROP_PIXELS, IN_FRONT, NEAR_THE_ENDS, type SeeThrough } from '../shared/see-through.ts';
 import { AREAS, EYES, faceX, faceY, SHEET } from './atlas.ts';
 
 const [, blinkTop, blinkWidth, blinkHeight] = AREAS.blink;
@@ -8,10 +8,10 @@ const eyesLeft = (faceX(EYES.left) / SHEET).toFixed(5);
 const eyesBottom = (1 - faceY(EYES.bottom) / SHEET).toFixed(5);
 const blinkBottom = ((SHEET - blinkTop - blinkHeight) / SHEET).toFixed(5);
 
-const START = `uniform float uBlink, uSolid; uniform vec4 uSee;
+const START = `uniform float uBlink, uSolid; uniform vec4 uSee; uniform vec2 uEnds;
 void main() {
   // People can stand between the camera and the player.
-  if (uSee.w > .5 && uSolid < .5) {${THIN_OUT}
+  if (uSee.w > .5 && uSolid < .5) {${IN_FRONT}${NEAR_THE_ENDS}${DROP_PIXELS}
   }`;
 
 const MAP = `
@@ -38,6 +38,7 @@ export function makePersonMaterial(map: Texture, ramp: Texture, seeThrough: SeeT
         material.userData.solid ??= { value: 0 };
         shader.uniforms.uBlink = material.userData.blink;
         shader.uniforms.uSee = seeThrough;
+        shader.uniforms.uEnds = seeThrough.ends;
         shader.uniforms.uSolid = material.userData.solid;
         shader.fragmentShader = shader.fragmentShader
             .replace('void main() {', START)

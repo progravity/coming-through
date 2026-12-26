@@ -5,6 +5,7 @@ import type { Streams } from './core/rng.ts';
 import { SIM_DT, StepClock } from './core/time.ts';
 import { Crowd } from './crowd/crowd.ts';
 import type { Mover } from './crowd/person.ts';
+import { SURROUNDINGS } from './crowd/tuning.ts';
 import type { Park } from './places/park/park.ts';
 import type { PlayerAnnouncements } from './player/announcements.ts';
 import { Input } from './player/input.ts';
@@ -20,6 +21,9 @@ import type { OnPath } from './stage/detail.ts';
 import { Figure, PlayerFigure } from './stage/figure.ts';
 import { PlayerCamera } from './stage/player-camera.ts';
 import type { Stage } from './stage/stage.ts';
+
+/** People this far from the middle of the crowd have faded from view. Nobody nearer is ever moved to the other end. */
+const FADED_BY = SURROUNDINGS.length / 2 - 2;
 
 /** The parts of engine.ts it needs. */
 export interface PromenadeParts {
@@ -47,6 +51,7 @@ export class Promenade {
     private readonly cast: Cast;
     private readonly park: Park;
     private readonly camera: PlayerCamera;
+    private readonly seeThrough: SeeThrough;
     private readonly tools: PlayerTools;
     /** What choosing how to draw everyone goes by. One object throughout, since it's needed on every frame. */
     private readonly onPath: OnPath = { player: null, paused: false };
@@ -61,6 +66,7 @@ export class Promenade {
         this.stage = stage;
         this.cast = cast;
         this.park = park;
+        this.seeThrough = seeThrough;
         this.camera = new PlayerCamera(stage, seeThrough);
         this.crowd = new Crowd(park.walkable);
         this.tools = {
@@ -210,6 +216,7 @@ export class Promenade {
         for (const figure of this.figures) { figure.show(share); }
         this.playing?.show(share);
         this.camera.show(this.view, share);
+        this.seeThrough.ends.value.set(this.crowd.surroundings.center, this.playing ? FADED_BY : 0);
     }
 
     private movePark(): void {

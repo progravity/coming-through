@@ -1,5 +1,5 @@
 // The whole game in Node, for the runs and the tests of its rules: everything but the page, the graphics chip and paint.
-import { type CanvasTexture, MeshToonMaterial, Texture, Vector4 } from 'three';
+import { type CanvasTexture, MeshToonMaterial, Texture } from 'three';
 import * as exactMath from '../../../resources/js/game/core/dmath.ts';
 import { Hasher } from '../../../resources/js/game/core/hash.ts';
 import { makeStreams } from '../../../resources/js/game/core/rng.ts';
@@ -12,6 +12,7 @@ import { GameOptions } from '../../../resources/js/game/options.ts';
 import { Park } from '../../../resources/js/game/places/park/park.ts';
 import { Promenade } from '../../../resources/js/game/promenade.ts';
 import { makeCelRamp } from '../../../resources/js/game/shared/cel-ramp.ts';
+import { makeSeeThrough } from '../../../resources/js/game/shared/see-through.ts';
 import { rng } from '../../../resources/js/game/shared/seeded-random.ts';
 import type { ActorBody } from '../../../resources/js/game/stage/actor.ts';
 import { Cast } from '../../../resources/js/game/stage/cast.ts';
@@ -70,7 +71,7 @@ export interface Scene extends CrowdParts {
 
 /** The game as main.ts puts it together, in a window of 1280 by 800 or another size. Everyone is dressed from one seed. */
 export async function makeScene({ seed = 1, width = 1280, height = 800 } = {}): Promise<Scene> {
-    const seeThrough = { value: new Vector4() };
+    const seeThrough = makeSeeThrough();
     const viewport = { clientWidth: width, clientHeight: height };
     const park = new Park({ newCanvas: blankCanvas, ramp: makeCelRamp(), seeThrough }, 8);
     const stage = new Stage(viewport, null);

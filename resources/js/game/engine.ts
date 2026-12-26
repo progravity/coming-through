@@ -1,6 +1,6 @@
 // What the game and the labs both need before anything can be shown: the stage and the park, people's materials, and what builds
 // them. Nothing is built yet.
-import { type Material, Vector4 } from 'three';
+import type { Material } from 'three';
 import type { Device, GameOptions } from './options.ts';
 import { makeInkMaterial } from './people/material.ts';
 import { assemble, type Light } from './people/person.ts';
@@ -10,7 +10,7 @@ import { Photographer } from './people/pictures.ts';
 import { type Order, workersFor, Workshop } from './people/workshop.ts';
 import { Park, type ParkStudio } from './places/park/park.ts';
 import { makeCelRamp } from './shared/cel-ramp.ts';
-import type { SeeThrough } from './shared/see-through.ts';
+import { makeSeeThrough, type SeeThrough } from './shared/see-through.ts';
 import type { ActorBody } from './stage/actor.ts';
 import { Cast } from './stage/cast.ts';
 import { Screen } from './stage/screen.ts';
@@ -60,7 +60,7 @@ function newCanvas(width: number, height = width): HTMLCanvasElement {
 }
 
 export function makeEngine(viewport: HTMLElement, { device, look }: GameOptions): Engine {
-    const seeThrough: SeeThrough = { value: new Vector4(0, 0, 0, 0) };
+    const seeThrough = makeSeeThrough();
     const studio = { newCanvas, ramp: makeCelRamp(), seeThrough };
 
     // three.js draws materials in the order they were made, so keep the order of these.
