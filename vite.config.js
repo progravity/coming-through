@@ -38,6 +38,11 @@ export default defineConfig({
                 // The game at /play.
                 'resources/css/game.css',
                 'resources/js/game/main.ts',
+                // The labs at /lab.
+                'resources/css/labs.css',
+                'resources/js/game/labs/people.ts',
+                'resources/js/game/labs/places.ts',
+                'resources/js/game/labs/crowd.ts',
             ],
             refresh: true,
             fonts: [

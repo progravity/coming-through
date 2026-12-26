@@ -1,0 +1,116 @@
+/* The labs at /lab. They carry on the panels, buttons and colors of the Crowd Cast demo. */
+@import './game/shared.css';
+
+a{color:inherit;text-decoration:none}
+a:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1{font-size:30px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
+#stage:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+
+/* The controls lie over the view, around #room, which they never cover. */
+#layout{position:fixed;inset:0;padding:18px 24px;display:grid;grid-template:"top panel" auto "room panel" minmax(0,1fr) "bottom panel" auto / minmax(0,1fr) auto;row-gap:12px;pointer-events:none;z-index:3}
+header{grid-area:top;display:flex;gap:10px 24px;align-items:center;flex-wrap:wrap}
+#room{grid-area:room;display:flex;justify-content:center;align-items:flex-start}
+footer{grid-area:bottom;display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}
+header>*,footer>*,.panel{pointer-events:auto}
+#busy{position:static;transform:none}
+.over-park h1{background:var(--paper);border-radius:14px;padding:11px 16px 10px}
+
+.lab nav,.bar{display:flex;gap:4px;background:var(--paper);border-radius:14px;padding:4px}
+.lab nav a,.bar button{display:grid;place-items:center;padding:8px 13px;border-radius:10px;min-height:44px;font-weight:700;white-space:nowrap}
+.lab nav a[aria-current],.views button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bar button[aria-pressed=true]{background:#d5ebe7}
+.bar.views button[aria-pressed=true]{background:var(--ink)}
+.go{display:grid;place-items:center;background:var(--hot);color:#fff;font-weight:800;border-radius:14px;padding:0 18px;min-height:52px;white-space:nowrap}
+.go.second{background:var(--ink)}
+.go:focus-visible{box-shadow:0 0 0 2px var(--paper)}
+.bar label{align-self:center;padding-left:12px;font-weight:700}
+.bar input{width:132px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:#eef1ea;color:inherit;font:inherit;font-size:16px}
+/* A line of its own that's always there, so that the figures never move the controls, or the view with them. */
+footer>.line{flex:0 0 100%;display:flex;height:28px;pointer-events:none}
+#figures{margin:0;padding:0 10px;border-radius:9px;background:#fffdf7d9;font-size:13px;line-height:28px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#figures:empty{display:none}
+[data-view=wardrobe] #new-cast,[data-view=wardrobe] .line{display:none}
+footer[inert]{opacity:.5}
+
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;text-align:center;font-size:13px;line-height:1.25;white-space:nowrap}
+.tag b{display:block;font-size:16px;font-weight:800}
+
+.panel{grid-area:panel;width:360px;margin-left:20px;background:var(--paper);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.acts{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.acts button{flex:1}
+.rows{overflow-y:auto;padding:4px 16px 18px;overscroll-behavior:contain}
+.row{padding:12px 0 0}
+.row h2{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--soft)}
+.row>div{display:flex;flex-wrap:wrap;gap:5px}
+.row button{padding:7px 11px;border-radius:9px;background:#eef1ea;min-height:36px;font-size:14px}
+.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.row .dot{width:36px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.row .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 5px var(--ink)}
+
+#result{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--paper);border-radius:20px;padding:22px 24px;z-index:6}
+#result h2{margin:0 0 4px;font-size:22px;font-weight:800;line-height:1.15}
+#result p{margin:0 0 12px}
+#result table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+#result th,#result td{text-align:right;padding:7px 0 7px 8px;border-top:1px solid var(--line);font-weight:500}
+#result th{border:0;font-size:13px;color:var(--soft)}
+#result th:first-child,#result td:first-child{text-align:left;padding-left:0;font-weight:700}
+#result .note{font-size:13px;color:var(--soft);margin:10px 0 14px}
+#result .end{display:flex;gap:8px}
+#result .end button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;background:#eef1ea}
+#result #copy{background:var(--ink);color:#fff}
+
+/* The list of labs */
+.lab-index{overflow:auto}
+.lab-index main{max-width:720px;padding:clamp(28px,9vh,96px) 24px 40px;margin:0 auto}
+.lab-index h1{font-size:clamp(44px,9vw,72px)}
+.lab-index p{margin:10px 0 28px;font-size:18px}
+.lab-index ul{list-style:none;margin:0;padding:0;background:var(--paper);border-radius:20px;overflow:hidden}
+.lab-index li+li{border-top:1px solid var(--line)}
+.lab-index li a{display:grid;grid-template-columns:150px 1fr;gap:4px 20px;align-items:baseline;padding:22px 24px}
+.lab-index li b{font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.lab-index li a:focus-visible{outline-offset:-3px;border-radius:20px}
+.lab-index nav{display:flex;gap:10px;margin-top:20px}
+.lab-index nav a{display:grid;place-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800}
+.lab-index nav a+a{background:var(--paper);color:var(--ink)}
+@media(hover:hover){.lab-index li a:hover{background:var(--ink);color:#fff}}
+
+/* There's no room for the names of ten walks. */
+@media(max-width:1000px){.tag{font-size:0}.tag b{font-size:13px}}
+
+@media(max-width:760px){
+#layout{padding:12px 12px 0;row-gap:8px}
+h1{font-size:22px}
+header{gap:6px 14px}
+.lab nav{width:100%}
+.lab nav a{flex:1;padding:8px 4px;font-size:14px}
+footer{gap:6px;padding-bottom:12px}
+.bar button{padding:8px 9px;font-size:14px}
+.go{min-height:48px;padding:0 14px}
+footer>.line{height:22px}
+#figures{font-size:12px;line-height:22px}
+.over-park h1{padding:7px 12px}
+.bar input{width:110px}
+.row .dot{width:44px}
+.row button{min-height:44px}
+.lab-index li a{grid-template-columns:1fr}
+}
+/* A phone held upright: the panel is at the bottom. */
+@media(max-width:760px) and (min-height:501px){
+#layout{grid-template:"top" auto "room" minmax(0,1fr) "bottom" auto "panel" auto / minmax(0,1fr)}
+.panel{width:auto;height:40dvh;margin:0 -12px;border-radius:20px 20px 0 0}
+#layout:has(.panel:not([hidden])) footer{padding-bottom:0}
+.acts{padding:10px 14px}
+}
+/* A phone on its side: one line above and below the view, which slide sideways if they have to. */
+@media(max-height:500px){
+#layout{padding:8px 12px;row-gap:6px}
+h1{font-size:20px}
+header,footer{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:14px}
+header>*,footer>*{flex:none}
+.lab nav{width:auto}
+.lab nav a{padding:8px 11px}
+footer>.line{flex:none;width:auto;height:44px;align-items:center}
+.panel{width:min(320px,42vw);margin-left:12px}
+.acts{padding:8px 10px}
+}

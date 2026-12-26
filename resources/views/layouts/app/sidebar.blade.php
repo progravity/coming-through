@@ -16,6 +16,22 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
+
+                {{-- The labs and the game are pages of their own, without Livewire, so these are ordinary links. --}}
+                <flux:sidebar.group :heading="__('Labs')" class="grid">
+                    <flux:sidebar.item icon="beaker" :href="route('lab.index')">
+                        {{ __('All labs') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="user" :href="route('lab.people')">
+                        {{ __('People lab') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="building-storefront" :href="route('lab.places')">
+                        {{ __('Places lab') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="user-group" :href="route('lab.crowd')">
+                        {{ __('Crowd lab') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
             </flux:sidebar.nav>
 
             <flux:spacer />

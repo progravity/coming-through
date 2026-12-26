@@ -35,3 +35,16 @@ for (const folder of ['crowd/', 'player/']) {
         assert.ok(checked.size > 5);
     });
 }
+
+test('nothing in the game uses the labs', () => {
+    for (const name of readdirSync(GAME, { recursive: true }) as string[]) {
+        if (!name.endsWith('.ts') || name.startsWith('labs/')) { continue; }
+        const code = withoutComments(readFileSync(new URL(name, GAME), 'utf8'));
+        assert.doesNotMatch(code, /['"][^'"]*\blabs\//, name);
+    }
+});
+
+test('the game is all TypeScript', () => {
+    const others = (readdirSync(GAME, { recursive: true }) as string[]).filter((name) => /\.[cm]?jsx?$/.test(name));
+    assert.deepEqual(others, []);
+});
