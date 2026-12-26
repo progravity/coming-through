@@ -13,7 +13,7 @@
 <a href="{{ route('play') }}">{{ __('Play') }}</a>
 </nav>
 </header>
-<div id="room"><div id="busy" role="status">{{ __('Loading') }}</div></div>
+<div id="room"><div id="busy"><span id="busy-message" role="status">{{ __('Loading') }}</span><span id="busy-bar" role="progressbar" aria-label="{{ __('Loading') }}" aria-valuemin="0" aria-valuemax="100" hidden><i id="busy-fill"></i></span></div></div>
 <footer>{{ $slot }}</footer>
 {{ $panel }}
 </div>

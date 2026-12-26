@@ -91,7 +91,7 @@ async function show(): Promise<void> {
         showChoices();
         // several quick changes are only built once
         await lab.pause();
-        if (wanted()) { showSomeone(before === view); }
+        if (wanted()) { await showSomeone(before === view, wanted); }
     }
 }
 
@@ -111,11 +111,15 @@ async function showTypes(wanted: () => boolean): Promise<void> {
     clear();
     stage.lightAround(0, 0, 6.5);
     const close = !isNarrow();
+    const report = (done: number) => lab.tell('Building people', done / TYPES.length);
+    report(0);
+    // all of them at once, and shown in order
+    const bodies = TYPES.map((type, i) => buildPerson({ recipe: rollPerson(cast * 100 + i, { type, walk: TYPE_WALKS[i] }), close, simpler: false, wanted }));
     for (const [i, type] of TYPES.entries()) {
-        lab.tell(`Building ${i + 1} of ${TYPES.length}`);
-        await lab.pause();
-        if (!wanted()) { return; }
-        const actor = add(buildPerson(rollPerson(cast * 100 + i, { type, walk: TYPE_WALKS[i] }), close), i + cast);
+        const body = await bodies[i];
+        if (!body || !wanted()) { return; }
+        report(i + 1);
+        const actor = add(body, i + cast);
         const label = element('div', { className: 'tag' }, element('b', { textContent: BODY_TYPES[type].name }), `${WALKS[TYPE_WALKS[i]].name.toLowerCase()} walk`);
         findElement('tags').append(label);
         labels.push({ actor, label });
@@ -135,11 +139,12 @@ function lineUp(): void {
 }
 
 /** Dressing someone differently doesn't interrupt their walk, if `carriesOn`. */
-function showSomeone(carriesOn: boolean): void {
+async function showSomeone(carriesOn: boolean, wanted: () => boolean): Promise<void> {
     const { look } = dress(someone);
     const { recipe } = look;
+    const body = await buildPerson({ recipe, close: true, simpler: false, wanted });
+    if (!body) { return; }
     const before = carriesOn ? actors.actors[0] : undefined;
-    const body = buildPerson(recipe, true);
     clear();
     stage.lightAround(0, 0, 1.8);
     const actor = add(body, recipe.seed + 3);

@@ -7,4 +7,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#busy{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 18px;font-weight:700;z-index:4;white-space:nowrap}
+/* What's going on while something is built, resources/js/game/shared/busy.ts. The bar's fill is only ever moved with a transform, which
+   the browser goes on doing by itself while the page is hard at work. */
+#busy{position:fixed;left:50%;top:92px;transform:translateX(-50%);display:grid;gap:10px;background:var(--paper);border-radius:20px;padding:13px 20px 14px;font-weight:700;line-height:20px;text-align:center;z-index:4;white-space:nowrap}
+#busy-bar{display:block;width:220px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+#busy-fill{display:block;height:100%;border-radius:99px;background:var(--hot);transform:scaleX(0);transform-origin:left;transition:transform .7s linear;will-change:transform}

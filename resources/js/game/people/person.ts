@@ -1,19 +1,18 @@
-// Building one person: their shape, their painted texture and their material.
-import { CanvasTexture, SRGBColorSpace, type BufferGeometry, type MeshToonMaterial, type Texture } from 'three';
+// One person, ready to draw: their shape, their painted texture and their material, made from the parts that workshop.ts builds.
+import { CanvasTexture, SRGBColorSpace, Texture, type BufferGeometry, type MeshToonMaterial } from 'three';
 import type { SeeThrough } from '../shared/see-through.ts';
 import type { Vec3 } from '../shared/vectors.ts';
-import type { Body } from './body.ts';
+import { BODY_TYPES } from './body-types.ts';
+import { makeBody, type Body } from './body.ts';
+import { levelsOf, type Levels } from './detail-levels.ts';
 import { makePersonMaterial } from './material.ts';
-import { paintPerson } from './paint-person.ts';
+import { geometryOf } from './person-geometry.ts';
+import type { PersonParts } from './person-parts.ts';
 import type { Recipe } from './recipe.ts';
-import { buildShape } from './shape.ts';
 import type { BoneName } from './skeleton.ts';
 
-/** What building people needs from the page. */
-export interface Studio {
-    newCanvas(size: number): HTMLCanvasElement;
-    /** A canvas of SHEET pixels square that everyone is painted on before their texture is copied from it. */
-    scratch: CanvasRenderingContext2D;
+/** What everyone is drawn with. */
+export interface Light {
     /** The steps light falls in; see shared/cel-ramp.ts. */
     ramp: Texture;
     seeThrough: SeeThrough;
@@ -25,7 +24,7 @@ export interface Person {
     o: Recipe;
     geo: BufferGeometry;
     mat: MeshToonMaterial;
-    tex: CanvasTexture;
+    tex: Texture;
     /** Where each bone starts, in the person's own space. */
     bp: Record<BoneName, Vec3>;
     B: Body;
@@ -33,22 +32,30 @@ export interface Person {
     armNeed: number;
 }
 
-/** The size of a texture for close up, and in the crowd. */
-const CLOSE_TEXTURE = 1024;
-const CROWD_TEXTURE = 512;
-
-export function buildPerson(recipe: Recipe, studio: Studio, close = true): Person {
-    const { body, geometry, armNeed } = buildShape(recipe, close);
-    const texture = paintTexture(recipe, studio, close ? CLOSE_TEXTURE : CROWD_TEXTURE);
-    const material = makePersonMaterial(texture, studio.ramp, studio.seeThrough);
-    return { o: recipe, geo: geometry, mat: material, tex: texture, bp: body.joints, B: body, armNeed };
+/** Puts someone together. three.js draws materials in the order they were made, so the order people are put together in matters. */
+export function assemble(recipe: Recipe, { shape, armNeed, simpler, paint }: PersonParts, { ramp, seeThrough }: Light): Person & Partial<Levels> {
+    const body = makeBody(BODY_TYPES[recipe.type]);
+    const geo = geometryOf(shape);
+    const tex = textureOf(paint);
+    return {
+        o: recipe,
+        geo,
+        mat: makePersonMaterial(tex, ramp, seeThrough),
+        tex,
+        bp: body.joints,
+        B: body,
+        armNeed,
+        ...(simpler && levelsOf(geo, simpler)),
+    };
 }
 
-function paintTexture(recipe: Recipe, { scratch, newCanvas }: Studio, size: number): CanvasTexture {
-    paintPerson(scratch, recipe);
-    const canvas = newCanvas(size);
-    canvas.getContext('2d')!.drawImage(scratch.canvas, 0, 0, size, size);
-    const texture = new CanvasTexture(canvas);
+function textureOf(paint: PersonParts['paint']): Texture {
+    const texture = paint instanceof HTMLCanvasElement ? new CanvasTexture(paint) : new Texture(paint);
+    if (!(paint instanceof HTMLCanvasElement)) {
+        // it was turned over when it was made, because a bitmap can't be on the way to the graphics chip
+        texture.flipY = false;
+        texture.needsUpdate = true;
+    }
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 4;
     return texture;

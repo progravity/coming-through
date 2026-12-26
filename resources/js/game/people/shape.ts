@@ -1,5 +1,4 @@
 // Building one person's shape from their recipe, from the skin out.
-import type { BufferGeometry } from 'three';
 import { clamp } from '../shared/math.ts';
 import { addBag } from './bags.ts';
 import { addBareSkin } from './bare-skin.ts';
@@ -11,21 +10,21 @@ import { addHair, coversEars } from './hair.ts';
 import { addHat } from './hats.ts';
 import { addEars, addHead, makeHead } from './head.ts';
 import { addSkirt, addTrousers } from './lower.ts';
-import { PersonMesh } from './person-mesh.ts';
+import { PersonMesh, type PersonShape } from './person-mesh.ts';
 import type { HairName, Recipe } from './recipe.ts';
 import { addShoes } from './shoes.ts';
 import { addUpper, drape } from './upper.ts';
 import { BOTTOMS, OUTERS, TOPS, type Skirt, type Trousers, type Upper } from './wardrobe.ts';
 
-export interface Shape {
+export interface BuiltShape {
     body: Body;
-    geometry: BufferGeometry;
+    shape: PersonShape;
     /** How far the arms must hang out to clear the hips and clothes, in radians. */
     armNeed: number;
 }
 
 /** `close` is for looking at someone close up. In the crowd they have about a quarter of the triangles. */
-export function buildShape(recipe: Recipe, close: boolean): Shape {
+export function buildShape(recipe: Recipe, close: boolean): BuiltShape {
     const body = makeBody(BODY_TYPES[recipe.type]);
     const mesh = new PersonMesh();
     addClothes(mesh, body, recipe, close ? 2 : 1);
@@ -33,7 +32,7 @@ export function buildShape(recipe: Recipe, close: boolean): Shape {
         addBag(mesh, body, recipe.bag, close);
     }
     addEverythingOnHead(mesh, body, recipe, close);
-    return { body, geometry: mesh.toGeometry(), armNeed: armRoom(body, TOPS[recipe.top], OUTERS[recipe.outer]) };
+    return { body, shape: mesh.toShape(), armNeed: armRoom(body, TOPS[recipe.top], OUTERS[recipe.outer]) };
 }
 
 function addClothes(mesh: PersonMesh, body: Body, recipe: Recipe, level: number): void {

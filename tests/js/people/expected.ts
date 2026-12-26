@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MeshBasicMaterial, MeshToonMaterial } from 'three';
+import { geometryOf } from '../../../resources/js/game/people/person-geometry.ts';
 import { rollOutfit, rollPerson, type Recipe } from '../../../resources/js/game/people/recipe.ts';
 import { makeRig } from '../../../resources/js/game/people/rig.ts';
 import { buildShape } from '../../../resources/js/game/people/shape.ts';
@@ -23,7 +24,8 @@ export const cast: { name: string; recipe: Recipe }[] = CAST.map((member, i) => 
 export async function checkCloseUp(part: number, parts: number): Promise<void> {
     const ink = new MeshBasicMaterial();
     for (const { name, recipe } of cast.filter((_, i) => i % parts === part)) {
-        const { body, geometry, armNeed } = buildShape(recipe, true);
+        const { body, shape, armNeed } = buildShape(recipe, true);
+        const geometry = geometryOf(shape);
         assert.equal(await geometryPrint(geometry), expected[name].closeUp, name);
         const rig = makeRig({ geo: geometry, mat: new MeshToonMaterial(), bp: body.joints, B: body }, ink);
         assert.equal(await skeletonPrint(rig, armNeed), expected[name].skeleton, name);

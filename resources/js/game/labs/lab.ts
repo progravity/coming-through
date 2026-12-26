@@ -2,6 +2,7 @@
 // loop that keeps it moving. It shows the game's own people and places, built by the same code.
 import { makeStreams } from '../core/rng.ts';
 import { GameOptions } from '../options.ts';
+import { Busy } from '../shared/busy.ts';
 import { element, findElement } from '../shared/element.ts';
 import { type Random, rollsOf } from '../shared/seeded-random.ts';
 import type { Actor, ActorBody } from '../stage/actor.ts';
@@ -44,6 +45,7 @@ export class Lab {
     private readonly parts: LabParts;
     private readonly test = new URLSearchParams(location.search).has('test');
     private readonly page = findElement('stage');
+    private readonly busy = new Busy();
     private readonly free = findElement('room');
     private room: Room = { x: 0, y: 0, width: 0, height: 0 };
     private job = 0;
@@ -62,11 +64,13 @@ export class Lab {
         return () => job === this.job;
     }
 
-    /** A message while something is built, or an empty one when it's done. */
-    readonly tell = (message: string): void => {
-        const busy = findElement('busy');
-        busy.hidden = !message;
-        busy.textContent = message;
+    /** A message while something is built, with how much is done from 0 to 1 if that's known, or an empty one when it's done. */
+    readonly tell = (message: string, share?: number): void => {
+        if (message) {
+            this.busy.show(message, share);
+        } else {
+            this.busy.hide();
+        }
     };
 
     /** Lets the page show what's new before something slow. */

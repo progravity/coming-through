@@ -1,7 +1,7 @@
 // The Crowd lab, /lab/crowd: a run's crowd on its own, seen from the path or from above and turned by hand, with what it costs to
 // draw. The same seed and number of people are the same crowd as at /play.
 import { makeStreams, randomSeed } from '../core/rng.ts';
-import { dressCrowd } from '../dress-crowd.ts';
+import { prepareRun } from '../dress-crowd.ts';
 import { Promenade } from '../promenade.ts';
 import { linkToRun, type Run } from '../run.ts';
 import { element, findElement } from '../shared/element.ts';
@@ -28,6 +28,8 @@ const SAY_FOR = 1600;
 /** The people the crowd is made up of, and the seed they were rolled from. */
 let bodies: ActorBody[] = [];
 let dressedFor: number | null = null;
+/** Whether they're all there, once that's known. */
+let dressed: Promise<boolean> = Promise.resolve(false);
 /** The run on the path now. */
 let filled: Run | null = null;
 let measuring = false;
@@ -35,7 +37,7 @@ let measuring = false;
 let seenFrom: SeenFrom | null = null;
 
 const lab = new Lab({ move, aim, rated });
-const { cast, park, screen, stage } = lab.world;
+const { cast, screen, stage } = lab.world;
 const promenade = new Promenade(lab.world);
 const address = new Address<CrowdShown>(CROWD_ADDRESS, () => void show());
 
@@ -76,12 +78,15 @@ async function show(): Promise<void> {
         bodies = [];
         dressedFor = run.seed;
         filled = null;
+        dressed = prepareRun(lab.world, makeStreams(run.seed), bodies, {
+            tell: (share) => lab.tell('Getting the park ready', share),
+            wanted: () => dressedFor === run.seed,
+        });
     }
     if (filled?.people !== run.people) {
         filled = null;
-        const say = (message: string) => { if (wanted()) { lab.tell(message); } };
-        await park.build(say);
-        if (!wanted() || !await dressCrowd(lab.world, makeStreams(run.seed), bodies, say, wanted)) { return; }
+        // another number of the same people goes on with those already begun
+        if (!await dressed || !wanted()) { return; }
         fill(run);
         filled = run;
     }

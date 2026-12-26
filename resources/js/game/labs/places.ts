@@ -7,7 +7,7 @@ import { makeShowcase, type Showcase } from '../places/showcase.ts';
 import { findElement } from '../shared/element.ts';
 import { clamp } from '../shared/math.ts';
 import { rng } from '../shared/seeded-random.ts';
-import type { Actor } from '../stage/actor.ts';
+import type { Actor, ActorBody } from '../stage/actor.ts';
 import { Address } from './address.ts';
 import type { LabCamera, Room } from './camera.ts';
 import { addSwitch, Lab, showRows } from './lab.ts';
@@ -30,6 +30,9 @@ const WIDE = 9;
 let turning = false;
 let exhibit: Showcase | null = null;
 let person: Actor | null = null;
+/** Who stands beside everything, once they've been asked for. */
+const PERSON = rollPlayer();
+let body: Promise<ActorBody | null> | null = null;
 
 const lab = new Lab({ move, aim });
 const { buildPerson, cast, park, stage } = lab.world;
@@ -62,14 +65,17 @@ function aim(camera: LabCamera, room: Room): void {
 async function show(): Promise<void> {
     const wanted = lab.begin();
     showList();
-    // the first time, the tiles are painted and the person is built
+    // the first time, the person is built, and the tiles are painted meanwhile
     if (!person) {
         lab.tell('Building');
+        body ??= buildPerson({ recipe: PERSON, close: true, simpler: false });
         await lab.pause();
+        park.prepare();
+        const built = await body;
         if (!wanted()) { return; }
+        person ??= addPerson(built!);
     }
     clear();
-    person ??= addPerson();
     const { object, colors } = address.shown;
     exhibit = makeShowcase(object, colors, park.prepare());
     exhibit.move(cast.time);
@@ -90,9 +96,8 @@ function clear(): void {
     exhibit = null;
 }
 
-function addPerson(): Actor {
-    const recipe = rollPlayer();
-    const actor = lab.add(buildPerson(recipe, true), rng(recipe.seed + 3));
+function addPerson(body: ActorBody): Actor {
+    const actor = lab.add(body, rng(PERSON.seed + 3));
     actor.head = FACING;
     actor.mesh.rotation.y = FACING;
     return actor;

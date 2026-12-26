@@ -72,5 +72,6 @@ export function inFullThroughout(body: ActorBody): ActorBody {
 export function disposeBody({ geo, lods = [geo], shades = [], tex, mat }: ActorBody): void {
     for (const geometry of [...lods, ...shades]) { geometry.dispose(); }
     tex.dispose();
+    if (typeof ImageBitmap === 'function' && tex.image instanceof ImageBitmap) { tex.image.close(); }
     mat.dispose();
 }

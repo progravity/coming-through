@@ -5,6 +5,7 @@ import { Hasher } from '../../../resources/js/game/core/hash.ts';
 import { makeStreams } from '../../../resources/js/game/core/rng.ts';
 import { makeInkMaterial } from '../../../resources/js/game/people/material.ts';
 import { doing } from '../../../resources/js/game/people/movement/activities.ts';
+import { geometryOf } from '../../../resources/js/game/people/person-geometry.ts';
 import { type Recipe, rollPerson } from '../../../resources/js/game/people/recipe.ts';
 import { buildShape } from '../../../resources/js/game/people/shape.ts';
 import { GameOptions } from '../../../resources/js/game/options.ts';
@@ -39,7 +40,8 @@ function blankCanvas(): HTMLCanvasElement {
 
 /** Someone unpainted, and the same at every detail level: working those out needs a graphics chip, and only changes how they look. */
 function unpainted(recipe: Recipe): ActorBody {
-    const { body, geometry, armNeed } = buildShape(recipe, false);
+    const { body, shape, armNeed } = buildShape(recipe, false);
+    const geometry = geometryOf(shape);
     const mat = new MeshToonMaterial();
     mat.userData.blink = { value: 0 };
     return {

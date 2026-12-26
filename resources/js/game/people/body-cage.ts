@@ -121,7 +121,7 @@ export function addTorso(cage: Cage, body: Body, options: TorsoOptions): Record<
             const offset = 0.5 + (k >= 8 ? -1 : 0);
             const uvAt = (column: number, height: number, point: number): UV => {
                 const onCollar = neckline && height > 1.3 && height < 1.5;
-                return [column / TORSO_POINTS + offset, onCollar ? min(height, cage.points[point][1]) : height];
+                return [column / TORSO_POINTS + offset, onCollar ? min(height, cage.heightOf(point)) : height];
             };
             const corners: Four<number> = [below.points[k], below.points[next], above.points[next], above.points[k]];
             cage.addFace(corners, [

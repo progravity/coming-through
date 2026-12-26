@@ -80,11 +80,11 @@ function rideThing({ side, along, out, ride: name, turn = 0, up = 0 }: RideSpot,
 /** Everything that stands in the park. Paving is part of the ground, so it isn't here. */
 export async function everythingInThePark(): Promise<Thing[]> {
     const things: Thing[] = [];
-    await makePark().build(() => {}, ({ name, shape, x, z, turn }) => {
+    await makePark().build(() => {}, { onPlaced: ({ name, shape, x, z, turn }) => {
         if (name !== 'paving') {
             things.push(makeThing(name, x, z, STRETCH, [{ kit: shape, at: standing(x, 0, z, turn) }]));
         }
-    });
+    } });
     for (const { side, along, cart: name } of CART_SPOTS) {
         const { spinner } = CARTS[name];
         if (!spinner) { continue; }

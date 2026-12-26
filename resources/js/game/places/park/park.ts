@@ -10,7 +10,7 @@ import { ShapeKit } from '../shape-kit.ts';
 import { makeSpinner } from '../spinner.ts';
 import { type NewCanvas, TileTexture } from '../tiles/tile-texture.ts';
 import { makeGround, makeHills, makeSky } from './backdrop.ts';
-import { FAR_RIDES, NEAR_RIDES, type RideSpot } from './layout.ts';
+import { FAR_RIDES, LOTS, NEAR_RIDES, type RideSpot } from './layout.ts';
 import { setOutPark, type SpinnerSpot } from './set-out.ts';
 import { type PlacedObject, type SectionShapes, Site } from './site.ts';
 import { facingPath, FAR_STRETCH, SECTION, STRETCH } from './stretch.ts';
@@ -70,8 +70,16 @@ interface Backdrop {
     sky: Group;
 }
 
-/** Gives the page a moment. */
-const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+/** What to call while it's built. */
+export interface BuildCalls {
+    onPlaced?(object: PlacedObject): void;
+    progress?(share: number): void;
+}
+
+/** Building the park is this many steps, with a moment for the page after each. */
+const STEPS = LOTS.length + NEAR_RIDES.length + FAR_RIDES.length + 5;
+
+const nextMoment = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
 export class Park {
     readonly group = new Group();
@@ -87,6 +95,9 @@ export class Park {
     /** Building it, or having built it. */
     private building: Promise<void> | null = null;
     private tell: (message: string) => void = () => {};
+    private progress: (share: number) => void = () => {};
+    /** How many of the steps of building it are done. */
+    private steps = 0;
     private shadows = true;
     private reduced = false;
     /** With reduced scenery, the time that rides stopped at. */
@@ -109,17 +120,24 @@ export class Park {
     }
 
     /**
-     * Builds the park once, however often it's asked for, and even if it's asked again before it's finished. `tell` is given
-     * messages for the player, and an empty one at the end. Whoever asked last gets them.
+     * Builds the park once, however often it's asked for, and even if it's asked again before it's finished. `tell` is told what
+     * is being built, and an empty message at the end, and `progress` how much is done, from 0 to 1. Whoever asked last gets them.
      */
-    build(tell: (message: string) => void, onPlaced?: (object: PlacedObject) => void): Promise<void> {
+    build(tell: (message: string) => void, { onPlaced, progress = () => {} }: BuildCalls = {}): Promise<void> {
         this.tell = tell;
+        this.progress = progress;
+        progress(this.steps / STEPS);
         this.building ??= this.buildAll(onPlaced);
         return this.building;
     }
 
     private async buildAll(onPlaced?: (object: PlacedObject) => void): Promise<void> {
         const materials = this.prepare();
+        const pause = () => {
+            this.steps++;
+            this.progress(this.steps / STEPS);
+            return nextMoment();
+        };
         const say = (message: string) => {
             this.tell(message);
             return pause();

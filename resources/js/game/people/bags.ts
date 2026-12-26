@@ -1,9 +1,9 @@
 // Bags. Their straps are laid on whatever the person is already wearing, so bags go on after the clothes.
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3, type Intersection } from 'three';
 import { lerp, TAU } from '../shared/math.ts';
 import { add, cross, dot, negate, norm, scale, type Vec3 } from '../shared/vectors.ts';
 import { inArea, swatch } from './atlas.ts';
 import { torsoWeights, type Body } from './body.ts';
+import { ClothSurface } from './cloth-surface.ts';
 import { addSoftBox } from './parts.ts';
 import type { GridPoint, PersonMesh } from './person-mesh.ts';
 import { weigh } from './skeleton.ts';
@@ -38,18 +38,14 @@ class BagFitter {
     private readonly mesh: PersonMesh;
     private readonly body: Body;
     private readonly detailed: boolean;
-    private readonly clothes: Mesh;
-    private readonly ray = new Raycaster();
+    private readonly clothes: ClothSurface;
 
     constructor(mesh: PersonMesh, body: Body, detailed: boolean) {
         this.mesh = mesh;
         this.body = body;
         this.detailed = detailed;
-        this.clothes = new Mesh(mesh.toGeometry(), new MeshBasicMaterial({ side: DoubleSide }));
-    }
-
-    dispose(): void {
-        this.clothes.geometry.dispose();
+        const { positions, indices } = mesh.toShape();
+        this.clothes = new ClothSurface(positions, indices);
     }
 
     /** The person's own height for a height on the common figure. */
@@ -57,22 +53,20 @@ class BagFitter {
         return this.body.place([0, y, 0])[1];
     }
 
-    private hits(from: Vec3, direction: Vec3): Intersection[] {
-        this.ray.set(new Vector3(...from), new Vector3(...direction));
-        return this.ray.intersectObject(this.clothes);
-    }
-
     /** How far back the person's back is. */
     private backAt(y: number, x = 0): number {
-        const hit = this.hits([x, y, -1], [0, 0, 1])[0];
+        const hit = this.clothes.hits([x, y, -1], [0, 0, 1])[0];
         return hit ? -1 + hit.distance : -0.12;
     }
 
     private addStrap({ center, from, toward, start, end, steps, halfWidth, gap, reach = 0.4 }: Strap): void {
+        const side = norm(cross(from, toward));
+        // the loop is flat, so nothing outside its slice can be in the way
+        const nearby = this.clothes.slice(center, side);
         const stops = Array.from({ length: steps + 1 }, (_, i) => {
             const angle = lerp(start, end, i / steps);
             const out = add(scale(from, cos(angle)), toward, sin(angle));
-            const hit = this.hits(add(center, out, RAY_START), negate(out))
+            const hit = nearby.hits(add(center, out, RAY_START), negate(out))
                 .find(({ distance }) => distance < RAY_LENGTH && distance > RAY_START - reach);
             return { out, point: hit ? add(center, out, RAY_START - hit.distance + gap) : null };
         });
@@ -95,7 +89,6 @@ class BagFitter {
                 }
             }
         }
-        const side = norm(cross(from, toward));
         this.mesh.addGrid(points.map((point, i) => {
             const weights = torsoWeights(this.commonHeight(point[1]), point[0]);
             return STRAP_EDGES.map(([across, up]): GridPoint => ({
@@ -149,9 +142,9 @@ class BagFitter {
             start: 0, end: TAU, steps: detailed ? 60 : 28, halfWidth: 0.013, gap: 0.005,
         });
         // on the hip, not on the arm outside it
-        const hip = this.hits([0.8, this.heightOf(0.96), 0.06], [-1, 0, 0]).find(({ point }) => point.x < body.type.hip[0] * 1.6);
+        const hip = this.clothes.hits([0.8, this.heightOf(0.96), 0.06], [-1, 0, 0]).find(({ point }) => point[0] < body.type.hip[0] * 1.6);
         addSoftBox(mesh, {
-            center: [(hip ? hip.point.x : 0.2) + 0.025, this.heightOf(0.95), 0.045], size: [0.04, 0.075, 0.1], square: 3.4,
+            center: [(hip ? hip.point[0] : 0.2) + 0.025, this.heightOf(0.95), 0.045], size: [0.04, 0.075, 0.1], square: 3.4,
             weights: weigh({ hips: 1 }), detailed, uv: (across, down) => inArea('bag', across, down),
         });
     }
@@ -162,9 +155,9 @@ class BagFitter {
             center: [0, this.heightOf(1.02), 0], from: [0, 0, 1], toward: [1, 0, 0],
             start: 0, end: TAU, steps: detailed ? 44 : 22, halfWidth: 0.014, gap: 0.005, reach: body.outline(1.02)[0] + body.type.belly + 0.075,
         });
-        const front = this.hits([0.04, this.heightOf(1.01), 1], [0, 0, -1])[0];
+        const front = this.clothes.hits([0.04, this.heightOf(1.01), 1], [0, 0, -1])[0];
         addSoftBox(mesh, {
-            center: [0.04, this.heightOf(1.005), (front ? front.point.z : 0.12) + 0.024], size: [0.1, 0.055, 0.036], square: 3, turn: 0.15,
+            center: [0.04, this.heightOf(1.005), (front ? front.point[2] : 0.12) + 0.024], size: [0.1, 0.055, 0.036], square: 3, turn: 0.15,
             weights: weigh({ hips: 0.7, spine: 0.3 }), detailed, uv: (across, down) => inArea('bag', across, down),
         });
     }
@@ -177,5 +170,4 @@ export function addBag(mesh: PersonMesh, body: Body, kind: BagName, detailed: bo
         case 'crossbody': fitter.addCrossbody(); break;
         case 'waist': fitter.addWaistPack(); break;
     }
-    fitter.dispose();
 }

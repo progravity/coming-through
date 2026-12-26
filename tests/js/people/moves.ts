@@ -5,6 +5,7 @@ import { doing, pickPause, rollHabit } from '../../../resources/js/game/people/m
 import { posePerson } from '../../../resources/js/game/people/movement/pose.ts';
 import { catchUp, runUp } from '../../../resources/js/game/people/movement/run-up.ts';
 import { makeWalker, type Walker } from '../../../resources/js/game/people/movement/walker.ts';
+import { geometryOf } from '../../../resources/js/game/people/person-geometry.ts';
 import type { Recipe } from '../../../resources/js/game/people/recipe.ts';
 import { buildShape } from '../../../resources/js/game/people/shape.ts';
 import type { Moves } from './routines.ts';
@@ -20,11 +21,11 @@ const footNow = ({ planted, plant, yaw, base, pitch, toe, air, airHeight, airYaw
 export const moves: Moves<Walker> = {
     make(recipe, random) {
         const outfit = recipe as Recipe;
-        const { body, geometry, armNeed } = buildShape(outfit, false);
+        const { body, shape, armNeed } = buildShape(outfit, false);
         // Painting them needs a browser, and makes no difference to how they move.
         const material = new MeshToonMaterial();
         material.userData.blink = { value: 0 };
-        return makeWalker({ o: outfit, geo: geometry, mat: material, bp: body.joints, B: body, armNeed }, inkMaterial, random);
+        return makeWalker({ o: outfit, geo: geometryOf(shape), mat: material, bp: body.joints, B: body, armNeed }, inkMaterial, random);
     },
     pose: posePerson,
     runUp,

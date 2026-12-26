@@ -19,24 +19,38 @@ const site = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? SITE;
 /** Tabs working at once. Each builds its share of the people. */
 const TABS = 4;
 
-/** Runs in the page. Builds one person the way the People lab does, close up, and the way the crowd does. */
-async function fingerprintPerson(member) {
+/**
+ * Runs in the page. Builds one person the way the People lab does, close up, and the way the crowd does: in the background, as
+ * players get them, or on the page, as they do if their browser has no workers.
+ */
+async function fingerprintPerson(member, inBackground) {
     const { D } = window;
     const recipe = castRecipe(member, D);
     const print = { recipe: await recipePrint(recipe) };
     const paint = ({ tex }) => {
         const { width, height } = tex.image;
-        return digest([`${width}x${height}`, tex.image.getContext('2d').getImageData(0, 0, width, height).data]);
+        // someone painted in the background is a bitmap, upside down
+        const upright = tex.image instanceof ImageBitmap ? new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }) : tex.image.getContext('2d');
+        if (tex.image instanceof ImageBitmap) {
+            upright.setTransform(1, 0, 0, -1, 0, height);
+            upright.drawImage(tex.image, 0, 0);
+        }
+        return digest([`${width}x${height}`, upright.getImageData(0, 0, width, height).data]);
+    };
+    const build = async (order) => {
+        const parts = await (inBackground ? D.workshop : D.workshopHere).make(order);
+        if (D.workshop.madeHere) { throw new Error('The background workers are not working.'); }
+        return D.assemble(recipe, parts);
     };
 
-    const close = D.buildPerson(recipe, true);
+    const close = await build({ recipe, close: true, simpler: false });
     const actor = D.makeActor(close, D.rng(member.seed));
     print.skeleton = await skeletonPrint(actor, close.armNeed);
     print.start = await digest([JSON.stringify([actor.style, actor.phase, actor.next, actor.lookIn, actor.blink])]);
     print.closeUp = await geometryPrint(close.geo);
     print.closeUpPaint = await paint(close);
 
-    const far = D.addLevels(D.buildPerson(recipe, false));
+    const far = await build({ recipe, close: false, simpler: true });
     print.levels = await Promise.all(far.lods.map(geometryPrint));
     print.shadows = await Promise.all(far.shades.map(geometryPrint));
     print.crowdPaint = await paint(far);
@@ -54,14 +68,20 @@ const chrome = await openChrome();
 try {
     const tabs = await Promise.all(Array.from({ length: TABS }, () => chrome.openGame(site, helpers)));
     const prints = new Array(CAST.length);
-    let next = 0;
+    const work = [true, false].flatMap((inBackground) => CAST.map((member, i) => ({ member, i, inBackground })));
+    const different = [];
     await Promise.all(tabs.map(async (run) => {
-        while (next < CAST.length) {
-            const i = next;
-            next += 1;
-            prints[i] = await run(`fingerprintPerson(${JSON.stringify(CAST[i])})`);
+        for (let job = work.shift(); job; job = work.shift()) {
+            const { member, i, inBackground } = job;
+            const print = await run(`fingerprintPerson(${JSON.stringify(member)}, ${inBackground})`);
+            // whichever comes second is compared with the first
+            const both = differences(prints[i] ?? print, print);
+            if (both.length) { different.push(`${castName(member, i)}: ${both.join(', ')}`); }
+            prints[i] = print;
         }
     }));
+    for (const line of different) { console.error(`Built in the background and on the page, they differ. ${line}`); }
+    if (different.length) { process.exitCode = 1; }
     const people = Object.fromEntries(CAST.map((member, i) => [castName(member, i), prints[i]]));
     const madeWith = await chrome.describe(tabs[0]);
 

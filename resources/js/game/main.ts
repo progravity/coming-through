@@ -1,11 +1,12 @@
 // Starts the game at /play: puts everything together, builds the park and the crowd, and sends the player into it. The game itself
 // is in promenade.ts and the folders beside it.
 import { makeStreams } from './core/rng.ts';
-import { dressCrowd, rollPlayer } from './dress-crowd.ts';
+import { prepareRun, rollPlayer } from './dress-crowd.ts';
 import { addFrameRate, addOptionsMenu } from './options-menu.ts';
 import { browserStorage, GameOptions } from './options.ts';
 import { Promenade } from './promenade.ts';
 import { chooseRun } from './run.ts';
+import { Busy } from './shared/busy.ts';
 import { findElement } from './shared/element.ts';
 import { rng } from './shared/seeded-random.ts';
 import type { ActorBody } from './stage/actor.ts';
@@ -36,12 +37,6 @@ const bodies: ActorBody[] = [];
 /** The frame rate display, once there is one. */
 let meter: ((seconds: number) => void) | null = null;
 
-function tell(message: string): void {
-    const busy = findElement('busy');
-    busy.hidden = !message;
-    busy.textContent = message;
-}
-
 /** Fits the view to the window. */
 function fit(): void {
     const { clientWidth: width, clientHeight: height } = viewport;
@@ -52,9 +47,8 @@ function fit(): void {
     if (!promenade.player) { stage.watchCrowd(); }
 }
 
-function join(): void {
-    const recipe = rollPlayer();
-    promenade.join(world.buildPerson(recipe, false), rng(recipe.seed + 1));
+function join(body: ActorBody): void {
+    promenade.join(body, rng(body.o.seed + 1));
     display.show(promenade.player!);
 }
 
@@ -98,12 +92,16 @@ async function open(): Promise<void> {
     stage.show('park');
     fit();
     stage.lightAround(0, -4, 15);
-    await park.build(tell);
+    const busy = new Busy();
     const streams = makeStreams(run.seed);
-    await dressCrowd(world, streams, bodies, tell);
+    const recipe = rollPlayer();
+    const player = world.workshop.make({ recipe, close: false, simpler: false });
+    await prepareRun(world, streams, bodies, { tell: (share) => busy.show('Getting the park ready', share) });
+    const parts = await player;
+    world.workshop.close();
     promenade.fill(bodies, run.people, streams);
-    tell('');
-    join();
+    join(world.assemble(recipe, parts!));
+    busy.hide();
     addOptionsMenu(options, hold, run);
     meter = addFrameRate(options);
 }
@@ -124,7 +122,7 @@ document.fonts.load('800 54px Figtree').catch(() => {});
 /** Waiting for the hooks at the top level would never end once built: they need this file's own code. */
 async function openForChecks(): Promise<void> {
     const [{ exposeGame }] = await Promise.all([import('./test-hooks.ts'), open()]);
-    exposeGame(world, { promenade, options, run, pool: bodies, join, hold, fit, step, draw });
+    exposeGame(world, { promenade, options, run, pool: bodies, join: () => join(world.buildPersonNow(rollPlayer(), false)), hold, fit, step, draw });
 }
 
 if (test) {

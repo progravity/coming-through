@@ -26,6 +26,6 @@ export const cross = (a: Vec3, b: Vec3): Vec3 => [
 
 /** a at length 1. A zero vector stays zero. */
 export function norm(a: Vec3): Vec3 {
-    const length = Math.hypot(...a) || 1;
+    const length = Math.hypot(a[0], a[1], a[2]) || 1;
     return [a[0] / length, a[1] / length, a[2] / length];
 }

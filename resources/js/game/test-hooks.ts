@@ -9,6 +9,7 @@ import type { Foot } from './people/movement/motion.ts';
 import { posePerson } from './people/movement/pose.ts';
 import { catchUp, runUp } from './people/movement/run-up.ts';
 import { type Recipe, rollOutfit, rollPerson } from './people/recipe.ts';
+import { Workshop } from './people/workshop.ts';
 import { COLLECTIONS } from './places/catalog.ts';
 import { makeMovingCopies } from './places/moving-copies.ts';
 import { Park } from './places/park/park.ts';
@@ -51,7 +52,7 @@ const footNow = ({ planted, plant, yaw, base, pitch, toe, air, airHeight, airYaw
 const TILE_SIZE = 512;
 
 /** The code itself, for the scripts that take fingerprints. */
-function code({ buildPerson, detailLevels, inkMaterial, screen, studio }: World) {
+function code({ assemble, buildPersonNow, takePictures, inkMaterial, screen, studio, workshop }: World) {
     const makeTestActor = (body: ActorBody, own: Random) => makeActor(body, inkMaterial, own, own);
     return {
         renderer: screen.renderer,
@@ -59,12 +60,14 @@ function code({ buildPerson, detailLevels, inkMaterial, screen, studio }: World)
         rng,
         rollPerson,
         rollOutfit,
-        buildPerson,
+        assemble,
+        workshop,
+        /** Builds people as they're built where there are no workers. */
+        workshopHere: new Workshop({ startWorker() { throw new Error('No workers.'); }, workers: 1, newCanvas: studio.newCanvas, takePictures }),
         doing,
         makeActor: makeTestActor,
-        addLevels: (body: ActorBody) => detailLevels.addTo(body),
         moves: {
-            make: (recipe: Recipe, own: Random) => makeTestActor(buildPerson(recipe, false), own),
+            make: (recipe: Recipe, own: Random) => makeTestActor(buildPersonNow(recipe, false), own),
             pose: posePerson,
             runUp,
             catchUp,

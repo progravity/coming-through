@@ -46,7 +46,7 @@ export function parkCode({ park, COLLECTIONS: collections, TILES: tiles, ShapeKi
             const { group, box, triangles, move } = showOff(key, seed, park.prepare());
             return { group, box, triangles, tick: move };
         },
-        build: (tell) => park.build(tell, (object) => placed.push(object)),
+        build: (tell) => park.build(tell, { onPlaced: (object) => { placed.push(object); } }),
         group: park.group,
         placed: () => placed.map(({ name, shape, x, z, turn }) => ({ name, x, z, turn, geometry: shape.toGeometry() })),
         // tables and shrubs outside restaurants were marked as being on a patio

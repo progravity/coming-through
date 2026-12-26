@@ -5,8 +5,9 @@ import { digest, geometryPrint, recipePrint } from './people/fingerprint.ts';
 import { RECORDED_ON_A_MAC } from './people/recorded-on-a-mac.ts';
 import { recordingCanvas } from './people/recording-canvas.ts';
 import { BODY_TYPES } from '../../resources/js/game/people/body-types.ts';
-import { LEVEL_TRIANGLES } from '../../resources/js/game/people/detail-levels.ts';
 import { paintPerson } from '../../resources/js/game/people/paint-person.ts';
+import { geometryOf } from '../../resources/js/game/people/person-geometry.ts';
+import { LEVEL_TRIANGLES } from '../../resources/js/game/people/person-parts.ts';
 import { HAIR_F, HAIR_M, type BeardName, type Pattern } from '../../resources/js/game/people/recipe.ts';
 import { buildShape } from '../../resources/js/game/people/shape.ts';
 import { simplify } from '../../resources/js/game/people/simplify.ts';
@@ -51,8 +52,8 @@ test('everyone is still painted the same', async () => {
 // Without a graphics chip to say which triangles can be seen, the levels here keep the hidden ones too.
 test('everyone still has the same shape in the crowd, at every detail level', RECORDED_ON_A_MAC, async () => {
     for (const { name, recipe } of cast) {
-        const { geometry } = buildShape(recipe, false);
-        assert.equal(await geometryPrint(geometry), expected[name].crowd, name);
-        assert.equal(await digest(simplify(geometry, null, LEVEL_TRIANGLES)), expected[name].levels, name);
+        const { shape } = buildShape(recipe, false);
+        assert.equal(await geometryPrint(geometryOf(shape)), expected[name].crowd, name);
+        assert.equal(await digest(simplify(shape, null, LEVEL_TRIANGLES)), expected[name].levels, name);
     }
 });

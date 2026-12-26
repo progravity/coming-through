@@ -6,28 +6,53 @@ import type { World } from './world.ts';
 
 /** How many different people a crowd is made up of. */
 const CROWD_BODIES = 36;
-/** The page gets a moment after this many. */
-const PAUSE_EVERY = 2;
+/** How much of the wait is for the people. The rest is for the park. */
+const PEOPLE_SHARE = 0.6;
 
 /** The player is always the same person. */
 const PLAYER = { seed: 23, type: 'average' } as const;
 
 export const rollPlayer = (): Recipe => rollPerson(PLAYER.seed, { type: PLAYER.type });
 
-const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+export interface Preparing {
+    /** Told how much is done so far, from 0 to 1. */
+    tell(share: number): void;
+    /** Whether to go on. */
+    wanted?(): boolean;
+    /** Told what's being built in the park. */
+    say?(message: string): void;
+}
 
 /**
- * Builds the people a crowd is made up of into `bodies`, going on from however many are there. `tell` is given messages for the
- * page. It stops, and says false, as soon as they're no longer `wanted`.
+ * Builds the park, if it isn't there yet, and at the same time the people a crowd is made up of, into `bodies`, going on from
+ * however many are there. It stops, and says false, as soon as they're no longer `wanted`.
  */
-export async function dressCrowd(
-    { buildPerson, detailLevels }: World, { recipe }: Streams, bodies: ActorBody[], tell: (message: string) => void, wanted = () => true,
+export async function prepareRun(
+    { assemble, park, workshop }: World, { recipe }: Streams, bodies: ActorBody[], { tell, wanted = () => true, say = () => {} }: Preparing,
 ): Promise<boolean> {
-    for (let i = bodies.length; i < CROWD_BODIES; i++) {
-        tell(`Dressing ${i + 1} of ${CROWD_BODIES} people`);
-        if (i % PAUSE_EVERY === 0) { await pause(); }
-        if (!wanted()) { return false; }
-        bodies.push(detailLevels.addTo(buildPerson(rollPerson(recipe.fork(`person:${i}`).seed), false)));
+    let dressed = bodies.length;
+    let built = 0;
+    const report = () => {
+        if (wanted()) { tell(built * (1 - PEOPLE_SHARE) + dressed / CROWD_BODIES * PEOPLE_SHARE); }
+    };
+    report();
+    const orders = Array.from({ length: CROWD_BODIES }, (_, i) => rollPerson(recipe.fork(`person:${i}`).seed)).slice(dressed).map((who) => {
+        const parts = workshop.make({ recipe: who, close: false, simpler: true, wanted }).then((made) => {
+            dressed++;
+            report();
+            return made;
+        });
+        return { who, parts };
+    });
+    // three.js draws materials in the order they were made: the park's first, then each person's in turn, whoever was finished first
+    await Promise.all([
+        park.build(say, { progress: (share) => { built = share; report(); } }),
+        ...orders.map(({ parts }) => parts),
+    ]);
+    for (const { who, parts } of orders) {
+        const made = await parts;
+        if (!made || !wanted()) { return false; }
+        bodies.push(assemble(who, made));
     }
     return true;
 }
