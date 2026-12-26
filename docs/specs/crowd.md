@@ -34,17 +34,17 @@ How hard a bump is depends on how fast the two people close on each other. Each 
 
 |  | Brush | Bump | Hard bump |
 | --- | --- | --- | --- |
-| Closing speed | Under 0.95 m/s | 0.95–2.6 m/s | Over 2.6 m/s |
+| Closing speed | Under 1.5 m/s | 1.5–4 m/s | Over 4 m/s |
 | Counts as a bump | No | Yes | Yes |
-| Player keeps | 85% of speed | 55% | 30% |
-| Player loses control for | 0.06 s | 0.28 s | 0.55 s |
+| Player keeps | 90% of momentum | 60% | 25% |
+| Player stumbles for | 0.05 s | 0.2 s | 0.4 s |
 | Other person | Glances over | Staggers, stops about 1.5 s, gestures | Staggers, turns to face you, stops about 2.5 s |
 
 - **Someone on a phone** is surprised, and often apologizes instead.
 - **Their group** looks round to see what happened.
 - **The player** staggers too, raises a hand, and usually says sorry.
 - **The same person** can't be bumped again for 1.3 seconds.
-- **What a bump costs in the game** is in the [Gameplay Spec](gameplay.md). Until that's built, bumps are only counted.
+- **These numbers** are starting targets for running speeds. What a bump means for a run is in the [Gameplay Spec](gameplay.md).
 
 ## Speech bubbles
 
@@ -57,6 +57,9 @@ Bubbles are short, friendly to all ages, and sit above the speaker's head.
 | Hard bump | Slow down! · Seriously?! · What the… |
 | On a phone | Huh? · Oh, sorry! · My bad |
 | Walking through a conversation | Um… · Excuse you |
+| Only just missed | Whoa! · Easy! · Yikes! |
+| Making way for the shout | Oh! · Sorry! · Go ahead! |
+| The player's shout | Coming through! |
 | The player | Sorry! · Oops, sorry! · Pardon me |
 
 ## Keeping the player visible
@@ -65,9 +68,8 @@ Anyone or anything between the camera and the player fades to a fine dot pattern
 
 ## Player movement
 
-This is how the player moves today. The [Gameplay Spec](gameplay.md) replaces it as it's built.
+Speeds, momentum and the five stages are in the [Gameplay Spec](gameplay.md).
 
-- **Speed:** 1.9 m/s, or 2.45 m/s hurrying.
 - **Obstacles:** the player slides along things at an angle, and stops and stands naturally when walking straight in.
 - **Feel:** starts, stops and turns are quick, arcade style. Fine-tuning continues over time.
 

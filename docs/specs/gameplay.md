@@ -34,8 +34,8 @@ These are the same in every world. If something can't be described without namin
 
 | Action | Phone | Computer |
 | --- | --- | --- |
-| Steer | One thumb, anywhere on the screen | Arrow keys or WASD |
-| Shout | Tap anywhere with another finger, or a quick tap when not steering | Space |
+| Steer | One thumb, anywhere on the screen | Arrow keys or WASD. Dragging with a mouse or trackpad turns the view, which steers too |
+| Shout | Touch anywhere with another finger, or a quick tap when not steering | Space |
 
 There is never a third control. New ideas have to work with these two. Hurrying as a separate action goes away, because speed comes from momentum.
 
@@ -69,22 +69,25 @@ Walking becomes running at about 2.2 m/s.
 
 "Coming through!" clears a way ahead.
 
-- People in front who hear it step aside. The faster the player is going, the quicker they move.
+- People in front who hear it take a few quick steps to the nearer side, then carry on. The faster the player is going, the quicker they move. Groups part to let the player through.
 - People on their phones don't hear it.
+- It opens a way, not an empty path: the player still has to steer.
 - It then has to recharge, shown on the player rather than in a corner of the screen.
 
 | Value | Starting target |
 | --- | --- |
-| Reach | 8 m ahead, in a widening wedge |
+| Reach | 8 m ahead, in a wedge from 1 m to 2.5 m to each side |
 | Recharge | 4 s |
 
 ## Bumps and reactions
 
 - A bump costs momentum and never ends a run. It has to hurt enough that charging straight through is a bad way to play.
 - Brushes slow the player slightly, and don't count as bumps.
-- The strengths of a bump in the [Crowd Spec](crowd.md) were set for walking pace, and get tuned again for these speeds.
+- **A bump drops the player a stage or more:** an ordinary one from a sprint to a run, and a hard one to a slow jog. The numbers are in the [Crowd Spec](crowd.md).
+- **Nobody holds the player up.** After a bump the two slip past each other, and the player keeps moving. Someone pushing on through a tight group gets through at a walk. Only solid things stop them.
 - **Nobody is hurt.** Once children and older people are in the crowd, they always get out of the way in time.
 - **Reactions start from what people do today:** they stagger, gesture and complain. Anything more is small, such as a quick step aside or a startled look, and is added one at a time, so each can be judged by itself. Nobody leaps, spins round or falls over.
+- **The first one to try:** someone the player only just misses looks round after them, startled, and now and then says something.
 
 ## A run
 
