@@ -389,6 +389,18 @@ decides what "forward" means. Only blinks, glances, stray steps and the exact wo
   versions, and others such as `pow` and `**`, can differ in the last bit between devices. `npm run lint` refuses them in
   `crowd/` and `player/`. Anything they take from a person, such as pace or size, must be plain arithmetic too.
 
+## Workflow facts
+
+The facts about this repo that the `issue-*` and `epic-run` skills read. A workflow fact set in Projectile
+(`get_project`) wins over the one here, and the checks, skills and protected paths are only there.
+
+- **Prefix**: work is tracked in Projectile, project Coming Through!, prefix CT.
+- **Documents**: the specs are in `docs/specs/`; the design language is `docs/specs/art-style.md`; the
+  decisions doc is the Projectile document "Coming Through! decisions"; the code conventions are this file.
+  Glossary: none. Domain index: none. Rules files: none.
+- **Visual checks**: open `https://coming-through.test/play` with `?test=1` and step it with `window.D`, at
+  computer and phone sizes. Leave the final pictures in `storage/app/run-frames/`.
+
 ===
 
 <laravel-boost-guidelines>
