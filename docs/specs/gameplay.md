@@ -1,6 +1,6 @@
 # Coming Through! - Gameplay Spec
 
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
 You power through a crowd to get things done before time runs out. This spec covers what the player does, how a run is won and scored, and what has to be in place so later ideas fit without rebuilding the game.
 
@@ -171,7 +171,7 @@ A world also supplies its places, the words for its stops, and at most one twist
 
 ## Sound
 
-Sound is part of the feel, so basic effects come with the first version: footsteps that quicken with speed, the shout, bumps, close calls, ticking off a stop, and the clock running low. Sound can be turned off in the options. Voices and music come later.
+Sound comes last, once the gameplay is settled, because what it needs depends on that. The basic effects are likely to be footsteps that quicken with speed, the shout, bumps, close calls, ticking off a stop, and the clock running low. Sound can be turned off in the options. Voices and music come later.
 
 ## Foundations
 
@@ -190,11 +190,12 @@ All four run in the game's fixed steps, use the run's named random streams, and 
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | The feel: movement, momentum, the five stages, shout, bumps, reactions and basic sound, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
+| 1 | The feel: movement, momentum, the five stages, shout, bumps and reactions, in today's park. Speeds, turning, camera, crowd and shout can be adjusted while playing | Charging through the crowd is fun with no goal at all |
 | 2 | A run: checklist, clock, markers, a plain finish, score and difficulty | People want another go |
 | 3 | The first set map: the loop, map boards and the opening map | The order of stops is a real choice |
 | 4 | The theme park's finish: the coaster, its line and the photo | |
 | 5 | Random maps | Every map passes the checks |
+| 6 | Sound | |
 
 If step 1 isn't fun, it changes before anything is built on it.
 
