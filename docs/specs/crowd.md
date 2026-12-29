@@ -1,8 +1,8 @@
 # Coming Through! - Crowd Spec
 
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
-The crowd is made of small groups of people who walk, talk, stop and react to being bumped. The numbers came from the demo and can be tuned from here.
+The crowd is made of small groups of people who walk, talk, stop and react to being bumped. This spec covers what ordinary people do. The ones who take an interest in the player are in the [Archetypes Spec](archetypes.md).
 
 ## Groups and pauses
 
@@ -14,37 +14,30 @@ The crowd is made of small groups of people who walk, talk, stop and react to be
 - **Arriving:** nobody is placed inside a solid object.
 - **Avoiding:** people see others about 3 m ahead and step around strangers, objects and paused groups.
 
-## Behaviors
+## Archetypes
 
-Today everyone is an ordinary walker, alone or in a group, and some of them look at phones. The other six behaviors are variations on that, still to be built. None of them affects how someone looks.
-
-| Behavior | How it differs | Status |
-| --- | --- | --- |
-| Typical | The ordinary walker described above | In the game |
-| Group Walker | Three or four people walking side by side | Ready to build |
-| Slow Walker | Walks slowly and stays in line | Ready to build |
-| Distracted | Always on a phone, and doesn't see you coming | Ready to build |
-| Sudden Stopper | Stops mid-path without warning | Ready to build |
-| Weaver | Moves fast and cuts across | Waits for running |
-| Darter | A child who dashes from a parent's side | Waits for children |
+Most people are the ordinary walkers described above. The others, such as security and tour groups, notice the player and do something about it. They're in the [Archetypes Spec](archetypes.md), with what the game has to know about each person for that.
 
 ## Collisions
 
-How hard a bump is depends on how fast the two people close on each other. Each person's weight decides who gets moved more.
+How hard a touch is follows from **the player's pace,** and how straight they hit. A glancing touch, beside the middle of the other person, counts one level lower. So walking with care is nearly safe, and running into someone never is.
 
-|  | Brush | Bump | Hard bump |
+|  | Brush | Bump | Collision |
 | --- | --- | --- | --- |
-| Closing speed | Under 1.5 m/s | 1.5–4 m/s | Over 4 m/s |
-| Counts as a bump | No | Yes | Yes |
-| Player keeps | 90% of momentum | 60% | 25% |
-| Player stumbles for | 0.05 s | 0.2 s | 0.4 s |
-| Other person | Glances over | Staggers, stops about 1.5 s, gestures | Staggers, turns to face you, stops about 2.5 s |
+| Player's pace | Walking, under 2.2 m/s | Jogging, 2.2–3.5 m/s | Running, over 3.5 m/s |
+| Player | Slows a little | Drops to a walk | Is brought up short, then goes on at a walk after about 0.4 s |
+| Other person | Glances over | Staggers, stops about 1.5 s, gestures | Staggers, turns to face the player, stops about 2.5 s |
 
+The paces are starting targets. What each does to the things the player carries is in the [Gameplay Spec](gameplay.md).
+
+- **Solid things** count the same as people, at the same paces.
+- **Someone walking into the player** is a brush, unless their archetype says otherwise.
+- **After any of these the two slip past each other.** The player is never pinned, and gets through a tight group at a walk.
 - **Someone on a phone** is surprised, and often apologizes instead.
 - **Their group** looks round to see what happened.
-- **The player** staggers too, raises a hand, and usually says sorry.
+- **The player** staggers too, raises a hand if one is free, and usually says sorry.
 - **The same person** can't be bumped again for 1.3 seconds.
-- **These numbers** are starting targets for running speeds. What a bump means for a run is in the [Gameplay Spec](gameplay.md).
+- **Each person's weight** decides who gets moved more.
 
 ## Speech bubbles
 
@@ -54,7 +47,7 @@ Bubbles are short, friendly to all ages, and sit above the speaker's head.
 | --- | --- |
 | Brush | Oh! · Excuse me · Whoops |
 | Bump | Hey! · Watch it! · Oof! · Careful! |
-| Hard bump | Slow down! · Seriously?! · What the… |
+| Collision | Slow down! · Seriously?! · What the… |
 | On a phone | Huh? · Oh, sorry! · My bad |
 | Walking through a conversation | Um… · Excuse you |
 | Only just missed | Whoa! · Easy! · Yikes! |
